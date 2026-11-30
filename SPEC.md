@@ -237,7 +237,6 @@ tasks/
 | Email não entrega (spam/bounce)               | Média | Médio   | Resend/SendGrid com webhook bounce, retry logic                   |
 | Timezone bugs (DST, viagem)                   | Baixa | Alto    | IANA timezone no profile, sempre UTC no DB, conversão na UI       |
 | Performance grid semana (muitos agendamentos) | Baixa | Médio   | Virtualização, paginação por semana, índice PG                    |
-| Lovable reescreve history                     | Alta  | Alto    | **Não force push**, commits incrementais, branch `main` protegida |
 
 ---
 

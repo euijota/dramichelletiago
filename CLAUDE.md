@@ -64,7 +64,7 @@
 | **Testes**                | `Vitest (+ Playwright para e2e)`                                                                                                                                                                            | ✅ Preenchido |
 | **Prazo / Escopo**        | `MVP em 3 semanas — apenas agendamentos (criar/editar/cancelar, visualização semana/dia, conflitos, notificações)`                                                                                          | ✅ Preenchido |
 | **Definição de "Pronto"** | `Deploy preview Vercel + testes unit/e2e verdes + Lighthouse > 90 + console limpo`                                                                                                                          | ✅ Preenchido |
-| **Restrições Técnicas**   | `LGPD obrigatório / Sem IE11 / Lovable connected (não reescrever history)`                                                                                                                                  | ✅ Preenchido |
+| **Restrições Técnicas**   | `LGPD obrigatório / Sem IE11`                                                                                                                                                                               | ✅ Preenchido |
 | **Decisões Já Tomadas**   | `TanStack Query para server state, TanStack Router, Supabase client, Shadcn UI, Zod validação`                                                                                                              | ✅ Preenchido |
 | **Decisões Pendentes**    | `Charts library (provavelmente desnecessário p/ agenda pura), ORM (Drizzle vs Prisma vs raw Supabase), Component strategy: Shadcn + uiverse.io para componentes de agenda (calendário, slot picker, toast)` | ✅ Preenchido |
 

@@ -454,14 +454,3 @@ a[class*="rounded-"]:active {
   padding: 0.25rem;
   border-radius: 9999px;
 }
-
-/* Hide the Lovable "Made with Lovable" badge without affecting layout */
-[data-lovable-badge],
-.lovable-badge,
-[class*="lovable-badge"],
-[id*="lovable-badge"] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
