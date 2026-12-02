@@ -35,6 +35,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { CLINIC, INSURANCE_PLANS, buildTimeSlots, buildGoogleCalendarUrl } from "@/lib/clinic";
+import { formatPhoneInput } from "@/lib/phone-input";
 import { holidayFor, type Holiday } from "@/lib/holidays";
 import { getRecesses } from "@/lib/recesses-server";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
@@ -382,17 +383,7 @@ export function BookingModal({
   }
 
   function handlePhoneChange(e: React.ChangeEvent<HTMLInputElement>) {
-    let val = e.target.value.replace(/\D/g, "");
-    if (val.length > 11) val = val.slice(0, 11);
-
-    if (val.length > 6) {
-      val = `(${val.slice(0, 2)}) ${val.slice(2, 7)}-${val.slice(7)}`;
-    } else if (val.length > 2) {
-      val = `(${val.slice(0, 2)}) ${val.slice(2)}`;
-    } else if (val.length > 0) {
-      val = `(${val}`;
-    }
-    setPatientPhone(val);
+    setPatientPhone(formatPhoneInput(e.target.value));
   }
 
   async function handleSubmit(e: React.FormEvent) {
