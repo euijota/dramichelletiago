@@ -32,3 +32,9 @@
 - **LGPD:** só primeiro nome + inicial do sobrenome e o serviço; sem telefone, e-mail ou observações.
 - **Limites conhecidos:** o Google atualiza assinaturas por URL a cada ~8–24 h e ignora o `VALARM` do feed; os lembretes vêm da notificação padrão configurada na própria agenda assinada. Horário em UTC fixo (Macapá = UTC-3, sem horário de verão).
 - **Alternativa existente:** `google-apps-script/Code.gs` + `GOOGLE_APPS_SCRIPT_URL/SECRET` cria evento na hora, mas só para agendamentos públicos novos (não cobre painel, edição nem cancelamento).
+
+## 2026-12-02 — Telefone da consulta acompanha o cadastro
+
+- **O quê:** `appointments.patient_phone` é uma cópia feita ao agendar. Ao mudar o telefone no cadastro, `syncUpcomingAppointmentPhone` o leva às consultas `pending`/`confirmed` de hoje em diante com aquele `patient_id`. A ficha da consulta na agenda passou a ter o telefone editável.
+- **Por quê:** os envios de WhatsApp leem a cópia, então corrigir o cadastro não corrigia o link. Consultas passadas/canceladas ficam como histórico; as sem `patient_id` (agendamento online) são corrigidas na ficha.
+- **Sem migration:** o único lugar que edita `patients.phone` é o formulário do cadastro. Se surgir outro, trocar por trigger no banco.
