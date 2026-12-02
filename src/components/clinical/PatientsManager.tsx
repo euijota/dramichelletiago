@@ -44,12 +44,13 @@ import {
   Users,
   Baby,
 } from "lucide-react";
+import { syncUpcomingAppointmentPhone } from "@/lib/appointment-phone";
 import { OdontogramView } from "./OdontogramView";
 import { DocumentGenerator } from "./DocumentGenerator";
 import { PatientSignatures, type SignaturePrefill } from "./PatientSignatures";
 import { NewAppointmentModal } from "./NewAppointmentModal";
 import { ProcedureCatalogModal } from "./ProcedureCatalogModal";
-import { STATUS_LABELS, trimSeconds } from "@/lib/clinic";
+import { STATUS_LABELS, toISODate, trimSeconds } from "@/lib/clinic";
 import { buildWhatsAppUniversalUrl } from "@/lib/crc";
 import {
   GUARDIAN_RELATIONSHIPS,
@@ -669,6 +670,20 @@ export function PatientsManager({
           .select("*")
           .single();
         if (error) throw error;
+        try {
+          await syncUpcomingAppointmentPhone(
+            supabase,
+            updated.id,
+            selectedPatient.phone,
+            updated.phone,
+            toISODate(new Date()),
+          );
+        } catch (syncError) {
+          console.error("Erro ao atualizar telefone nas consultas:", syncError);
+          toast.warning(
+            "Cadastro salvo, mas o telefone não foi atualizado nas próximas consultas. Edite-o na consulta pela agenda.",
+          );
+        }
         return updated as Patient;
       } else {
         const { data: created, error } = await supabase
@@ -691,6 +706,8 @@ export function PatientsManager({
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
       queryClient.invalidateQueries({ queryKey: ["patients_quick_jump"] });
+      queryClient.invalidateQueries({ queryKey: ["appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["crc_all_pending_appointments"] });
     },
     onError: (err: Error) => {
       toast.error(err.message || "Não foi possível salvar os dados do paciente.");

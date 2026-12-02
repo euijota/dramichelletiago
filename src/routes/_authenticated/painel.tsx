@@ -440,6 +440,7 @@ function Painel() {
 
     setSelected(null);
     queryClient.invalidateQueries({ queryKey: ["appointments"] });
+    queryClient.invalidateQueries({ queryKey: ["crc_all_pending_appointments"] });
   }
 
   async function handleOpenReminderWhatsApp(
@@ -2239,9 +2240,25 @@ function AppointmentSheet({
 }) {
   const [date, setDate] = useState(appointment.appointment_date);
   const [time, setTime] = useState(trimSeconds(appointment.appointment_time));
+  const [phone, setPhone] = useState(appointment.patient_phone);
+  const phoneChanged = phone.trim() !== appointment.patient_phone;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const slots = buildTimeSlots(weekdayOf(date));
   const isBlock = appointment.service_name === "Bloqueio de Agenda";
+
+  function save(extra: Partial<Appointment> = {}) {
+    const digits = phone.replace(/\D/g, "");
+    if (phoneChanged && (digits.length < 10 || digits.length > 13)) {
+      toast.error("Informe o telefone com DDD.");
+      return;
+    }
+    onSave(appointment.id, {
+      appointment_date: date,
+      appointment_time: time,
+      ...(phoneChanged && !isBlock ? { patient_phone: phone.trim() } : {}),
+      ...extra,
+    });
+  }
 
   return (
     <div
@@ -2285,8 +2302,19 @@ function AppointmentSheet({
           {!isBlock && (
             <>
               <div className="flex justify-between gap-6">
-                <dt className="text-muted-foreground">Telefone</dt>
-                <dd className="text-foreground">{appointment.patient_phone}</dd>
+                <dt className="self-center text-muted-foreground">
+                  <label htmlFor="appointment-phone">Telefone</label>
+                </dt>
+                <dd>
+                  <input
+                    id="appointment-phone"
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full rounded-lg border border-input bg-background px-4 py-2 text-right text-sm text-foreground outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary"
+                  />
+                </dd>
               </div>
               <div className="flex justify-between gap-6">
                 <dt className="text-muted-foreground">E-mail</dt>
@@ -2346,9 +2374,10 @@ function AppointmentSheet({
                 e.preventDefault();
                 if (
                   date !== appointment.appointment_date ||
-                  time !== trimSeconds(appointment.appointment_time)
+                  time !== trimSeconds(appointment.appointment_time) ||
+                  phoneChanged
                 ) {
-                  toast.error("Salve a data e o horário antes de enviar o link.");
+                  toast.error("Salve as alterações antes de enviar o link.");
                   return;
                 }
                 try {
@@ -2382,7 +2411,7 @@ function AppointmentSheet({
               {CONSULTORIO_ME_QUICK_TEMPLATES.map((tpl) => {
                 const dateFormatted = new Date(date + "T12:00:00").toLocaleDateString("pt-BR");
                 const msg = tpl.build(appointment.patient_name, dateFormatted, time);
-                const url = buildWhatsAppWebUrl(appointment.patient_phone, msg);
+                const url = buildWhatsAppWebUrl(phone, msg);
                 return (
                   <a
                     key={tpl.id}
@@ -2402,25 +2431,14 @@ function AppointmentSheet({
 
         <div className="mt-9 flex flex-wrap gap-2.5">
           <button
-            onClick={() =>
-              onSave(appointment.id, {
-                appointment_date: date,
-                appointment_time: time,
-              })
-            }
+            onClick={() => save()}
             className="rounded-full bg-primary px-6 py-3 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep cursor-pointer"
           >
-            Salvar data/horário
+            Salvar alterações
           </button>
           {!isBlock && appointment.status !== "confirmed" && (
             <button
-              onClick={() =>
-                onSave(appointment.id, {
-                  appointment_date: date,
-                  appointment_time: time,
-                  status: "confirmed",
-                })
-              }
+              onClick={() => save({ status: "confirmed" })}
               className="rounded-full bg-emerald-600 px-6 py-3 text-kicker text-white transition-silk hover:bg-emerald-700 cursor-pointer"
             >
               Marcar como Confirmado
@@ -2442,6 +2460,7 @@ function AppointmentSheet({
             <a
               href={buildWhatsAppLink({
                 ...appointment,
+                patient_phone: phone,
                 appointment_date: date,
                 appointment_time: time,
               })}
