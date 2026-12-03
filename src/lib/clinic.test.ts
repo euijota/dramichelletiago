@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  INSURANCE_PLANS,
+  insuranceFilterValues,
   parseICSFeed,
   buildTimeSlots,
   weekdayOf,
@@ -258,5 +260,21 @@ describe("buildGoogleCalendarUrl", () => {
 
     expect(url).toContain("20260810T2300");
     expect(url).toContain("20260810T2400"); // Same day 24:00 (Google Calendar format)
+  });
+});
+
+describe("insuranceFilterValues", () => {
+  it("inclui os nomes antigos gravados pelo cadastro", () => {
+    expect(insuranceFilterValues("Bradesco Dental")).toEqual([
+      "Bradesco Dental",
+      "BRADESCO DENTAL",
+      "BRADESCO",
+    ]);
+    expect(insuranceFilterValues("Odontoprev")).toEqual(["Odontoprev", "ODONTOPREV"]);
+    expect(insuranceFilterValues("PARTICULAR")).toEqual(["PARTICULAR", "Particular"]);
+  });
+
+  it("a lista de convênios tem SulAmérica", () => {
+    expect(INSURANCE_PLANS).toContain("SulAmérica");
   });
 });
