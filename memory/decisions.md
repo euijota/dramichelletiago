@@ -44,3 +44,10 @@
 - **O quê:** a ficha da consulta tem "Faltou" e "Desmarcou" (antes "Cancelar"). Faltou grava `status = cancelled` com `cancellation_reason = 'Faltou'` (`NO_SHOW_REASON`); a agenda e o prontuário mostram "Faltou" via `appointmentStatusLabel`. "Cancelado" passou a ser exibido como "Desmarcado".
 - **Por quê:** controle da agenda da Dra. (paciente que confirma e não vem) sem mexer no enum `appointment_status` em produção.
 - **Limite:** relatórios/exportação (`src/lib/export.ts`) ainda contam falta junto com cancelamento. Se precisar de estatística de falta, criar status próprio no banco.
+
+## 2026-12-03 — Alerta de retorno de 6 meses após limpeza
+
+- **O quê:** trigger `trg_clinical_cleaning_return_alert` em `clinical_records` (AFTER INSERT): evolução com "profilaxia", "limpeza" ou "tartarectomia" no título preenche `patients.return_alert_date` com a data da evolução + 6 meses (dia de Macapá). O CRC já lista esses alertas.
+- **Por quê no banco:** a limpeza é concluída por vários caminhos (odontograma, plano, evolução, importação Clinicorp); todos gravam evolução. Um ponto só cobre todos.
+- **Regras:** não adia um alerta já marcado para depois do novo prazo; não troca nota manual (só a nota automática "Retorno de 6 meses…").
+- **Carga inicial** na mesma migration: última limpeza de cada paciente (194 pacientes; 65 já vencidos em 2026-12-03).
