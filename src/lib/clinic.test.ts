@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  NO_SHOW_REASON,
+  appointmentStatusLabel,
   INSURANCE_PLANS,
   insuranceFilterValues,
   parseICSFeed,
@@ -276,5 +278,20 @@ describe("insuranceFilterValues", () => {
 
   it("a lista de convênios tem SulAmérica", () => {
     expect(INSURANCE_PLANS).toContain("SulAmérica");
+  });
+});
+
+describe("appointmentStatusLabel", () => {
+  it("mostra Faltou e Desmarcado para consultas canceladas", () => {
+    expect(
+      appointmentStatusLabel({ status: "cancelled", cancellation_reason: NO_SHOW_REASON }),
+    ).toBe("Faltou");
+    expect(appointmentStatusLabel({ status: "cancelled", cancellation_reason: "Imprevisto" })).toBe(
+      "Desmarcado",
+    );
+    expect(appointmentStatusLabel({ status: "cancelled" })).toBe("Desmarcado");
+    expect(appointmentStatusLabel({ status: "confirmed", cancellation_reason: null })).toBe(
+      "Confirmado",
+    );
   });
 });

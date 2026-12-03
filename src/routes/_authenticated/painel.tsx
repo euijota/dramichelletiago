@@ -11,7 +11,8 @@ import { ExportModal } from "@/components/ExportModal";
 import { NewAppointmentModal } from "@/components/clinical/NewAppointmentModal";
 import {
   CLINIC,
-  STATUS_LABELS,
+  NO_SHOW_REASON,
+  appointmentStatusLabel,
   addDays,
   buildTimeSlots,
   formatLongDate,
@@ -111,10 +112,11 @@ type Appointment = {
   status: "pending" | "confirmed" | "cancelled" | "completed";
   notes: string | null;
   reminder_sent_at: string | null;
+  cancellation_reason?: string | null;
 };
 
 const APPOINTMENT_FIELDS =
-  "id, patient_id, patient_name, patient_email, patient_phone, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at";
+  "id, patient_id, patient_name, patient_email, patient_phone, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at, cancellation_reason";
 
 const DAY_NAMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -1519,7 +1521,7 @@ function Painel() {
                                             : "bg-muted-foreground",
                                     )}
                                   />
-                                  {STATUS_LABELS[item.status]}
+                                  {appointmentStatusLabel(item.rawSupa)}
                                 </span>
                               </div>
                             </div>
@@ -1569,7 +1571,7 @@ function Painel() {
                       </button>
                       <p className="mt-1.5 text-sm text-muted-foreground">
                         {appointment.service_name} às {trimSeconds(appointment.appointment_time)} ·{" "}
-                        {STATUS_LABELS[appointment.status]}
+                        {appointmentStatusLabel(appointment)}
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground/80">
                         {appointment.reminder_sent_at ? "Lembrete já enviado" : "Lembrete pendente"}{" "}
@@ -1772,7 +1774,7 @@ function Painel() {
                           className="group inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-all duration-300 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive active:scale-95 cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-90" />
-                          <span>Cancelar</span>
+                          <span>Desmarcou</span>
                         </button>
                       </div>
                     </div>
@@ -2271,7 +2273,7 @@ function AppointmentSheet({
       >
         <div className="flex items-center justify-between gap-3">
           <p className="text-kicker text-primary-soft">
-            {isBlock ? "Horário Bloqueado" : STATUS_LABELS[appointment.status]}
+            {isBlock ? "Horário Bloqueado" : appointmentStatusLabel(appointment)}
           </p>
           {!isBlock && (
             <button
@@ -2481,10 +2483,28 @@ function AppointmentSheet({
           )}
           {!isBlock && (
             <button
-              onClick={() => onSave(appointment.id, { status: "cancelled" })}
+              onClick={() =>
+                onSave(appointment.id, { status: "cancelled", cancellation_reason: NO_SHOW_REASON })
+              }
               className="rounded-full border border-border px-6 py-3 text-kicker text-muted-foreground transition-silk hover:text-destructive cursor-pointer"
             >
-              Cancelar
+              Faltou
+            </button>
+          )}
+          {!isBlock && (
+            <button
+              onClick={() =>
+                onSave(appointment.id, {
+                  status: "cancelled",
+                  // Desfaz uma falta marcada por engano; outro motivo (ex.: do paciente) fica.
+                  ...(appointment.cancellation_reason === NO_SHOW_REASON
+                    ? { cancellation_reason: null }
+                    : {}),
+                })
+              }
+              className="rounded-full border border-border px-6 py-3 text-kicker text-muted-foreground transition-silk hover:text-destructive cursor-pointer"
+            >
+              Desmarcou
             </button>
           )}
           {confirmingDelete ? (
