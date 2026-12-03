@@ -38,3 +38,9 @@
 - **O quê:** `appointments.patient_phone` é uma cópia feita ao agendar. Ao mudar o telefone no cadastro, `syncUpcomingAppointmentPhone` o leva às consultas `pending`/`confirmed` de hoje em diante com aquele `patient_id`. A ficha da consulta na agenda passou a ter o telefone editável.
 - **Por quê:** os envios de WhatsApp leem a cópia, então corrigir o cadastro não corrigia o link. Consultas passadas/canceladas ficam como histórico; as sem `patient_id` (agendamento online) são corrigidas na ficha.
 - **Sem migration:** o único lugar que edita `patients.phone` é o formulário do cadastro. Se surgir outro, trocar por trigger no banco.
+
+## 2026-12-03 — Faltou e Desmarcou na agenda
+
+- **O quê:** a ficha da consulta tem "Faltou" e "Desmarcou" (antes "Cancelar"). Faltou grava `status = cancelled` com `cancellation_reason = 'Faltou'` (`NO_SHOW_REASON`); a agenda e o prontuário mostram "Faltou" via `appointmentStatusLabel`. "Cancelado" passou a ser exibido como "Desmarcado".
+- **Por quê:** controle da agenda da Dra. (paciente que confirma e não vem) sem mexer no enum `appointment_status` em produção.
+- **Limite:** relatórios/exportação (`src/lib/export.ts`) ainda contam falta junto com cancelamento. Se precisar de estatística de falta, criar status próprio no banco.

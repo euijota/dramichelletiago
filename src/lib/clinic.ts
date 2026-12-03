@@ -73,9 +73,22 @@ export function insuranceFilterValues(plan: string): string[] {
 export const STATUS_LABELS: Record<string, string> = {
   pending: "Agendado",
   confirmed: "Confirmado",
-  cancelled: "Cancelado",
+  cancelled: "Desmarcado",
   completed: "Concluído",
 };
+
+/** Falta é gravada como cancelamento com este motivo (sem status próprio no banco). */
+export const NO_SHOW_REASON = "Faltou";
+
+export function appointmentStatusLabel(appointment: {
+  status: string;
+  cancellation_reason?: string | null;
+}): string {
+  if (appointment.status === "cancelled" && appointment.cancellation_reason === NO_SHOW_REASON) {
+    return "Faltou";
+  }
+  return STATUS_LABELS[appointment.status] ?? appointment.status;
+}
 
 export interface ClinicService {
   id: string;

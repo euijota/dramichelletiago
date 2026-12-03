@@ -52,7 +52,7 @@ import { NewAppointmentModal } from "./NewAppointmentModal";
 import { ProcedureCatalogModal } from "./ProcedureCatalogModal";
 import {
   INSURANCE_PLANS,
-  STATUS_LABELS,
+  appointmentStatusLabel,
   insuranceFilterValues,
   toISODate,
   trimSeconds,
@@ -150,6 +150,7 @@ interface PatientAppointment {
   service_name: string;
   status: "pending" | "confirmed" | "cancelled" | "completed";
   notes: string | null;
+  cancellation_reason: string | null;
 }
 
 type ClinicorpTab =
@@ -909,7 +910,9 @@ export function PatientsManager({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("appointments")
-        .select("id, appointment_date, appointment_time, service_name, status, notes")
+        .select(
+          "id, appointment_date, appointment_time, service_name, status, notes, cancellation_reason",
+        )
         .eq("patient_id", selectedPatient!.id)
         .order("appointment_date", { ascending: false })
         .order("appointment_time", { ascending: false })
@@ -2232,7 +2235,7 @@ export function PatientsManager({
                           às {trimSeconds(nextAppointment.appointment_time)}
                         </div>
                         <div className="text-xs text-muted-foreground mt-0.5">
-                          {nextAppointment.service_name} ({STATUS_LABELS[nextAppointment.status]})
+                          {nextAppointment.service_name} ({appointmentStatusLabel(nextAppointment)})
                         </div>
                       </div>
                     </div>
@@ -4755,7 +4758,7 @@ export function PatientsManager({
                                 : "bg-muted text-muted-foreground border-border",
                         )}
                       >
-                        {STATUS_LABELS[appt.status]}
+                        {appointmentStatusLabel(appt)}
                       </span>
                       <button
                         onClick={async () => {
