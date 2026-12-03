@@ -59,6 +59,17 @@ export const INSURANCE_PLANS = [
   "SulAmérica",
 ] as const;
 
+// Nomes que o cadastro gravava antes de usar INSURANCE_PLANS.
+const LEGACY_INSURANCE_NAMES: Record<string, string[]> = {
+  "Bradesco Dental": ["BRADESCO"],
+  PARTICULAR: ["Particular"],
+};
+
+/** Valores de `patients.insurance` que contam como o plano escolhido no filtro. */
+export function insuranceFilterValues(plan: string): string[] {
+  return [...new Set([plan, plan.toUpperCase(), ...(LEGACY_INSURANCE_NAMES[plan] ?? [])])];
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   pending: "Agendado",
   confirmed: "Confirmado",

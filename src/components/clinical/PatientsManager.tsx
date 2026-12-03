@@ -50,7 +50,13 @@ import { DocumentGenerator } from "./DocumentGenerator";
 import { PatientSignatures, type SignaturePrefill } from "./PatientSignatures";
 import { NewAppointmentModal } from "./NewAppointmentModal";
 import { ProcedureCatalogModal } from "./ProcedureCatalogModal";
-import { STATUS_LABELS, toISODate, trimSeconds } from "@/lib/clinic";
+import {
+  INSURANCE_PLANS,
+  STATUS_LABELS,
+  insuranceFilterValues,
+  toISODate,
+  trimSeconds,
+} from "@/lib/clinic";
 import { buildWhatsAppUniversalUrl } from "@/lib/crc";
 import {
   GUARDIAN_RELATIONSHIPS,
@@ -842,7 +848,7 @@ export function PatientsManager({
       }
 
       if (selectedInsurance !== "all") {
-        query = query.eq("insurance", selectedInsurance);
+        query = query.in("insurance", insuranceFilterValues(selectedInsurance));
       }
 
       if (selectedFunnelStage !== "all") {
@@ -5133,12 +5139,17 @@ export function PatientsManager({
                   className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                 >
                   <option value="PARTICULAR">Particular</option>
-                  <option value="REDE UNNA">Rede Unna</option>
-                  <option value="ODONTOPREV">Odontoprev</option>
-                  <option value="BRADESCO">Bradesco Dental</option>
-                  <option value="AMIL DENTAL">Amil Dental</option>
-                  <option value="SESC">SESC</option>
-                  <option value="GEAP">GEAP</option>
+                  {INSURANCE_PLANS.map((plan) => (
+                    <option key={plan} value={plan}>
+                      {plan}
+                    </option>
+                  ))}
+                  {/* Plano gravado antes da lista atual: mantém o valor do paciente */}
+                  {patientForm.insurance &&
+                    patientForm.insurance !== "PARTICULAR" &&
+                    !(INSURANCE_PLANS as readonly string[]).includes(patientForm.insurance) && (
+                      <option value={patientForm.insurance}>{patientForm.insurance}</option>
+                    )}
                 </select>
               </div>
               <div className="space-y-1">
@@ -5669,10 +5680,11 @@ export function PatientsManager({
               >
                 <option value="all">Todos os Planos</option>
                 <option value="PARTICULAR">Particular</option>
-                <option value="REDE UNNA">Rede Unna</option>
-                <option value="ODONTOPREV">Odontoprev</option>
-                <option value="BRADESCO">Bradesco Dental</option>
-                <option value="AMIL DENTAL">Amil Dental</option>
+                {INSURANCE_PLANS.map((plan) => (
+                  <option key={plan} value={plan}>
+                    {plan}
+                  </option>
+                ))}
               </select>
             </div>
 
