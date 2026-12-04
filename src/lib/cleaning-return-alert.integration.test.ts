@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
 let db: PGlite;
-const migration = "supabase/migrations/20261203130000_cleaning_return_alert.sql";
+const migration = "supabase/migrations/20261204000015_cleaning_return_alert.sql";
 
 async function patient(alert: string | null = null, notes: string | null = null) {
   const id = randomUUID();
