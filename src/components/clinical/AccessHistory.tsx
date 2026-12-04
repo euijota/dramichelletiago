@@ -18,7 +18,7 @@ const TABLES: Record<string, string> = {
 };
 
 /** O que aparece na linha: "Alterou registro do prontuário", "Exportou receita"... */
-export function describeAuditEntry(action: string, table: string, detail: string | null) {
+function describeAuditEntry(action: string, table: string, detail: string | null) {
   const verb = ACTIONS[action] ?? action;
   if (action === "view") return verb;
   if (action === "export") return `${verb} ${detail ?? "documento"}`;
