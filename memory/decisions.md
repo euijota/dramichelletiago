@@ -122,3 +122,9 @@
 - Quem já tem consulta futura sai da fila (pelo prontuário ou pelo telefone). Agendamento sem prontuário entra pelo telefone.
 - Cada contato é registrado em `crm_followups` (só inserção; não se edita nem apaga; fica no nome de quem fez). A pessoa some da fila por: agendou 30 dias, pediu para retornar 15, sem resposta 3, sem interesse 90.
 - WhatsApp com mensagem pronta por motivo. Envio manual, sem robô nem API paga.
+
+## 2026-12-04 — Ajustes na anonimização (revisão)
+- O prazo de 5 anos é **critério do consultório**, com referência no CDC art. 27 (prazo para reclamações, não obrigação de guarda). Precisa de validação jurídica. A política e o inventário dizem isso.
+- A rotina só anonimiza agendamento **cadastrado** há mais de 5 anos, além da data da consulta. O único elegível era de 1965, mas foi cadastrado em 14/11/2026: erro de digitação, provavelmente a data de nascimento. Precisa ser corrigido no painel.
+- A anonimização também limpa `legacy_patient_id`, o motivo livre do cancelamento ("Faltou" fica, para os índices), nome, telefone e `frozen_payload` em `clinical_notification_events`, e o telefone de `crm_followups` sem prontuário com mais de 5 anos.
+- Status: controles técnicos implementados. Validação jurídica e primeira execução (01/01/2027) pendentes. Não é conformidade concluída.

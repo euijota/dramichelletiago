@@ -7,7 +7,7 @@
 
 | # | Operação | Titulares | Dados | Finalidade | Base legal | Onde fica | Quem acessa | Guarda |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Agendamento pelo site | Pacientes e responsáveis | Nome, telefone, e-mail (opcional), convênio, observações (opcional), data/hora, protocolo, ciência do aviso (versão, data/hora) | Marcar a consulta | Art. 7º, V | Supabase (`appointments`) | Equipe autorizada no painel | Sem prontuário e não realizado: **5 anos** (CDC, art. 27), depois anonimização automática mensal (`lgpd_anonymize_expired_appointments`). Com prontuário: segue o prontuário |
+| 1 | Agendamento pelo site | Pacientes e responsáveis | Nome, telefone, e-mail (opcional), convênio, observações (opcional), data/hora, protocolo, ciência do aviso (versão, data/hora) | Marcar a consulta | Art. 7º, V | Supabase (`appointments`) | Equipe autorizada no painel | Sem prontuário e não realizado: **5 anos**, critério do consultório (referência: CDC, art. 27, prazo para reclamações; não é obrigação de guarda). Depois, anonimização automática mensal (`lgpd_anonymize_expired_appointments`), só para quem também foi cadastrado há mais de 5 anos. Limpa nome, telefone, e-mail, observações, código da importação, motivo livre e cópias na fila de notificações. Com prontuário: segue o prontuário |
 | 2 | Confirmação e lembretes | Pacientes | Nome, telefone, data/hora, serviço, links de confirmar/cancelar | Reduzir faltas | Art. 7º, V | Supabase + WhatsApp do consultório | Equipe | Links expiram sozinhos |
 | 3 | Aviso de novo agendamento à Dra. | Pacientes | Só protocolo, data e hora | Avisar a profissional | Art. 7º, IX | Formspree (e-mail) e Resend, se configurado | Dra. | Conforme o fornecedor |
 | 4 | Agenda da profissional | Pacientes | Primeiro nome + inicial, serviço, horário, protocolo | Organizar a agenda | Art. 7º, V | Google Agenda | Dra. | Enquanto houver o evento |
@@ -40,7 +40,7 @@
 - Limite de tentativas no agendamento e na assinatura.
 
 ## 4. Pendências para o jurídico
-1. Prazos aplicados (validar): agendamento sem atendimento 5 anos e depois anonimizado (CDC, art. 27); prontuário e trilha de auditoria no mínimo 20 anos (Lei 13.787/2018); registros técnicos do site pelo período dos provedores.
+1. Prazos aplicados (validar): agendamento sem atendimento 5 anos e depois anonimizado (critério do consultório com referência no CDC, art. 27, que trata de prazo para reclamações, não de guarda obrigatória); prontuário e trilha de auditoria no mínimo 20 anos (Lei 13.787/2018); registros técnicos do site pelo período dos provedores.
 2. Conferir os contratos/DPAs e as transferências internacionais da tabela 2.
 3. Decidir e registrar se é necessário um Relatório de Impacto (RIPD), dado o tratamento de dados de saúde.
 4. Revisar este inventário pelo menos uma vez por ano e a cada fornecedor ou funcionalidade nova.
