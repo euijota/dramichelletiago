@@ -65,3 +65,10 @@
 - **Por quê:** a decisão de 12/11/2026 foi não contratar provedor de WhatsApp, então o `WHATSAPP_WEBHOOK_URL` não existe e quem não tem e-mail não conseguia assinar.
 - **Paciente:** o campo do código aparece direto. "Receber código" só gera código quando há canal automático (`hasAutomaticChannel`); senão avisa para pedir ao consultório, sem gastar envio nem invalidar o código já enviado.
 - **Ainda obrigatório:** `SIGNATURE_OTP_SECRET` (≥ 32 caracteres) na Vercel; sem ele nenhum caminho gera código.
+
+## 2026-12-04 — Timbrado único nos PDFs do prontuário
+
+- **O quê:** `drawLetterhead` (`src/lib/pdf-letterhead.ts`) desenha o timbrado do modelo de receita da Dra.: logo oficial no canto superior esquerdo, dados profissionais à direita e filete vinho. Usado pela ficha de cadastro e por receita, atestado, orçamento e orientações (`DocumentGenerator`).
+- **Logo:** `src/assets/letterhead-logo.png`, extraído do `logo.svg` enviado pela Dra. (o SVG embute PNG 2480 px; recortado e reduzido para 956 px ≈ 400 dpi a 6 cm). Cor vinho do logo: `LETTERHEAD_COLOR` (#761F30).
+- **Tamanho:** o logo entra com compressão "FAST"; sem ela cada PDF passava de 800 KB (agora ~75 KB).
+- **Ficha:** sexo e estado civil antigos da importação ("M", "Married") saem em português; a declaração cabe na 1ª página.

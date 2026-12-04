@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { CLINIC } from "@/lib/clinic";
+import { LETTERHEAD_COLOR, drawLetterhead } from "@/lib/pdf-letterhead";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, Sparkles, FileSignature } from "lucide-react";
@@ -130,31 +131,17 @@ export function DocumentGenerator({
         year: "numeric",
       });
 
-      // Cabeçalho da Clínica
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.setTextColor(144, 70, 79); // Burgundy #90464f
-      doc.text(CLINIC.name, 105, 25, { align: "center" });
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.setTextColor(108, 117, 125);
-      doc.text(`${CLINIC.role} · ${CLINIC.cro}`, 105, 32, { align: "center" });
-      doc.text(CLINIC.address, 105, 37, { align: "center" });
-      doc.text(`Telefone / WhatsApp: ${CLINIC.phone}`, 105, 42, { align: "center" });
-
-      // Linha divisória
-      doc.setDrawColor(144, 70, 79);
-      doc.line(20, 48, 190, 48);
+      // Timbrado da clínica (logo oficial + dados profissionais)
+      const top = await drawLetterhead(doc); // y logo abaixo do filete do timbrado
 
       // Dados do Paciente
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.setTextColor(33, 37, 41);
-      doc.text(`Paciente: ${patientName}`, 20, 60);
+      doc.text(`Paciente: ${patientName}`, 20, top + 6);
       if (patientCpf) {
         doc.setFont("helvetica", "normal");
-        doc.text(`CPF: ${patientCpf}`, 20, 66);
+        doc.text(`CPF: ${patientCpf}`, 20, top + 12);
       }
 
       let recordTitle = "";
@@ -163,17 +150,17 @@ export function DocumentGenerator({
       if (docType === "receita") {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
-        doc.text("RECEITUÁRIO ODONTOLÓGICO (USO INTERNO)", 105, 80, { align: "center" });
+        doc.text("RECEITUÁRIO ODONTOLÓGICO (USO INTERNO)", 105, top + 26, { align: "center" });
 
         const validMeds = medicines.filter((m) => m.name.trim());
         const tableBody = validMeds.map((m, idx) => [`${idx + 1}. ${m.name}`, m.instructions]);
 
         autoTable(doc, {
-          startY: 90,
+          startY: top + 34,
           head: [["Medicamento / Apresentação", "Posologia e Instruções de Uso"]],
           body: tableBody,
           theme: "grid",
-          headStyles: { fillColor: [144, 70, 79], textColor: 255 },
+          headStyles: { fillColor: LETTERHEAD_COLOR, textColor: 255 },
           styles: { fontSize: 10, cellPadding: 5 },
         });
 
@@ -182,7 +169,7 @@ export function DocumentGenerator({
       } else if (docType === "atestado") {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
-        doc.text("ATESTADO ODONTOLÓGICO", 105, 85, { align: "center" });
+        doc.text("ATESTADO ODONTOLÓGICO", 105, top + 26, { align: "center" });
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(11);
@@ -192,31 +179,31 @@ export function DocumentGenerator({
         }, esteve sob nossos cuidados profissionais nesta data (${certificatePeriod}) para ${certificateReason}, necessitando de ${certificateDays} dia(s) de repouso/afastamento.`;
 
         const splitText = doc.splitTextToSize(text, 160);
-        doc.text(splitText, 25, 105);
+        doc.text(splitText, 25, top + 44);
 
         recordTitle = "Atestado Emitido";
         recordContent = text;
       } else if (docType === "orcamento") {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
-        doc.text("ORÇAMENTO & PLANO PROPOSTO", 105, 85, { align: "center" });
+        doc.text("ORÇAMENTO & PLANO PROPOSTO", 105, top + 26, { align: "center" });
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(11);
         const splitText = doc.splitTextToSize(budgetText, 160);
-        doc.text(splitText, 25, 102);
+        doc.text(splitText, 25, top + 41);
 
         recordTitle = "Orçamento Emitido";
         recordContent = budgetText;
       } else {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(14);
-        doc.text("ORIENTAÇÕES PÓS-OPERATÓRIAS", 105, 85, { align: "center" });
+        doc.text("ORIENTAÇÕES PÓS-OPERATÓRIAS", 105, top + 26, { align: "center" });
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(11);
         const splitText = doc.splitTextToSize(postOpText, 160);
-        doc.text(splitText, 25, 102);
+        doc.text(splitText, 25, top + 41);
 
         recordTitle = "Orientações Pós-Operatórias Emitidas";
         recordContent = postOpText;
