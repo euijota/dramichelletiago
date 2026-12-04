@@ -254,83 +254,78 @@ function IdentityStep({
           Confirme que é você
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Para proteger seus dados, enviamos um código de 6 dígitos ao contato cadastrado no
-          consultório antes de mostrar o documento.
+          Para proteger seus dados, o documento só aparece depois de você digitar o código de 6
+          dígitos que o consultório envia pelo WhatsApp.
         </p>
       </div>
       <DocumentSummary info={info} />
 
-      {!sent ? (
-        <div className="mt-6 space-y-3">
-          <Button
-            onClick={() => send.mutate()}
-            disabled={send.isPending}
-            className="h-12 w-full rounded-full text-base font-semibold"
-          >
-            {send.isPending ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
-            ) : (
-              <KeyRound className="h-5 w-5" aria-hidden />
-            )}
-            {send.isPending ? "Enviando código..." : "Receber código"}
-          </Button>
-          <ErrorText message={error} />
-        </div>
-      ) : (
-        <form
-          className="mt-6 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (otp.length === 6) verify.mutate();
-          }}
+      <form
+        className="mt-6 space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (otp.length === 6) verify.mutate();
+        }}
+      >
+        <p className="text-sm text-foreground" aria-live="polite">
+          {sent ? (
+            <>
+              Enviamos o código por{" "}
+              <strong>{sent.sentVia === "whatsapp" ? "WhatsApp" : "e-mail"}</strong> para{" "}
+              <strong>{sent.contactMasked}</strong>. Ele vale por 10 minutos.
+            </>
+          ) : (
+            "Recebeu o código do consultório? Digite abaixo. Ele vale por 10 minutos."
+          )}
+        </p>
+        <label htmlFor="otp" className="block text-sm font-semibold text-foreground">
+          Código de verificação
+        </label>
+        <input
+          ref={inputRef}
+          id="otp"
+          name="otp"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="\d{6}"
+          maxLength={6}
+          value={otp}
+          onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          aria-invalid={Boolean(error)}
+          aria-describedby="otp-help"
+          className="h-14 w-full rounded-2xl border border-input bg-background text-center font-mono text-2xl tracking-[0.5em] text-foreground outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+        />
+        <p id="otp-help" className="text-xs text-muted-foreground">
+          Não compartilhe este código com ninguém, nem com quem diz ser do consultório.
+        </p>
+        <ErrorText message={error} />
+        <Button
+          type="submit"
+          disabled={otp.length !== 6 || verify.isPending}
+          className="h-12 w-full rounded-full text-base font-semibold"
         >
-          <p className="text-sm text-foreground" aria-live="polite">
-            Enviamos o código por{" "}
-            <strong>{sent.sentVia === "whatsapp" ? "WhatsApp" : "e-mail"}</strong> para{" "}
-            <strong>{sent.contactMasked}</strong>. Ele vale por 10 minutos.
-          </p>
-          <label htmlFor="otp" className="block text-sm font-semibold text-foreground">
-            Código de verificação
-          </label>
-          <input
-            ref={inputRef}
-            id="otp"
-            name="otp"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            aria-invalid={Boolean(error)}
-            aria-describedby="otp-help"
-            className="h-14 w-full rounded-2xl border border-input bg-background text-center font-mono text-2xl tracking-[0.5em] text-foreground outline-none transition focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/40"
-          />
-          <p id="otp-help" className="text-xs text-muted-foreground">
-            Não compartilhe este código com ninguém, nem com quem diz ser do consultório.
-          </p>
-          <ErrorText message={error} />
-          <Button
-            type="submit"
-            disabled={otp.length !== 6 || verify.isPending}
-            className="h-12 w-full rounded-full text-base font-semibold"
-          >
-            {verify.isPending && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
-            {verify.isPending ? "Conferindo..." : "Confirmar código"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={send.isPending || sent.sendsLeft <= 0}
-            onClick={() => send.mutate()}
-            className="h-auto min-h-11 w-full whitespace-normal rounded-full text-sm"
-          >
-            {sent.sendsLeft > 0
-              ? `Não recebi — reenviar (${sent.sendsLeft} restante${sent.sendsLeft > 1 ? "s" : ""})`
+          {verify.isPending && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+          {verify.isPending ? "Conferindo..." : "Confirmar código"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={send.isPending || (sent ? sent.sendsLeft <= 0 : false)}
+          onClick={() => send.mutate()}
+          className="h-auto min-h-11 w-full whitespace-normal rounded-full text-sm"
+        >
+          {send.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <KeyRound className="h-4 w-4" aria-hidden />
+          )}
+          {!sent
+            ? "Não recebi — enviar o código para o meu contato"
+            : sent.sendsLeft > 0
+              ? `Reenviar código (${sent.sendsLeft} restante${sent.sendsLeft > 1 ? "s" : ""})`
               : "Limite de reenvios atingido"}
-          </Button>
-        </form>
-      )}
+        </Button>
+      </form>
     </Shell>
   );
 }

@@ -164,6 +164,57 @@ export const createSignatureRequest = createServerFn({ method: "POST" })
     };
   });
 
+/**
+ * A clínica gera o código e o envia pelo próprio WhatsApp (sem provedor automático, decisão de
+ * 12/11/2026). Devolve só o link da conversa; o código não é logado nem guardado em claro.
+ */
+export const issueSignatureOtpForStaff = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .validator(z.object({ requestId: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const sig = await import("@/lib/signature.server");
+    const { buildWhatsAppUniversalUrl } = await import("@/lib/crc");
+    const { data: req, error } = await (supabaseAdmin as any)
+      .from("signature_requests")
+      .select("token_hash, patient_id, signer_role")
+      .eq("id", data.requestId)
+      .maybeSingle();
+    if (error || !req) throw new Error("Pedido de assinatura não encontrado.");
+
+    const contact = await loadSignerContact(req.patient_id, req.signer_role);
+    const phone = contact?.phone ? sig.toWhatsAppPhone(contact.phone) : null;
+    if (!contact || !phone) {
+      throw new Error("Quem assina não tem celular cadastrado. Atualize o cadastro.");
+    }
+
+    const otp = sig.generateOtp();
+    const { data: stored, error: setError } = await (supabaseAdmin.rpc as any)(
+      "signature_set_otp",
+      {
+        p_token_hash: req.token_hash,
+        p_otp_hash: sig.hashOtp(req.token_hash, otp),
+      },
+    );
+    if (setError) throw new Error("Não foi possível gerar o código. Tente novamente.");
+    if (stored?.code === "locked") {
+      throw new Error("Limite de códigos deste pedido atingido. Gere um novo pedido.");
+    }
+    if (stored?.code !== "ok") throw new Error("Este pedido não está mais pendente.");
+
+    const contactMasked = sig.maskContact(contact, "whatsapp");
+    await (supabaseAdmin.rpc as any)("signature_record_otp_delivery", {
+      p_token_hash: req.token_hash,
+      p_channel: "whatsapp",
+      p_contact_masked: contactMasked,
+    });
+    return {
+      whatsappUrl: buildWhatsAppUniversalUrl(phone, sig.buildOtpMessage(otp).text),
+      contactMasked,
+      sendsLeft: Number(stored.sends_left),
+    };
+  });
+
 export const revokeSignatureRequest = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .validator(z.object({ requestId: z.uuid() }))
@@ -214,6 +265,11 @@ export const sendSignatureOtp = createServerFn({ method: "POST" })
     const contact = await loadSignerContact(req.patient_id, req.signer_role);
     if (!contact || (!contact.phone && !contact.email)) {
       throw new Error("Não há contato para enviar o código. Fale com o consultório.");
+    }
+    // Sem canal automático, gerar aqui só gastaria um envio e invalidaria o código que a
+    // clínica mandou pelo WhatsApp.
+    if (!sig.hasAutomaticChannel(contact)) {
+      throw new Error("O consultório envia o código pelo WhatsApp. Peça a eles e digite-o abaixo.");
     }
 
     const otp = sig.generateOtp();
