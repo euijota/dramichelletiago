@@ -72,3 +72,9 @@
 - **Logo:** `src/assets/letterhead-logo.png`, extraído do `logo.svg` enviado pela Dra. (o SVG embute PNG 2480 px; recortado e reduzido para 956 px ≈ 400 dpi a 6 cm). Cor vinho do logo: `LETTERHEAD_COLOR` (#761F30).
 - **Tamanho:** o logo entra com compressão "FAST"; sem ela cada PDF passava de 800 KB (agora ~75 KB).
 - **Ficha:** sexo e estado civil antigos da importação ("M", "Married") saem em português; a declaração cabe na 1ª página.
+
+## 2026-12-04 — Timbrado dos PDFs segue o modelo do Canva
+- Cabeçalho (logo centralizado) e rodapé (endereço, logo pequeno, CRO, telefone) recortados do PDF oficial do Canva (fonte Channel + Futura LT Pro) como PNG transparente em `src/assets/letterhead-{header,footer}.png`.
+- `drawLetterhead` passou a ser chamado no fim e carimba todas as páginas; o conteúdo fica entre `LETTERHEAD_TOP` (44 mm) e `LETTERHEAD_BOTTOM` (240 mm). Data e assinatura subiram para 205–234 mm.
+- Por quê: a Dra. usa esse papel timbrado; imagem garante a fonte exata sem embutir fontes com licença restrita.
+- Textos dos PDFs em **Jost** (OFL, `src/assets/fonts`, recorte latino ~37 KB por peso), alternativa livre à Futura LT Pro do timbrado, para padronizar; `setupPdfFont` cai para Helvetica se a fonte não carregar.
