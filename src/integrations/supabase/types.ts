@@ -1589,6 +1589,16 @@ export type Database = {
         Args: { p_action: string; p_detail?: string; p_patient_id: string | null };
         Returns: undefined;
       };
+      clinical_patient_audit: {
+        Args: { p_patient_id: string };
+        Returns: {
+          action: string;
+          actor_label: string;
+          at: string;
+          detail: string | null;
+          table_name: string;
+        }[];
+      };
       clinical_apply_patient_action: {
         Args: { p_action: string; p_reason?: string; p_token_hash: string };
         Returns: Json;

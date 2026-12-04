@@ -99,3 +99,8 @@
 - **Ciência do aviso:** o checkbox do agendamento passou a ser "li e estou ciente" (não é "consentimento para tudo"). O servidor exige `PRIVACY_NOTICE_VERSION` e grava `privacy_notice_version` e `privacy_notice_ack_at` no agendamento. Ao mudar a política, atualizar a constante em `src/lib/booking.ts`.
 - **Observações do site:** o campo continua, com o aviso para não informar dados de saúde. Saiu do modelo de WhatsApp.
 - Roteiro de pedidos do titular: `docs/LGPD-pedidos-do-titular.md` (a validar com o jurídico).
+
+## 2026-12-05 — Histórico de acesso no prontuário e documentos LGPD
+- Nova aba **Histórico de Acesso** no prontuário (`AccessHistory.tsx`), lendo a trilha pela RPC `clinical_patient_audit` (admin, SECURITY DEFINER, até 300 registros, com nome/e-mail de quem fez a ação; null = "Sistema").
+- Controladora definida: **Dra. Michelle, pessoa física**.
+- Rascunhos para o jurídico: `docs/LGPD-inventario-de-dados.md` (registro das operações, fornecedores, pendências) e `docs/LGPD-plano-de-incidentes.md` (conter, avaliar, comunicar em 3 dias úteis, ficha do incidente).

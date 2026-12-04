@@ -36,6 +36,8 @@ beforeAll(async () => {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA auth;
+    CREATE TABLE auth.users(id uuid PRIMARY KEY, email text);
+    CREATE TABLE profiles(user_id uuid, full_name text);
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
       AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO authenticated;
@@ -66,6 +68,10 @@ beforeAll(async () => {
   await db.exec(
     await readFile("supabase/migrations/20261204214417_lgpd_audit_appointments.sql", "utf8"),
   );
+  await db.exec(
+    await readFile("supabase/migrations/20261204220607_clinical_patient_audit.sql", "utf8"),
+  );
+  await db.query("INSERT INTO auth.users VALUES ($1, 'dra@example.com')", [ADMIN]);
 });
 
 describe("trilha de auditoria do prontuário", () => {
@@ -109,6 +115,25 @@ describe("trilha de auditoria do prontuário", () => {
     const log = await audit(`patient_id = '${p}' AND action IN ('view','export')`);
     expect(log.map((l) => `${l.action}:${l.detail ?? ""}`)).toEqual(["view:", "export:receita"]);
     await expect(as(randomUUID(), "SELECT clinical_log_access('view', $1)", [p])).rejects.toThrow(
+      /Acesso negado/,
+    );
+  });
+
+  it("histórico do paciente mostra quem fez cada ação, mais recente primeiro", async () => {
+    const p = randomUUID();
+    await db.exec("SELECT set_config('test.uid', '', false)"); // rotina do sistema, sem usuário
+    await db.query("INSERT INTO patients VALUES ($1, 'Bia', 4)", [p]);
+    await as(ADMIN, "SELECT clinical_log_access('view', $1)", [p]);
+    const rows = await as<{ action: string; actor_label: string }>(
+      ADMIN,
+      "SELECT action, actor_label FROM clinical_patient_audit($1)",
+      [p],
+    );
+    expect(rows).toEqual([
+      { action: "view", actor_label: "dra@example.com" },
+      { action: "insert", actor_label: "Sistema (site/rotina automática)" },
+    ]);
+    await expect(as(randomUUID(), "SELECT * FROM clinical_patient_audit($1)", [p])).rejects.toThrow(
       /Acesso negado/,
     );
   });

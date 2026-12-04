@@ -92,6 +92,7 @@ import {
 import { cn } from "@/lib/utils";
 import { archiveClinical, logClinicalAccess } from "@/lib/clinical-archive";
 import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
+import { AccessHistory } from "@/components/clinical/AccessHistory";
 
 export interface Patient {
   id: string;
@@ -171,7 +172,8 @@ type ClinicorpTab =
   | "documentos"
   | "exames"
   | "recibos"
-  | "agendamentos";
+  | "agendamentos"
+  | "historico";
 
 const CLINICORP_TABS: { id: ClinicorpTab; label: string }[] = [
   { id: "visao_geral", label: "Visão Geral" },
@@ -187,6 +189,7 @@ const CLINICORP_TABS: { id: ClinicorpTab; label: string }[] = [
   { id: "exames", label: "Exames" },
   { id: "recibos", label: "Recibos" },
   { id: "agendamentos", label: "Agendamentos" },
+  { id: "historico", label: "Histórico de Acesso" },
 ];
 
 const FUNNEL_STAGES = [
@@ -4722,6 +4725,8 @@ export function PatientsManager({
         {/* ====================================================================
             ABA 13: AGENDAMENTOS DO PACIENTE
            ==================================================================== */}
+        {activeTab === "historico" && <AccessHistory patientId={selectedPatient.id} />}
+
         {activeTab === "agendamentos" && (
           <div className="rounded-2xl bg-card border border-border p-5 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
