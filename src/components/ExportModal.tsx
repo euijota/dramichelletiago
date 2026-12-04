@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { AppointmentExport, ExportFilters } from "@/lib/export";
 import { exportToPDF, exportToExcel, exportToCSV } from "@/lib/export";
+import { logClinicalAccess } from "@/lib/clinical-archive";
 
 interface ExportModalProps {
   appointments: AppointmentExport[];
@@ -37,6 +38,7 @@ export function ExportModal({ appointments, onClose }: ExportModalProps) {
           await exportToCSV(appointments, filters);
           break;
       }
+      logClinicalAccess("export", null, `agenda ${format}`);
       onClose();
     } catch (error) {
       console.error("Falha ao exportar agenda:", error);

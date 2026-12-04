@@ -41,7 +41,11 @@ import { getRecesses } from "@/lib/recesses-server";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
-import { generateBookingProtocol, normalizePatientEmail } from "@/lib/booking";
+import {
+  PRIVACY_NOTICE_VERSION,
+  generateBookingProtocol,
+  normalizePatientEmail,
+} from "@/lib/booking";
 import { PatientAnamnesisForm } from "@/components/clinical/PatientAnamnesisForm";
 
 interface BookingModalProps {
@@ -398,7 +402,7 @@ export function BookingModal({
       return;
     }
     if (!lgpdConsent) {
-      toast.error("Você precisa aceitar a Política de Privacidade para continuar.");
+      toast.error("Confirme que leu a Política de Privacidade para continuar.");
       return;
     }
 
@@ -425,6 +429,7 @@ export function BookingModal({
           patientEmail: normalizePatientEmail(patientEmail),
           serviceName,
           notes: notesText,
+          privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
         },
       });
 
@@ -950,16 +955,21 @@ export function BookingModal({
 
               <div className="space-y-1.5">
                 <Label htmlFor="notes" className="text-xs font-semibold">
-                  Observações / Motivo da Consulta
+                  Observações (opcional)
                 </Label>
                 <Textarea
                   id="notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ex: Avaliação inicial, Clareamento, Alinhadores estéticos..."
+                  placeholder="Ex: avaliação inicial, prefiro horário pela manhã..."
+                  aria-describedby="notes-hint"
                   className="rounded-xl resize-none"
                   rows={2}
                 />
+                <p id="notes-hint" className="text-[11px] text-muted-foreground">
+                  Não informe dados de saúde aqui (doenças, medicamentos, sintomas). Eles são
+                  tratados com a Dra. na consulta.
+                </p>
               </div>
 
               {/* LGPD Consent */}
@@ -977,9 +987,8 @@ export function BookingModal({
                     htmlFor="lgpdConsent"
                     className="text-xs text-foreground/80 leading-relaxed cursor-pointer"
                   >
-                    Concordo com o tratamento dos meus dados pessoais (nome, telefone, e-mail) para
-                    fins de agendamento, envio de lembretes e comunicação via WhatsApp/e-mail,
-                    conforme a
+                    Li e estou ciente de como meus dados (nome, telefone, e-mail) serão usados para
+                    o agendamento, os lembretes e o contato por WhatsApp/e-mail, conforme a{" "}
                     <a
                       href="/privacidade"
                       target="_blank"

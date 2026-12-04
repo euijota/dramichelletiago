@@ -51,6 +51,10 @@ export type Database = {
           appointment_date: string;
           appointment_time: string;
           cancellation_reason: string | null;
+          privacy_notice_ack_at: string | null;
+          privacy_notice_version: string | null;
+          archived_at: string | null;
+          archived_by: string | null;
           confirmed_at: string | null;
           created_at: string;
           duration_minutes: number;
@@ -71,6 +75,10 @@ export type Database = {
           appointment_date: string;
           appointment_time: string;
           cancellation_reason?: string | null;
+          privacy_notice_ack_at?: string | null;
+          privacy_notice_version?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
@@ -91,6 +99,10 @@ export type Database = {
           appointment_date?: string;
           appointment_time?: string;
           cancellation_reason?: string | null;
+          privacy_notice_ack_at?: string | null;
+          privacy_notice_version?: string | null;
+          archived_at?: string | null;
+          archived_by?: string | null;
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
@@ -1571,6 +1583,10 @@ export type Database = {
       };
       clinical_restore_patient: {
         Args: { p_id: string };
+        Returns: undefined;
+      };
+      clinical_log_access: {
+        Args: { p_action: string; p_detail?: string; p_patient_id: string | null };
         Returns: undefined;
       };
       clinical_apply_patient_action: {

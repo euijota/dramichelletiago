@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PRIVACY_NOTICE_VERSION,
   bookingSchema,
   generateBookingProtocol,
   isBookingProtocol,
@@ -45,6 +46,7 @@ describe("patient email normalization", () => {
       serviceName: "Consulta",
       notes: "",
       protocol: "AG-A1B2C3D4",
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     });
 
     expect(booking.patientEmail).toBeNull();
