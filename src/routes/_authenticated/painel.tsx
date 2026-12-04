@@ -28,6 +28,7 @@ import { holidayFor, HOLIDAY_KIND_LABELS } from "@/lib/holidays";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { cn } from "@/lib/utils";
 import type { AppointmentExport } from "@/lib/export";
+import { archiveClinical } from "@/lib/clinical-archive";
 import {
   listMessageTemplates,
   createMessageTemplate,
@@ -480,12 +481,14 @@ function Painel() {
   }
 
   async function deleteAppointment(id: string) {
-    const { error } = await supabase.from("appointments").delete().eq("id", id);
-    if (error) {
-      toast.error("Não foi possível excluir o agendamento.");
+    // LGPD: não apaga; cancela (libera o horário) e arquiva (some da agenda e dos índices).
+    try {
+      await archiveClinical("appointment", id);
+    } catch {
+      toast.error("Não foi possível remover o agendamento.");
       return;
     }
-    toast.success("Agendamento excluído permanentemente da agenda.");
+    toast.success("Agendamento removido da agenda.");
     setSelected(null);
     queryClient.invalidateQueries({ queryKey: ["appointments"] });
   }
@@ -2510,13 +2513,13 @@ function AppointmentSheet({
           {confirmingDelete ? (
             <div className="flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-500/10 px-4 py-2">
               <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
-                Confirmar exclusão?
+                Remover da agenda?
               </span>
               <button
                 onClick={() => onDelete(appointment.id)}
                 className="rounded-full bg-rose-600 px-3.5 py-1 text-xs font-bold text-white hover:bg-rose-700 transition-colors cursor-pointer"
               >
-                Sim, excluir
+                Sim, remover
               </button>
               <button
                 onClick={() => setConfirmingDelete(false)}
@@ -2537,7 +2540,7 @@ function AppointmentSheet({
               className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-5 py-3 text-kicker text-rose-700 dark:text-rose-300 transition-silk hover:bg-rose-600 hover:text-white cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>{isBlock ? "Liberar / Excluir Bloqueio" : "Excluir Agendamento"}</span>
+              <span>{isBlock ? "Liberar Bloqueio" : "Remover da Agenda"}</span>
             </button>
           )}
         </div>

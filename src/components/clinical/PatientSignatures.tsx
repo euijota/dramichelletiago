@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { logClinicalAccess } from "@/lib/clinical-archive";
 import {
   Ban,
   CheckCircle2,
@@ -188,6 +189,7 @@ export function PatientSignatures({
     mutationFn: async ({ requestId, win }: { requestId: string; win: Window | null }) => {
       try {
         const { url } = await getSignedPdfUrl({ data: { requestId } });
+        logClinicalAccess("export", patientId, "pdf assinado");
         if (win) {
           win.location.href = url;
           return "opened" as const;

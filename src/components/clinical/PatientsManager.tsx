@@ -90,7 +90,7 @@ import {
   formatBudgetRecordContent,
 } from "@/lib/procedures";
 import { cn } from "@/lib/utils";
-import { archiveClinical } from "@/lib/clinical-archive";
+import { archiveClinical, logClinicalAccess } from "@/lib/clinical-archive";
 import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
 
 export interface Patient {
@@ -507,6 +507,11 @@ export function PatientsManager({
   }, [selectedPatient?.id]);
 
   // Sincronizar tabela de preços padrão com o convênio do paciente
+  // Auditoria LGPD: registra a abertura do prontuário (uma vez por paciente aberto).
+  useEffect(() => {
+    if (selectedPatient?.id) logClinicalAccess("view", selectedPatient.id);
+  }, [selectedPatient?.id]);
+
   useEffect(() => {
     setBudgetInsuranceTable(selectedPatient?.insurance || "PARTICULAR");
   }, [selectedPatient?.id, selectedPatient?.insurance]);
@@ -4773,22 +4778,21 @@ export function PatientsManager({
                       </span>
                       <button
                         onClick={async () => {
-                          const { error } = await supabase
-                            .from("appointments")
-                            .delete()
-                            .eq("id", appt.id);
-                          if (error) {
-                            toast.error("Não foi possível excluir o agendamento.");
+                          if (!window.confirm("Remover este agendamento da agenda?")) return;
+                          try {
+                            await archiveClinical("appointment", appt.id);
+                          } catch {
+                            toast.error("Não foi possível remover o agendamento.");
                             return;
                           }
-                          toast.success("Agendamento excluído.");
+                          toast.success("Agendamento removido da agenda.");
                           queryClient.invalidateQueries({
                             queryKey: ["patient_appointments", selectedPatient.id],
                           });
                           queryClient.invalidateQueries({ queryKey: ["appointments"] });
                         }}
                         className="p-1.5 text-muted-foreground hover:text-rose-600 cursor-pointer"
-                        title="Excluir agendamento"
+                        title="Remover da agenda"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

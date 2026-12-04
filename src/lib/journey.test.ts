@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingSchema, generateBookingProtocol } from "./booking";
+import { PRIVACY_NOTICE_VERSION, bookingSchema, generateBookingProtocol } from "./booking";
 import { buildTimeSlots, formatLongDate } from "./clinic";
 
 describe("jornada de agendamento", () => {
@@ -18,9 +18,26 @@ describe("jornada de agendamento", () => {
       serviceName: "Avaliação Odontológica",
       notes: "Primeira consulta",
       protocol: "AG-ABC12345",
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("recusa o agendamento sem a ciência do aviso de privacidade vigente", () => {
+    const base = {
+      appointmentDate: "2026-09-28",
+      appointmentTime: "15:00",
+      patientName: "Maria da Silva",
+      patientPhone: "(96) 98111-1157",
+      patientEmail: null,
+      serviceName: "Avaliação Odontológica",
+      protocol: "AG-ABC12345",
+    };
+    expect(bookingSchema.safeParse(base).success).toBe(false);
+    expect(bookingSchema.safeParse({ ...base, privacyNoticeVersion: "2020-01-01" }).success).toBe(
+      false,
+    );
   });
 
   it("oferece horários apenas dentro da janela de atendimento", () => {

@@ -92,3 +92,10 @@
 ## 2026-12-04 — LGPD: Google Agenda mínimo e política alinhada ao sistema
 - Evento do Google Agenda (Apps Script) igual ao feed iCal: "Primeiro nome + inicial — serviço", descrição só com protocolo e link do painel. Telefone e observações saíram.
 - `/privacidade` reescrita para o que o sistema faz: dados de agendamento, saúde (cadastro, anamnese, prontuário) e assinatura; bases legais por finalidade (Art. 7º e 11); fornecedores reais (Supabase, Vercel, Google, Formspree, Resend, WhatsApp); guarda do prontuário de 20 anos com arquivamento; prazo de logs como "prazo legal aplicável" (o "30 dias" não era verificável). **Texto precisa de validação da Dra. e do jurídico.**
+
+## 2026-12-05 — LGPD 2ª etapa: auditoria, agendamento arquivado, ciência do aviso
+- **Trilha de auditoria** (`clinical_audit_log`): gatilhos em patients, clinical_records e odontogram_procedures registram criação/alteração/arquivamento/restauração (quem, quando, qual registro, paciente), sem conteúdo clínico. Abertura de prontuário e exportações (documentos, PDF assinado, exportação da agenda) chegam pela RPC `clinical_log_access`. Tabela só leitura para admin; ninguém altera ou apaga (revoke + gatilho). Limite: a abertura é informada pelo painel. Uma chamada direta à API por um admin não é registrada como "view".
+- **Agendamento:** o painel não apaga mais. "Remover da agenda" chama `clinical_archive('appointment')`, que cancela (libera o horário e para os lembretes) e arquiva (some da agenda e dos índices). Sem descarte automático.
+- **Ciência do aviso:** o checkbox do agendamento passou a ser "li e estou ciente" (não é "consentimento para tudo"). O servidor exige `PRIVACY_NOTICE_VERSION` e grava `privacy_notice_version` e `privacy_notice_ack_at` no agendamento. Ao mudar a política, atualizar a constante em `src/lib/booking.ts`.
+- **Observações do site:** o campo continua, com o aviso para não informar dados de saúde. Saiu do modelo de WhatsApp.
+- Roteiro de pedidos do titular: `docs/LGPD-pedidos-do-titular.md` (a validar com o jurídico).

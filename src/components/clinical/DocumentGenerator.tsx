@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, Sparkles, FileSignature } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MEDICINE_CATALOG, catalogInstructions } from "@/lib/medicines";
+import { logClinicalAccess } from "@/lib/clinical-archive";
 
 interface DocumentGeneratorProps {
   patientId?: string;
@@ -243,6 +244,7 @@ export function DocumentGenerator({
         onRequestSignature(doc.output("blob"));
       } else {
         doc.save(`${docType}_${patientName.replace(/\s+/g, "_")}.pdf`);
+        if (patientId) logClinicalAccess("export", patientId, docType);
       }
 
       // Registrar automaticamente no prontuário do paciente

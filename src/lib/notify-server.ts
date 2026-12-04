@@ -73,6 +73,8 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       service_name: data.serviceName,
       notes: data.notes,
       status: "pending" as const,
+      privacy_notice_version: data.privacyNoticeVersion,
+      privacy_notice_ack_at: new Date().toISOString(),
     };
 
     // 1. Save via supabaseAdmin (service role)
@@ -289,7 +291,6 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
           clinic_address: CLINIC.address,
           clinic_whatsapp: CLINIC.whatsapp,
           clinic_whatsapp_link: `https://wa.me/${CLINIC.whatsapp}`,
-          notes: data.notes || "Nenhuma",
           dentist_name: CLINIC.shortName,
         };
 

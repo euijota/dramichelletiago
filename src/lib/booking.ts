@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Versão do aviso de privacidade mostrado no agendamento (data da política em /privacidade). */
+export const PRIVACY_NOTICE_VERSION = "2026-12-04";
+
 const BOOKING_PROTOCOL_PATTERN = /^AG-[0-9A-Za-z]{6,12}$/;
 
 const bookingProtocolSchema = z.string().regex(BOOKING_PROTOCOL_PATTERN, "Protocolo inválido");
@@ -18,6 +21,8 @@ export const bookingSchema = z.object({
   serviceName: z.string().min(2).max(120),
   notes: z.string().max(1000).optional().default(""),
   protocol: bookingProtocolSchema,
+  // Ciência do aviso (não é "consentimento para tudo"): o servidor grava versão e data/hora.
+  privacyNoticeVersion: z.literal(PRIVACY_NOTICE_VERSION),
 });
 
 export type BookingPayload = z.infer<typeof bookingSchema>;
