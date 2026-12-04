@@ -6,6 +6,8 @@ import { CLINIC, formatLongDate, trimSeconds, toISODate, addDays } from "@/lib/c
 import { buildWhatsAppReminderUrl } from "@/lib/reminders";
 import { getSingleAppointmentTokens } from "@/lib/cancellation";
 import { cn } from "@/lib/utils";
+import { FollowUpQueue } from "@/components/clinical/FollowUpQueue";
+import { loadFollowUps } from "@/lib/followups-data";
 import {
   buildWhatsAppUniversalUrl,
   parseDateSafe,
@@ -38,10 +40,11 @@ import {
   CalendarClock,
   ArrowRight,
   RefreshCw,
+  ListChecks,
 } from "lucide-react";
 
 export interface CRCManagerProps {
-  initialSubTab?: "confirmacoes" | "retornos" | "orcamentos" | "aniversariantes";
+  initialSubTab?: "confirmacoes" | "followup" | "retornos" | "orcamentos" | "aniversariantes";
   onOpenPatientChart: (patientId: string) => void;
   onScheduleAppointment?: (patient: {
     id: string;
@@ -114,12 +117,18 @@ export function CRCManager({
 }: CRCManagerProps) {
   const queryClient = useQueryClient();
   const [activeSubTab, setActiveSubTab] = useState<
-    "confirmacoes" | "retornos" | "orcamentos" | "aniversariantes"
+    "confirmacoes" | "followup" | "retornos" | "orcamentos" | "aniversariantes"
   >(initialSubTab);
 
   React.useEffect(() => {
     if (initialSubTab) setActiveSubTab(initialSubTab);
   }, [initialSubTab]);
+  // Contador da aba Follow-up (mesma consulta da fila, compartilhada pelo cache).
+  const { data: followUps = [] } = useQuery({
+    queryKey: ["crm_followups_queue"],
+    queryFn: loadFollowUps,
+  });
+  const followUpCount = followUps.length;
   const [searchTerm, setSearchTerm] = useState("");
 
   // Sub-filtros internos
@@ -581,6 +590,13 @@ export function CRCManager({
               icon: CalendarClock,
               count: pendingForSelectedDay.length,
               urgent: pendingForSelectedDay.length > 0,
+            },
+            {
+              id: "followup" as const,
+              label: "Follow-up",
+              icon: ListChecks,
+              count: followUpCount,
+              urgent: false,
             },
             {
               id: "retornos" as const,
@@ -1284,6 +1300,8 @@ export function CRCManager({
       {/* ====================================================================
           ABA 4: ANIVERSARIANTES DO MÊS (100% DA BASE E ORDENADO POR DIA)
          ==================================================================== */}
+      {activeSubTab === "followup" && <FollowUpQueue onOpenPatientChart={onOpenPatientChart} />}
+
       {activeSubTab === "aniversariantes" && (
         <div className="space-y-4">
           {/* Banner Celebrativo se Houver Aniversariantes Hoje */}

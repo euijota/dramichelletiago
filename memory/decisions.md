@@ -116,3 +116,9 @@
 - Percentuais sobre as consultas marcadas, sem "Bloqueio de Agenda". Agendamentos arquivados não entram (RLS).
 - Exportação da agenda (PDF/Excel/CSV): status pelo `appointmentStatusLabel` ("Faltou" e "Desmarcado") e resumo com "Desmarcados" e "Faltas" separados.
 - Calculado no navegador a partir de `appointments`. Se o volume crescer muito, mover para uma RPC agregada.
+
+## 2026-12-05 — Follow-up ativo no CRC
+- Nova aba **Follow-up** no CRC (`FollowUpQueue.tsx`; regra em `src/lib/followups.ts`; busca em `src/lib/followups-data.ts`). Mostra uma linha por paciente, pelo motivo mais urgente: faltou > desmarcou (últimos 60 dias) > tratamento parado (procedimento planejado e consulta concluída nos últimos 12 meses) > orçamento em aberto (últimos 120 dias) > retorno vencido.
+- Quem já tem consulta futura sai da fila (pelo prontuário ou pelo telefone). Agendamento sem prontuário entra pelo telefone.
+- Cada contato é registrado em `crm_followups` (só inserção; não se edita nem apaga; fica no nome de quem fez). A pessoa some da fila por: agendou 30 dias, pediu para retornar 15, sem resposta 3, sem interesse 90.
+- WhatsApp com mensagem pronta por motivo. Envio manual, sem robô nem API paga.
