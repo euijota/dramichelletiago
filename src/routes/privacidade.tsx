@@ -157,15 +157,19 @@ function Privacidade() {
             <h2 className="font-display text-2xl text-foreground mb-4">5. Retenção</h2>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Prontuário, anamnese e documentos assinados: no mínimo <strong>20 anos</strong> a
-                partir do último registro (Lei 13.787/2018). Registros não são apagados pelo
-                sistema; ficam arquivados até o fim do prazo.
+                Prontuário, anamnese, documentos assinados e o histórico de acesso ao prontuário: no
+                mínimo <strong>20 anos</strong> a partir do último registro (Lei 13.787/2018).
+                Registros não são apagados pelo sistema; ficam arquivados até o fim do prazo.
               </li>
               <li>
-                Solicitações de agendamento que não viraram atendimento: pelo tempo necessário para
-                a organização da agenda e defesa de direitos.
+                Solicitações de agendamento que não viraram atendimento: <strong>5 anos</strong>{" "}
+                (prazo para reclamações do consumidor, Código de Defesa do Consumidor, art. 27).
+                Depois disso, nome, telefone, e-mail e observações são anonimizados automaticamente.
               </li>
-              <li>Registros de acesso ao site: pelo prazo legal aplicável.</li>
+              <li>
+                Registros técnicos de acesso ao site: pelo período mantido pelos provedores de
+                hospedagem, usados apenas para segurança.
+              </li>
               <li>
                 Links de confirmação, cancelamento e assinatura expiram e são descartados
                 automaticamente.

@@ -7,7 +7,7 @@
 
 | # | Operação | Titulares | Dados | Finalidade | Base legal | Onde fica | Quem acessa | Guarda |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Agendamento pelo site | Pacientes e responsáveis | Nome, telefone, e-mail (opcional), convênio, observações (opcional), data/hora, protocolo, ciência do aviso (versão, data/hora) | Marcar a consulta | Art. 7º, V | Supabase (`appointments`) | Equipe autorizada no painel | **A definir** para agendamentos que não viraram atendimento. Hoje: arquivados, sem descarte |
+| 1 | Agendamento pelo site | Pacientes e responsáveis | Nome, telefone, e-mail (opcional), convênio, observações (opcional), data/hora, protocolo, ciência do aviso (versão, data/hora) | Marcar a consulta | Art. 7º, V | Supabase (`appointments`) | Equipe autorizada no painel | Sem prontuário e não realizado: **5 anos** (CDC, art. 27), depois anonimização automática mensal (`lgpd_anonymize_expired_appointments`). Com prontuário: segue o prontuário |
 | 2 | Confirmação e lembretes | Pacientes | Nome, telefone, data/hora, serviço, links de confirmar/cancelar | Reduzir faltas | Art. 7º, V | Supabase + WhatsApp do consultório | Equipe | Links expiram sozinhos |
 | 3 | Aviso de novo agendamento à Dra. | Pacientes | Só protocolo, data e hora | Avisar a profissional | Art. 7º, IX | Formspree (e-mail) e Resend, se configurado | Dra. | Conforme o fornecedor |
 | 4 | Agenda da profissional | Pacientes | Primeiro nome + inicial, serviço, horário, protocolo | Organizar a agenda | Art. 7º, V | Google Agenda | Dra. | Enquanto houver o evento |
@@ -16,8 +16,8 @@
 | 7 | Prontuário odontológico | Pacientes | Evoluções, odontograma, procedimentos, fotos clínicas, exames, receitas, atestados, orçamentos e pagamentos | Atendimento e obrigação legal | Art. 11, II, "a" e "f" | Supabase (tabelas e arquivos) | Equipe | **Mínimo de 20 anos** do último registro (Lei 13.787/2018). Arquivar, nunca apagar |
 | 8 | Assinatura eletrônica | Pacientes e responsáveis | Nome, papel, contato mascarado, IP, navegador, rubrica, hash e PDF assinado | Provar autoria e integridade | Art. 7º, VI e 11, II, "d" | Supabase (`signature_*`) + WhatsApp/e-mail para o código | Equipe | Junto com o documento/prontuário |
 | 9 | Retorno e relacionamento (CRC) | Pacientes | Nome, telefone, data de retorno, aniversário | Lembrar retorno e manter contato sobre o tratamento | Art. 7º, IX | Supabase | Equipe | Enquanto for paciente. Para de receber se pedir |
-| 10 | Trilha de auditoria | Equipe e pacientes | Quem, quando, ação, registro (sem conteúdo clínico) | Segurança e prestação de contas | Art. 7º, II e IX | Supabase (`clinical_audit_log`) | Dra. (aba "Histórico de Acesso") | **A definir** (sugestão: igual ao prontuário) |
-| 11 | Registros de acesso ao site | Visitantes | IP, data/hora, página | Segurança e obrigação legal | Art. 7º, II | Vercel / Supabase (logs) | Suporte técnico | Prazo legal aplicável (Marco Civil, art. 15) |
+| 10 | Trilha de auditoria | Equipe e pacientes | Quem, quando, ação, registro (sem conteúdo clínico) | Segurança e prestação de contas | Art. 7º, II e IX | Supabase (`clinical_audit_log`) | Dra. (aba "Histórico de Acesso") | **20 anos**, junto com o prontuário (Lei 13.787/2018). Sem descarte |
+| 11 | Registros de acesso ao site | Visitantes | IP, data/hora, página | Segurança e obrigação legal | Art. 7º, II | Vercel / Supabase (logs) | Suporte técnico | Período mantido pelos provedores de hospedagem. A guarda de 6 meses do Marco Civil (art. 15) obriga provedores pessoa jurídica; a controladora é pessoa física |
 
 ## 2. Fornecedores (operadores)
 
@@ -40,7 +40,7 @@
 - Limite de tentativas no agendamento e na assinatura.
 
 ## 4. Pendências para o jurídico
-1. Prazo de guarda dos agendamentos que não viraram atendimento e da trilha de auditoria.
+1. Prazos aplicados (validar): agendamento sem atendimento 5 anos e depois anonimizado (CDC, art. 27); prontuário e trilha de auditoria no mínimo 20 anos (Lei 13.787/2018); registros técnicos do site pelo período dos provedores.
 2. Conferir os contratos/DPAs e as transferências internacionais da tabela 2.
 3. Decidir e registrar se é necessário um Relatório de Impacto (RIPD), dado o tratamento de dados de saúde.
 4. Revisar este inventário pelo menos uma vez por ano e a cada fornecedor ou funcionalidade nova.
