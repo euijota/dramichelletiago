@@ -17,7 +17,7 @@ export const Route = createFileRoute("/privacidade")({
 });
 
 function Privacidade() {
-  const lastUpdated = "10 de agosto de 2026";
+  const lastUpdated = "4 de dezembro de 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,35 +46,23 @@ function Privacidade() {
           </section>
 
           <section className="mb-8">
-            <h2 className="font-display text-2xl text-foreground mb-4">2. Dados coletados</h2>
-            <p>Ao solicitar agendamento pelo site, coletamos:</p>
-            <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li>
-                <strong>Nome completo</strong> — identificação do paciente
-              </li>
-              <li>
-                <strong>Telefone/WhatsApp</strong> — contato para confirmação, lembretes e
-                comunicação
-              </li>
-              <li>
-                <strong>E-mail (opcional)</strong> — confirmação por e-mail, se informado
-              </li>
-              <li>
-                <strong>Tipo de atendimento</strong> — particular ou convênio (e qual plano)
-              </li>
-              <li>
-                <strong>Observações</strong> — motivo da consulta, se informado
-              </li>
-              <li>
-                <strong>Data e horário escolhidos</strong> — para agendamento
-              </li>
-              <li>
-                <strong>Protocolo gerado</strong> — identificação única da solicitação
-              </li>
-            </ul>
+            <h2 className="font-display text-2xl text-foreground mb-4">2. Dados tratados</h2>
+            <p>
+              <strong>No agendamento pelo site:</strong> nome completo, telefone/WhatsApp, e-mail
+              (opcional), tipo de atendimento (particular ou convênio e qual plano), observações
+              (opcional), data e horário escolhidos e o protocolo gerado.
+            </p>
             <p className="mt-2">
-              Não coletamos dados sensíveis de saúde (histórico clínico, diagnósticos, exames) pelo
-              formulário do site.
+              <strong>No atendimento (dados de saúde):</strong> ficha de cadastro (documentos,
+              endereço, convênio e, para menores, dados do responsável legal), questionário de
+              anamnese, prontuário odontológico (evoluções, odontograma, procedimentos, receitas,
+              atestados, orçamentos e pagamentos) e documentos assinados.
+            </p>
+            <p className="mt-2">
+              <strong>Na assinatura eletrônica de documentos:</strong> nome e papel de quem assina
+              (paciente ou responsável), contato usado para o código de verificação (guardado
+              mascarado), data e hora, endereço IP, navegador utilizado, rubrica e a impressão
+              digital (hash) do documento, para comprovar a autenticidade.
             </p>
           </section>
 
@@ -86,26 +74,38 @@ function Privacidade() {
               <thead>
                 <tr className="border-b border-border">
                   <th className="text-left p-2 font-semibold">Finalidade</th>
-                  <th className="text-left p-2 font-semibold">Base legal (Art. 7º LGPD)</th>
+                  <th className="text-left p-2 font-semibold">Base legal</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-border">
-                  <td className="p-2">Agendar consulta odontológica</td>
+                  <td className="p-2">Agendar, confirmar e lembrar consultas</td>
                   <td className="p-2">
-                    Execução de contrato / procedimentos preliminares (Art. 7º, V)
+                    Procedimentos preliminares e execução de contrato (Art. 7º, V)
                   </td>
                 </tr>
                 <tr className="border-b border-border">
-                  <td className="p-2">Enviar confirmação e lembretes (WhatsApp, e-mail)</td>
-                  <td className="p-2">Legítimo interesse / consentimento (Art. 7º, I e IX)</td>
+                  <td className="p-2">
+                    Atendimento odontológico, anamnese e prontuário (dados de saúde)
+                  </td>
+                  <td className="p-2">
+                    Tutela da saúde, por profissional de saúde (Art. 11, II, &quot;f&quot;)
+                  </td>
                 </tr>
                 <tr className="border-b border-border">
-                  <td className="p-2">Criar evento no Google Agenda da profissional</td>
-                  <td className="p-2">Execução de contrato (Art. 7º, V)</td>
+                  <td className="p-2">Guarda do prontuário pelo prazo legal</td>
+                  <td className="p-2">
+                    Cumprimento de obrigação legal (Art. 7º, II e 11, II, &quot;a&quot;)
+                  </td>
                 </tr>
                 <tr className="border-b border-border">
-                  <td className="p-2">Notificar a profissional sobre novo agendamento</td>
+                  <td className="p-2">Assinatura eletrônica e prova de documentos</td>
+                  <td className="p-2">
+                    Exercício regular de direitos (Art. 7º, VI e 11, II, &quot;d&quot;)
+                  </td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="p-2">Lembrete de retorno e contato sobre o tratamento</td>
                   <td className="p-2">Legítimo interesse (Art. 7º, IX)</td>
                 </tr>
               </tbody>
@@ -119,27 +119,37 @@ function Privacidade() {
               <strong>
                 não são vendidos, alugados ou compartilhados com terceiros para fins comerciais
               </strong>
-              .
+              . Usamos apenas os fornecedores necessários para o funcionamento do sistema, que
+              tratam os dados em nome da clínica:
             </p>
-            <p>Compartilhamos estritamente com:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li>
-                <strong>Google Calendar (Google LLC)</strong> — para criar o evento na agenda da
-                profissional (processador de dados)
+                <strong>Supabase</strong> — banco de dados, arquivos e login do painel, onde ficam
+                cadastro, prontuário e documentos assinados
               </li>
               <li>
-                <strong>Formspree (Formspree Inc.)</strong> — para envio de e-mail de notificação à
-                profissional
+                <strong>Vercel</strong> — hospedagem do site e do sistema
               </li>
               <li>
-                <strong>WhatsApp (Meta Platforms)</strong> — apenas quando o paciente clica no botão
-                "Enviar Confirmação" ou "Agendar via WhatsApp", abrindo o app com a mensagem
-                pré-preenchida
+                <strong>Google (Google Agenda)</strong> — agenda da profissional, com o primeiro
+                nome, a inicial do sobrenome, o serviço e o horário
+              </li>
+              <li>
+                <strong>Formspree</strong> — aviso por e-mail à profissional sobre novo agendamento,
+                apenas com protocolo, data e horário
+              </li>
+              <li>
+                <strong>Resend</strong> — envio de e-mails (por exemplo, código de verificação da
+                assinatura), quando o paciente escolhe o e-mail
+              </li>
+              <li>
+                <strong>WhatsApp (Meta)</strong> — mensagens de confirmação, lembretes e códigos
+                trocados entre a clínica e o paciente
               </li>
             </ul>
             <p className="mt-2">
-              Todos os processadores acima possuem cláusulas contratuais padrão de proteção de dados
-              (DPA/SCC).
+              Alguns desses fornecedores podem armazenar dados fora do Brasil, sempre com
+              compromissos contratuais de proteção de dados.
             </p>
           </section>
 
@@ -147,13 +157,19 @@ function Privacidade() {
             <h2 className="font-display text-2xl text-foreground mb-4">5. Retenção</h2>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Dados de agendamento: mantidos por <strong>5 anos</strong> após a última consulta
-                (obrigação legal CFRO/Ética)
+                Prontuário, anamnese e documentos assinados: no mínimo <strong>20 anos</strong> a
+                partir do último registro (Lei 13.787/2018). Registros não são apagados pelo
+                sistema; ficam arquivados até o fim do prazo.
               </li>
               <li>
-                Logs de acesso ao site: <strong>30 dias</strong>
+                Solicitações de agendamento que não viraram atendimento: pelo tempo necessário para
+                a organização da agenda e defesa de direitos.
               </li>
-              <li>E-mails de notificação: conforme política do Formspree</li>
+              <li>Registros de acesso ao site: pelo prazo legal aplicável.</li>
+              <li>
+                Links de confirmação, cancelamento e assinatura expiram e são descartados
+                automaticamente.
+              </li>
             </ul>
           </section>
 
@@ -163,36 +179,34 @@ function Privacidade() {
             </h2>
             <p>Você pode, a qualquer momento, solicitar:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li>Confirmação de tratamento e acesso aos dados</li>
+              <li>Confirmação de tratamento e acesso aos dados, inclusive cópia do prontuário</li>
               <li>Correção de dados incompletos, inexatos ou desatualizados</li>
               <li>Anonimização, bloqueio ou eliminação de dados desnecessários/excessivos</li>
-              <li>Portabilidade dos dados a outro fornecedor</li>
-              <li>
-                Eliminação dos dados tratados com consentimento (exceto se houver obrigação legal de
-                retenção)
-              </li>
-              <li>Informação sobre entidades com quem compartilhamos</li>
-              <li>Revogação do consentimento (quando aplicável)</li>
+              <li>Portabilidade dos dados</li>
+              <li>Informação sobre os fornecedores com quem compartilhamos</li>
+              <li>Revogação do consentimento, quando ele for a base do tratamento</li>
             </ul>
             <p className="mt-2">
+              O prontuário não pode ser eliminado antes do prazo legal de guarda, mesmo a pedido.
               Para exercer seus direitos, envie e-mail para{" "}
               <a href="mailto:dramichellebarbosatiago@gmail.com" className="underline">
                 dramichellebarbosatiago@gmail.com
-              </a>
-              com o assunto "LGPD - Direitos do Titular".
+              </a>{" "}
+              com o assunto &quot;LGPD - Direitos do Titular&quot;. Para proteger seus dados,
+              podemos pedir a confirmação da sua identidade antes de responder.
             </p>
           </section>
 
           <section className="mb-8">
             <h2 className="font-display text-2xl text-foreground mb-4">7. Segurança</h2>
             <ul className="list-disc pl-6 space-y-1">
-              <li>HTTPS/TLS 1.3 em todo o site</li>
-              <li>Autenticação no painel administrativo (Supabase Auth + RLS)</li>
-              <li>Chaves de API apenas no servidor (server functions), nunca no frontend</li>
+              <li>Conexão criptografada (HTTPS) em todo o site</li>
               <li>
-                Token secreto no Google Apps Script para impedir criação de eventos não autorizados
+                Painel restrito à equipe autorizada, com login e regras de acesso no banco de dados
               </li>
-              <li>Rate limiting no endpoint de agendamento (5 req/min por IP)</li>
+              <li>Chaves de integração apenas no servidor, nunca no navegador</li>
+              <li>Documentos assinados com código de verificação e hash para conferência</li>
+              <li>Limite de tentativas no agendamento e na assinatura para impedir abusos</li>
             </ul>
           </section>
 
@@ -215,8 +229,9 @@ function Privacidade() {
               9. Crianças e adolescentes
             </h2>
             <p>
-              Agendamentos para menores de 18 anos devem ser feitos por responsável legal, que
-              fornecerá seus próprios dados de contato.
+              Dados de menores de 18 anos são tratados no melhor interesse da criança ou do
+              adolescente. O agendamento, o cadastro e a assinatura de documentos são feitos pelo
+              responsável legal, que fornece seus próprios dados de contato.
             </p>
           </section>
 

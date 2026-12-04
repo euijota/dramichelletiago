@@ -233,10 +233,13 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
         const endMm = endMinutes % 60;
         const endStr = `${data.appointmentDate}T${pad(endHh)}:${pad(endMm)}:00`;
 
-        const desc = `Protocolo: ${data.protocol}\nTelefone: ${data.patientPhone}\nServiço: ${data.serviceName}\nDuração: ${durationMinutes} min\nObs: ${data.notes || "Nenhuma"}`;
+        // LGPD: igual ao feed da agenda — primeiro nome e serviço. Telefone e
+        // observações (podem ter dado de saúde) ficam só no painel.
+        const { shortName } = await import("@/lib/calendar-feed");
+        const desc = `Protocolo: ${data.protocol}\nDetalhes no painel: https://dramichelletiago.com.br/painel`;
 
         const calendarRequest = buildGoogleCalendarRequest(APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, {
-          title: `🦷 ${data.patientName}`,
+          title: `🦷 ${shortName(data.patientName)} — ${data.serviceName}`,
           description: desc,
           start: startStr,
           end: endStr,
