@@ -30,6 +30,7 @@ const DOC_LABELS: Record<SignatureDocumentType, string> = {
   tcle: "TCLE",
   plano_tratamento: "Plano de tratamento",
   orcamento: "Orçamento",
+  ficha_cadastral: "Ficha de cadastro",
 };
 
 // Tabela fora do types.ts gerado (mesmo padrão das RPCs clínicas): tipo local.
