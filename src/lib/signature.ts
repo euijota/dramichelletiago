@@ -5,7 +5,12 @@ import { requireAdmin } from "@/integrations/supabase/auth-middleware";
 // Assinatura eletrônica avançada do paciente — spec em docs/ASSINATURA_DIGITAL.md.
 // Módulo compartilhado: tudo que usa node:crypto/service_role é importado dentro dos handlers.
 
-export const SIGNATURE_DOCUMENT_TYPES = ["tcle", "plano_tratamento", "orcamento"] as const;
+export const SIGNATURE_DOCUMENT_TYPES = [
+  "tcle",
+  "plano_tratamento",
+  "orcamento",
+  "ficha_cadastral",
+] as const;
 export const SIGNER_ROLES = ["paciente", "responsavel_legal"] as const;
 export type SignatureDocumentType = (typeof SIGNATURE_DOCUMENT_TYPES)[number];
 

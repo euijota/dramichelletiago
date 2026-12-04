@@ -43,8 +43,10 @@ import {
   RefreshCw,
   Users,
   Baby,
+  FileSignature,
 } from "lucide-react";
 import { syncUpcomingAppointmentPhone } from "@/lib/appointment-phone";
+import { buildPatientRecordPdf } from "@/lib/patient-record-pdf";
 import { OdontogramView } from "./OdontogramView";
 import { DocumentGenerator } from "./DocumentGenerator";
 import { PatientSignatures, type SignaturePrefill } from "./PatientSignatures";
@@ -5575,6 +5577,35 @@ export function PatientsManager({
                 className="px-5 py-2.5 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const recordInput = { ...patientForm };
+                  savePatientMutation.mutate(undefined, {
+                    onSuccess: async () => {
+                      try {
+                        const pdf = await buildPatientRecordPdf(recordInput);
+                        setSignaturePrefill({
+                          pdf,
+                          documentType: "ficha_cadastral",
+                          label: "Ficha de cadastro preenchida agora",
+                        });
+                        setActiveTab("documentos");
+                      } catch (err) {
+                        console.error("Erro ao gerar a ficha de cadastro:", err);
+                        toast.error(
+                          "Cadastro salvo, mas não foi possível gerar a ficha para assinar.",
+                        );
+                      }
+                    },
+                  });
+                }}
+                disabled={savePatientMutation.isPending}
+                className="px-5 py-2.5 rounded-full border border-primary/40 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/15 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <FileSignature className="h-3.5 w-3.5" />
+                Salvar e assinar
               </button>
               <button
                 type="button"

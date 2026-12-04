@@ -143,6 +143,7 @@ const DOC_LABELS: Record<string, string> = {
   tcle: "Termo de Consentimento (TCLE)",
   plano_tratamento: "Plano de Tratamento",
   orcamento: "Orçamento",
+  ficha_cadastral: "Ficha de Cadastro",
 };
 
 export function documentLabel(type: string): string {
