@@ -130,6 +130,16 @@ export function PatientSignatures({
       if (error) throw new Error("Não foi possível carregar as assinaturas.");
       return data as SignatureRow[];
     },
+    // Plano B do Realtime (pode não chegar, ex.: conexão instável ou app aberto há horas):
+    // com o QR na tela o status precisa mudar logo que o paciente lê; com pedido pendente, aos poucos.
+    refetchInterval: (query) => {
+      if (qr) return 3_000;
+      const rows = (query.state.data ?? []) as SignatureRow[];
+      const pending = rows.some(
+        (r) => r.status === "pending" && new Date(r.expires_at) > new Date(),
+      );
+      return pending ? 20_000 : false;
+    },
   });
 
   // "✓ Assinado" aparece sem recarregar (RLS limita o Realtime ao admin).
