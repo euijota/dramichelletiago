@@ -50,3 +50,11 @@
 - **O quê:** botão "Salvar e assinar" no fim do cadastro do paciente. Salva, gera o PDF da ficha (`buildPatientRecordPdf`, jsPDF) e abre o "Pedir assinatura" já preenchido com o tipo novo `ficha_cadastral`.
 - **Banco:** migration `20261203235953_signature_ficha_cadastral.sql` troca a CHECK de `signature_requests.document_type` (nome conferido em produção). Precisa estar aplicada antes do deploy, ou o pedido falha ao gravar.
 - **Declaração:** texto padrão de veracidade + autorização LGPD (`PATIENT_RECORD_DECLARATION`); a Dra. pode pedir outro texto.
+
+## 2026-12-03 — Alerta de retorno de 6 meses após limpeza
+
+- **O quê:** trigger `trg_clinical_cleaning_return_alert` em `clinical_records` (AFTER INSERT): evolução com "profilaxia", "limpeza" ou "tartarectomia" no título preenche `patients.return_alert_date` com a data da evolução + 6 meses (dia de Macapá). O CRC já lista esses alertas.
+- **Por quê no banco:** a limpeza é concluída por vários caminhos (odontograma, plano, evolução, importação Clinicorp); todos gravam evolução. Um ponto só cobre todos.
+- **Regras:** não adia um alerta já marcado para depois do novo prazo; não troca nota manual (só a nota automática "Retorno de 6 meses…").
+- **Migration** `20261204000015_cleaning_return_alert.sql`, aplicada em produção em 2026-12-03.
+- **Carga inicial** na mesma migration: última limpeza de cada paciente (194 pacientes; 65 já vencidos em 2026-12-03).
