@@ -78,3 +78,8 @@
 - `drawLetterhead` passou a ser chamado no fim e carimba todas as páginas; o conteúdo fica entre `LETTERHEAD_TOP` (44 mm) e `LETTERHEAD_BOTTOM` (240 mm). Data e assinatura subiram para 205–234 mm.
 - Por quê: a Dra. usa esse papel timbrado; imagem garante a fonte exata sem embutir fontes com licença restrita.
 - Textos dos PDFs em **Jost** (OFL, `src/assets/fonts`, recorte latino ~37 KB por peso), alternativa livre à Futura LT Pro do timbrado, para padronizar; `setupPdfFont` cai para Helvetica se a fonte não carregar.
+
+## 2026-12-04 — Lista de medicamentos na receita
+- `src/lib/medicines.ts` (`MEDICINE_CATALOG`): 21 medicamentos com posologia padrão, lista proposta e aprovada pela Dra. Michelle. Escolher o nome (busca nativa via `<datalist>`) preenche a posologia; ambos seguem editáveis. Os 4 modelos rápidos continuam.
+- Título da receita sem "(USO INTERNO)": a receita pode ter itens de uso externo (clorexidina, pomadas), decisão da Dra.
+- Para mudar a lista ou uma posologia: editar `MEDICINE_CATALOG` (nomes precisam ser únicos, há teste).

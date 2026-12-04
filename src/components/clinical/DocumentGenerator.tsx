@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, Sparkles, FileSignature } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MEDICINE_CATALOG, catalogInstructions } from "@/lib/medicines";
 
 interface DocumentGeneratorProps {
   patientId?: string;
@@ -119,9 +120,14 @@ export function DocumentGenerator({
   };
 
   const updateMedicine = (index: number, field: "name" | "instructions", value: string) => {
-    const updated = [...medicines];
-    updated[index][field] = value;
-    setMedicines(updated);
+    setMedicines(
+      medicines.map((m, i) => {
+        if (i !== index) return m;
+        // Escolheu um nome da lista: já traz a posologia padrão (continua editável).
+        const preset = field === "name" ? catalogInstructions(value) : undefined;
+        return { ...m, [field]: value, ...(preset ? { instructions: preset } : {}) };
+      }),
+    );
   };
 
   const generatePDF = async (forSignature = false) => {
@@ -156,7 +162,7 @@ export function DocumentGenerator({
       if (docType === "receita") {
         doc.setFont(font, "bold");
         doc.setFontSize(14);
-        doc.text("RECEITUÁRIO ODONTOLÓGICO (USO INTERNO)", 105, top + 26, { align: "center" });
+        doc.text("RECEITUÁRIO ODONTOLÓGICO", 105, top + 26, { align: "center" });
 
         const validMeds = medicines.filter((m) => m.name.trim());
         const tableBody = validMeds.map((m, idx) => [`${idx + 1}. ${m.name}`, m.instructions]);
@@ -357,6 +363,12 @@ export function DocumentGenerator({
             </button>
           </div>
 
+          <datalist id="medicine-catalog">
+            {MEDICINE_CATALOG.map((m) => (
+              <option key={m.name} value={m.name} label={`${m.group} · ${m.instructions}`} />
+            ))}
+          </datalist>
+
           <div className="space-y-3">
             {medicines.map((med, index) => (
               <div
@@ -371,7 +383,8 @@ export function DocumentGenerator({
                     type="text"
                     value={med.name}
                     onChange={(e) => updateMedicine(index, "name", e.target.value)}
-                    placeholder="Ex: Amoxicilina 500mg"
+                    list="medicine-catalog"
+                    placeholder="Digite para buscar (ex.: amox)"
                     className="w-full text-xs p-2 rounded-xl border border-border bg-background text-foreground"
                   />
                 </div>
