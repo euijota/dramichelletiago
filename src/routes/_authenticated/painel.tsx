@@ -29,6 +29,7 @@ import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { cn } from "@/lib/utils";
 import type { AppointmentExport } from "@/lib/export";
 import { archiveClinical } from "@/lib/clinical-archive";
+import { AgendaReport } from "@/components/clinical/AgendaReport";
 import {
   listMessageTemplates,
   createMessageTemplate,
@@ -74,6 +75,7 @@ import {
   HeartHandshake,
   Package,
   CalendarOff,
+  BarChart3,
 } from "lucide-react";
 import { PatientsManager, type Patient } from "@/components/clinical/PatientsManager";
 import { InventoryManager } from "@/components/clinical/InventoryManager";
@@ -161,9 +163,9 @@ function Painel() {
   const [newAppointmentMode, setNewAppointmentMode] = useState<"existing" | "new" | "block">(
     "existing",
   );
-  const [mainTab, setMainTab] = useState<"agenda" | "pacientes" | "crc" | "financeiro" | "estoque">(
-    "agenda",
-  );
+  const [mainTab, setMainTab] = useState<
+    "agenda" | "pacientes" | "crc" | "financeiro" | "estoque" | "relatorios"
+  >("agenda");
   const [selectedPatientIdForChart, setSelectedPatientIdForChart] = useState<string | null>(null);
   const [activeChartPatient, setActiveChartPatient] = useState<Patient | null>(null);
   const [globalSmartSearch, setGlobalSmartSearch] = useState("");
@@ -685,6 +687,12 @@ function Painel() {
                       desc: "Materiais, compras, validades e reposição",
                       icon: <Package className="h-4 w-4 text-primary" />,
                     },
+                    {
+                      id: "relatorios" as const,
+                      label: "Relatórios",
+                      desc: "Faltas, desmarcações, confirmações e ocupação",
+                      icon: <BarChart3 className="h-4 w-4 text-primary" />,
+                    },
                   ].map((m) => (
                     <button
                       key={m.id}
@@ -774,6 +782,11 @@ function Painel() {
                     id: "estoque" as const,
                     label: "Estoque",
                     icon: <Package className="h-3.5 w-3.5" />,
+                  },
+                  {
+                    id: "relatorios" as const,
+                    label: "Relatórios",
+                    icon: <BarChart3 className="h-3.5 w-3.5" />,
                   },
                 ].map((item) => (
                   <button
@@ -1007,6 +1020,7 @@ function Painel() {
             { id: "crc" as const, label: "CRC" },
             { id: "financeiro" as const, label: "Financeiro" },
             { id: "estoque" as const, label: "Estoque" },
+            { id: "relatorios" as const, label: "Relatórios" },
           ].map((item) => (
             <button
               key={item.id}
@@ -1155,6 +1169,8 @@ function Painel() {
              MÓDULO DE CONTROLE DE ESTOQUE E MATERIAIS CLÍNICOS
              ==================================================================== */
           <InventoryManager />
+        ) : mainTab === "relatorios" ? (
+          <AgendaReport />
         ) : (
           <>
             {/* Stats with Uiverse-inspired glassmorphic cards */}
