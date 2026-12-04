@@ -63,3 +63,15 @@ describe("patientRecordSections", () => {
     expect(PATIENT_RECORD_DECLARATION).toContain("13.709/2018");
   });
 });
+
+describe("valores antigos da importação", () => {
+  it("traduz sexo e estado civil gravados em inglês ou abreviados", () => {
+    const rows = Object.fromEntries(
+      patientRecordSections({ ...base, gender: "M", marital_status: "Married" }).flatMap(
+        (s) => s.rows,
+      ),
+    );
+    expect(rows["Sexo"]).toBe("Masculino");
+    expect(rows["Estado civil"]).toBe("Casado(a)");
+  });
+});

@@ -1,4 +1,5 @@
 import { CLINIC } from "@/lib/clinic";
+import { LETTERHEAD_COLOR, drawLetterhead } from "@/lib/pdf-letterhead";
 import type { PatientGuardiansData } from "@/lib/patient-guardians";
 
 export const PATIENT_RECORD_DECLARATION =
@@ -34,6 +35,19 @@ type Section = { title: string; rows: [string, string][] };
 
 const v = (value: string) => value.trim() || "—";
 
+// Valores antigos vindos da importação (Clinicorp) gravados em inglês ou abreviados.
+const LEGACY_LABELS: Record<string, string> = {
+  m: "Masculino",
+  male: "Masculino",
+  f: "Feminino",
+  female: "Feminino",
+  single: "Solteiro(a)",
+  married: "Casado(a)",
+  divorced: "Divorciado(a)",
+  widowed: "Viúvo(a)",
+};
+const label = (value: string) => v(LEGACY_LABELS[value.trim().toLowerCase()] ?? value);
+
 export function patientRecordSections(p: PatientRecordInput): Section[] {
   const birth = p.birth_date ? p.birth_date.split("-").reverse().join("/") : "";
   const street = [p.address, p.address_number, p.address_extra]
@@ -48,8 +62,8 @@ export function patientRecordSections(p: PatientRecordInput): Section[] {
         ["CPF", v(p.cpf)],
         ["RG", v(p.rg)],
         ["Nascimento", v(birth)],
-        ["Sexo", v(p.gender)],
-        ["Estado civil", v(p.marital_status)],
+        ["Sexo", label(p.gender)],
+        ["Estado civil", label(p.marital_status)],
         ["Profissão", v(p.profession)],
       ],
     },
@@ -114,23 +128,13 @@ export async function buildPatientRecordPdf(p: PatientRecordInput): Promise<Blob
     import("jspdf-autotable"),
   ]);
   const doc = new jsPDF();
+  const top = await drawLetterhead(doc);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(144, 70, 79);
-  doc.text(CLINIC.name, 105, 25, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.setTextColor(108, 117, 125);
-  doc.text(`${CLINIC.role} · ${CLINIC.cro}`, 105, 32, { align: "center" });
-  doc.text(CLINIC.address, 105, 37, { align: "center" });
-  doc.setDrawColor(144, 70, 79);
-  doc.line(20, 43, 190, 43);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
+  doc.setFontSize(13);
   doc.setTextColor(33, 37, 41);
-  doc.text("FICHA DE CADASTRO DO PACIENTE", 105, 54, { align: "center" });
+  doc.text("FICHA DE CADASTRO DO PACIENTE", 105, top + 2, { align: "center" });
 
-  let y = 62;
+  let y = top + 8;
   for (const section of patientRecordSections(p)) {
     // Não deixa o título da seção sozinho no fim da página.
     if (y > 250) {
@@ -142,14 +146,15 @@ export async function buildPatientRecordPdf(p: PatientRecordInput): Promise<Blob
       head: [[section.title, ""]],
       body: section.rows,
       theme: "grid",
-      styles: { fontSize: 9, cellPadding: 2 },
-      headStyles: { fillColor: [144, 70, 79] },
+      styles: { fontSize: 8.5, cellPadding: 1.6 },
+      headStyles: { fillColor: LETTERHEAD_COLOR },
       columnStyles: { 0: { cellWidth: 55, fontStyle: "bold" } },
       margin: { left: 20, right: 20 },
     });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 6;
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
   }
 
+  // Declaração + data ocupam ~28 mm; o rodapé da assinatura eletrônica usa os últimos ~12 mm.
   if (y > 255) {
     doc.addPage();
     y = 25;
