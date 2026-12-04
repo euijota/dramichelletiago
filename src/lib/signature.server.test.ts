@@ -5,6 +5,7 @@ import {
   formatSignedAt,
   isPng,
   generateOtp,
+  hasAutomaticChannel,
   hashOtp,
   isPdf,
   resolveSignerContact,
@@ -49,9 +50,29 @@ describe("código de verificação", () => {
     expect(hashOtp(tokenHash, "123456")).not.toBe(h);
   });
 
-  it("recusa segredo ausente ou curto", () => {
+  it("recusa segredo ausente ou curto sem expor o nome da configuração", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("SIGNATURE_OTP_SECRET", "curto");
-    expect(() => hashOtp(tokenHash, "123456")).toThrow(/SIGNATURE_OTP_SECRET/);
+    expect(() => hashOtp(tokenHash, "123456")).toThrow(/Fale com o consultório/);
+    expect(() => hashOtp(tokenHash, "123456")).not.toThrow(/SIGNATURE_OTP_SECRET/);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("SIGNATURE_OTP_SECRET"));
+    log.mockRestore();
+  });
+});
+
+describe("canal automático do código", () => {
+  const phoneOnly = { name: "P", phone: "(96) 98111-2222", email: null };
+  it("sem webhook de WhatsApp, só e-mail com Resend conta", () => {
+    vi.stubEnv("WHATSAPP_WEBHOOK_URL", "");
+    expect(hasAutomaticChannel(phoneOnly)).toBe(false);
+    expect(hasAutomaticChannel({ ...phoneOnly, email: "p@example.test" })).toBe(true);
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect(hasAutomaticChannel({ ...phoneOnly, email: "p@example.test" })).toBe(false);
+  });
+  it("com webhook, basta um celular válido", () => {
+    vi.stubEnv("WHATSAPP_WEBHOOK_URL", "https://hook.example.test");
+    expect(hasAutomaticChannel(phoneOnly)).toBe(true);
+    expect(hasAutomaticChannel({ ...phoneOnly, phone: "123" })).toBe(false);
   });
 });
 

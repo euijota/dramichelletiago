@@ -10,6 +10,7 @@ import {
   Eye,
   FileSignature,
   Loader2,
+  MessageCircle,
   QrCode,
   Send,
   ShieldCheck,
@@ -23,6 +24,7 @@ import {
   type SignatureDocumentType,
   createSignatureRequest,
   getSignedPdfUrl,
+  issueSignatureOtpForStaff,
   revokeSignatureRequest,
 } from "@/lib/signature";
 
@@ -212,8 +214,9 @@ export function PatientSignatures({
             Assinatura eletrônica do paciente
           </h4>
           <p className="mt-1 text-xs text-muted-foreground">
-            TCLE, plano de tratamento e orçamento assinados pelo celular, com código de verificação
-            e QR de autenticidade (Lei 14.063/2020).
+            TCLE, plano de tratamento, orçamento e ficha de cadastro assinados pelo celular, com
+            código de verificação enviado pelo WhatsApp da clínica e QR de autenticidade (Lei
+            14.063/2020).
           </p>
         </div>
         <button
@@ -275,6 +278,7 @@ export function PatientSignatures({
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {pending && !row.otp_verified_at && <SendCodeButton requestId={row.id} />}
                   {row.status === "signed" && (
                     <button
                       type="button"
@@ -367,6 +371,48 @@ export function PatientSignatures({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * Gera o código e mostra o link da conversa no WhatsApp da clínica. O link é aberto num clique
+ * do usuário (e não por window.open depois do await): no app desktop uma janela em branco
+ * aberta antes seria barrada.
+ */
+function SendCodeButton({ requestId }: { requestId: string }) {
+  const issue = useMutation({
+    mutationFn: () => issueSignatureOtpForStaff({ data: { requestId } }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (issue.data) {
+    return (
+      <a
+        href={issue.data.whatsappUrl}
+        target="_blank"
+        rel="noreferrer"
+        onClick={() => setTimeout(() => issue.reset(), 1000)}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 font-semibold text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40"
+      >
+        <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Abrir conversa com{" "}
+        {issue.data.contactMasked}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => issue.mutate()}
+      disabled={issue.isPending}
+      title="Gera um código novo e abre a conversa com quem assina no WhatsApp da clínica"
+      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-600/40 px-3 font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40"
+    >
+      {issue.isPending ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+      ) : (
+        <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+      )}
+      Enviar código pelo WhatsApp
+    </button>
   );
 }
 
@@ -631,7 +677,7 @@ function QrDialog({
           {signed
             ? `Assinatura registrada em ${fmt(signedAt(row!) ?? new Date().toISOString())}.`
             : showQr
-              ? "Com a câmera do próprio celular. O código de verificação vai para o contato cadastrado."
+              ? "Com a câmera do próprio celular. Depois, envie o código de verificação pelo WhatsApp."
               : left === 0 && !row?.opened_at
                 ? "Gere um novo pedido se o paciente ainda for assinar."
                 : row?.otp_verified_at
@@ -655,6 +701,11 @@ function QrDialog({
           )}
         </div>
 
+        {row && !signed && !row.otp_verified_at && new Date(row.expires_at) > new Date() && (
+          <div className="mt-3 flex justify-center">
+            <SendCodeButton requestId={row.id} />
+          </div>
+        )}
         {showQr && (
           <p className="mt-2 font-mono text-sm text-muted-foreground" aria-live="off">
             Expira em {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}

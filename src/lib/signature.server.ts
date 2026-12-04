@@ -13,7 +13,8 @@ export type SignerRole = "paciente" | "responsavel_legal";
 function getOtpSecret(): string {
   const secret = process.env.SIGNATURE_OTP_SECRET;
   if (!secret || secret.length < 32) {
-    throw new Error("SIGNATURE_OTP_SECRET não configurado no servidor.");
+    console.error("[assinatura] SIGNATURE_OTP_SECRET ausente ou curto (mínimo 32 caracteres).");
+    throw new Error("Assinatura indisponível no momento. Fale com o consultório.");
   }
   return secret;
 }
@@ -85,6 +86,14 @@ export function resolveSignerContact(patient: PatientRow, role: SignerRole): Sig
 }
 
 export type DeliveryChannel = "whatsapp" | "email";
+
+/** Há como mandar o código sozinho? Sem webhook de WhatsApp, a clínica envia pelo painel. */
+export function hasAutomaticChannel(contact: SignerContact): boolean {
+  const viaWhatsApp = Boolean(
+    process.env.WHATSAPP_WEBHOOK_URL && contact.phone && toWhatsAppPhone(contact.phone),
+  );
+  return viaWhatsApp || Boolean(contact.email && process.env.RESEND_API_KEY);
+}
 
 /**
  * Envia por WhatsApp (webhook já usado pelos lembretes) e cai para e-mail se não der.

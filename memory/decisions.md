@@ -58,3 +58,10 @@
 - **Regras:** não adia um alerta já marcado para depois do novo prazo; não troca nota manual (só a nota automática "Retorno de 6 meses…").
 - **Migration** `20261204000015_cleaning_return_alert.sql`, aplicada em produção em 2026-12-03.
 - **Carga inicial** na mesma migration: última limpeza de cada paciente (194 pacientes; 65 já vencidos em 2026-12-03).
+
+## 2026-12-04 — Código da assinatura enviado pela clínica no WhatsApp
+
+- **O quê:** o painel tem "Enviar código pelo WhatsApp" em cada pedido pendente (e na tela do QR). O servidor (`issueSignatureOtpForStaff`, só admin) gera o código, grava o HMAC pela RPC existente e devolve o link `api.whatsapp.com` da conversa com quem assina; a equipe envia pelo WhatsApp da clínica.
+- **Por quê:** a decisão de 12/11/2026 foi não contratar provedor de WhatsApp, então o `WHATSAPP_WEBHOOK_URL` não existe e quem não tem e-mail não conseguia assinar.
+- **Paciente:** o campo do código aparece direto. "Receber código" só gera código quando há canal automático (`hasAutomaticChannel`); senão avisa para pedir ao consultório, sem gastar envio nem invalidar o código já enviado.
+- **Ainda obrigatório:** `SIGNATURE_OTP_SECRET` (≥ 32 caracteres) na Vercel; sem ele nenhum caminho gera código.
