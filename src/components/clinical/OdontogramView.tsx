@@ -2,7 +2,8 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Trash2, Baby, Smile, Layers, Check, Search, Settings2, MapPin } from "lucide-react";
+import { Plus, Archive, Baby, Smile, Layers, Check, Search, Settings2, MapPin } from "lucide-react";
+import { archiveClinical } from "@/lib/clinical-archive";
 import { cn } from "@/lib/utils";
 import {
   PROCEDURE_CATEGORIES,
@@ -310,14 +311,13 @@ export function OdontogramView({
     },
   });
 
-  // Excluir procedimento
+  // Arquivar procedimento (prontuário não é apagado)
   const deleteProcedureMutation = useMutation({
     mutationFn: async (procId: string) => {
-      const { error } = await supabase.from("odontogram_procedures").delete().eq("id", procId);
-      if (error) throw error;
+      await archiveClinical("procedure", procId);
     },
     onSuccess: () => {
-      toast.success("Procedimento removido.");
+      toast.success("Procedimento arquivado (sai do odontograma, fica guardado).");
       queryClient.invalidateQueries({ queryKey: ["odontogram_procedures", odontogram?.id] });
     },
   });
@@ -1056,9 +1056,9 @@ export function OdontogramView({
                       type="button"
                       onClick={() => deleteProcedureMutation.mutate(item.id!)}
                       className="p-1 text-muted-foreground hover:text-rose-600 transition-colors cursor-pointer"
-                      title="Remover procedimento"
+                      title="Arquivar procedimento"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Archive className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>

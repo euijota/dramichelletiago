@@ -83,3 +83,8 @@
 - `src/lib/medicines.ts` (`MEDICINE_CATALOG`): 21 medicamentos com posologia padrão, lista proposta e aprovada pela Dra. Michelle. Escolher o nome (busca nativa via `<datalist>`) preenche a posologia; ambos seguem editáveis. Os 4 modelos rápidos continuam.
 - Título da receita sem "(USO INTERNO)": a receita pode ter itens de uso externo (clorexidina, pomadas), decisão da Dra.
 - Para mudar a lista ou uma posologia: editar `MEDICINE_CATALOG` (nomes precisam ser únicos, há teste).
+
+## 2026-12-04 — LGPD: aviso de agendamento mínimo e prontuário arquivado
+- **E-mail de novo agendamento:** só protocolo, data/hora e link do painel, apenas via Formspree (FormSubmit removido; não constava na política). Nome, contato, serviço, observações e links de confirmar/cancelar ficam só no sistema. Resend/webhook opcionais seguem o mesmo conteúdo mínimo.
+- **Prontuário não é mais apagado pelo painel** (Lei 13.787/2018, guarda mínima de 20 anos): paciente, evolução/orçamento/pagamento e procedimento do odontograma são arquivados (`archived_at`, `archived_by`) via RPC `clinical_archive`. RLS restritiva esconde arquivados (e evoluções de paciente arquivado); `DELETE` revogado de `authenticated` em patients, clinical_records, odontograms e odontogram_procedures. Restaurar: só paciente, pelo botão "Arquivados" (`clinical_restore_patient`). Registros/procedimentos arquivados voltam só por SQL.
+- Pendências fora deste PR: exclusão de agendamentos segue física; Google Agenda ainda recebe telefone/serviço/observações; política de privacidade a revisar com a Dra. e o jurídico.
