@@ -1,5 +1,11 @@
 import { CLINIC } from "@/lib/clinic";
-import { LETTERHEAD_COLOR, drawLetterhead } from "@/lib/pdf-letterhead";
+import {
+  LETTERHEAD_BOTTOM,
+  LETTERHEAD_COLOR,
+  LETTERHEAD_TOP,
+  drawLetterhead,
+  setupPdfFont,
+} from "@/lib/pdf-letterhead";
 import type { PatientGuardiansData } from "@/lib/patient-guardians";
 
 export const PATIENT_RECORD_DECLARATION =
@@ -128,8 +134,9 @@ export async function buildPatientRecordPdf(p: PatientRecordInput): Promise<Blob
     import("jspdf-autotable"),
   ]);
   const doc = new jsPDF();
-  const top = await drawLetterhead(doc);
-  doc.setFont("helvetica", "bold");
+  const font = await setupPdfFont(doc); // Jost, no padrão Futura do timbrado
+  const top = LETTERHEAD_TOP;
+  doc.setFont(font, "bold");
   doc.setFontSize(13);
   doc.setTextColor(33, 37, 41);
   doc.text("FICHA DE CADASTRO DO PACIENTE", 105, top + 2, { align: "center" });
@@ -137,29 +144,29 @@ export async function buildPatientRecordPdf(p: PatientRecordInput): Promise<Blob
   let y = top + 8;
   for (const section of patientRecordSections(p)) {
     // Não deixa o título da seção sozinho no fim da página.
-    if (y > 250) {
+    if (y > LETTERHEAD_BOTTOM - 10) {
       doc.addPage();
-      y = 20;
+      y = LETTERHEAD_TOP;
     }
     autoTable(doc, {
       startY: y,
       head: [[section.title, ""]],
       body: section.rows,
       theme: "grid",
-      styles: { fontSize: 8.5, cellPadding: 1.6 },
+      styles: { font, fontSize: 8.5, cellPadding: 1.6 },
       headStyles: { fillColor: LETTERHEAD_COLOR },
       columnStyles: { 0: { cellWidth: 55, fontStyle: "bold" } },
-      margin: { left: 20, right: 20 },
+      margin: { left: 20, right: 20, top: LETTERHEAD_TOP, bottom: 297 - LETTERHEAD_BOTTOM },
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
   }
 
-  // Declaração + data ocupam ~28 mm; o rodapé da assinatura eletrônica usa os últimos ~12 mm.
-  if (y > 255) {
+  // Declaração + data ocupam ~28 mm e precisam caber acima do rodapé do timbrado.
+  if (y > LETTERHEAD_BOTTOM - 30) {
     doc.addPage();
-    y = 25;
+    y = LETTERHEAD_TOP;
   }
-  doc.setFont("helvetica", "normal");
+  doc.setFont(font, "normal");
   doc.setFontSize(10);
   doc.text(doc.splitTextToSize(PATIENT_RECORD_DECLARATION, 170), 20, y + 4);
   doc.text(
@@ -167,5 +174,6 @@ export async function buildPatientRecordPdf(p: PatientRecordInput): Promise<Blob
     20,
     y + 26,
   );
+  await drawLetterhead(doc);
   return doc.output("blob");
 }

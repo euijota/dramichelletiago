@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { CLINIC } from "@/lib/clinic";
-import { LETTERHEAD_COLOR, drawLetterhead } from "@/lib/pdf-letterhead";
+import {
+  LETTERHEAD_BOTTOM,
+  LETTERHEAD_COLOR,
+  LETTERHEAD_TOP,
+  drawLetterhead,
+  setupPdfFont,
+} from "@/lib/pdf-letterhead";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Download, Sparkles, FileSignature } from "lucide-react";
@@ -125,22 +131,22 @@ export function DocumentGenerator({
         import("jspdf-autotable"),
       ]);
       const doc = new jsPDF();
+      const font = await setupPdfFont(doc); // Jost, no padrão Futura do timbrado
       const today = new Date().toLocaleDateString("pt-BR", {
         day: "2-digit",
         month: "long",
         year: "numeric",
       });
 
-      // Timbrado da clínica (logo oficial + dados profissionais)
-      const top = await drawLetterhead(doc); // y logo abaixo do filete do timbrado
+      const top = LETTERHEAD_TOP; // conteúdo começa abaixo do cabeçalho do timbrado
 
       // Dados do Paciente
-      doc.setFont("helvetica", "bold");
+      doc.setFont(font, "bold");
       doc.setFontSize(11);
       doc.setTextColor(33, 37, 41);
       doc.text(`Paciente: ${patientName}`, 20, top + 6);
       if (patientCpf) {
-        doc.setFont("helvetica", "normal");
+        doc.setFont(font, "normal");
         doc.text(`CPF: ${patientCpf}`, 20, top + 12);
       }
 
@@ -148,7 +154,7 @@ export function DocumentGenerator({
       let recordContent = "";
 
       if (docType === "receita") {
-        doc.setFont("helvetica", "bold");
+        doc.setFont(font, "bold");
         doc.setFontSize(14);
         doc.text("RECEITUÁRIO ODONTOLÓGICO (USO INTERNO)", 105, top + 26, { align: "center" });
 
@@ -161,17 +167,18 @@ export function DocumentGenerator({
           body: tableBody,
           theme: "grid",
           headStyles: { fillColor: LETTERHEAD_COLOR, textColor: 255 },
-          styles: { fontSize: 10, cellPadding: 5 },
+          styles: { font, fontSize: 10, cellPadding: 5 },
+          margin: { top: LETTERHEAD_TOP, bottom: 297 - LETTERHEAD_BOTTOM },
         });
 
         recordTitle = "Receituário Emitido";
         recordContent = validMeds.map((m) => `• ${m.name}: ${m.instructions}`).join("\n");
       } else if (docType === "atestado") {
-        doc.setFont("helvetica", "bold");
+        doc.setFont(font, "bold");
         doc.setFontSize(14);
         doc.text("ATESTADO ODONTOLÓGICO", 105, top + 26, { align: "center" });
 
-        doc.setFont("helvetica", "normal");
+        doc.setFont(font, "normal");
         doc.setFontSize(11);
         doc.setTextColor(33, 37, 41);
         const text = `Declaro para os devidos fins trabalhistas/escolares que o(a) paciente ${patientName}${
@@ -184,11 +191,11 @@ export function DocumentGenerator({
         recordTitle = "Atestado Emitido";
         recordContent = text;
       } else if (docType === "orcamento") {
-        doc.setFont("helvetica", "bold");
+        doc.setFont(font, "bold");
         doc.setFontSize(14);
         doc.text("ORÇAMENTO & PLANO PROPOSTO", 105, top + 26, { align: "center" });
 
-        doc.setFont("helvetica", "normal");
+        doc.setFont(font, "normal");
         doc.setFontSize(11);
         const splitText = doc.splitTextToSize(budgetText, 160);
         doc.text(splitText, 25, top + 41);
@@ -196,11 +203,11 @@ export function DocumentGenerator({
         recordTitle = "Orçamento Emitido";
         recordContent = budgetText;
       } else {
-        doc.setFont("helvetica", "bold");
+        doc.setFont(font, "bold");
         doc.setFontSize(14);
         doc.text("ORIENTAÇÕES PÓS-OPERATÓRIAS", 105, top + 26, { align: "center" });
 
-        doc.setFont("helvetica", "normal");
+        doc.setFont(font, "normal");
         doc.setFontSize(11);
         const splitText = doc.splitTextToSize(postOpText, 160);
         doc.text(splitText, 25, top + 41);
@@ -210,19 +217,21 @@ export function DocumentGenerator({
       }
 
       // Data e Assinatura
-      doc.setFont("helvetica", "normal");
+      doc.setFont(font, "normal");
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
-      doc.text(`Macapá/AP, ${today}`, 105, 230, { align: "center" });
+      doc.text(`Macapá/AP, ${today}`, 105, 205, { align: "center" });
 
-      doc.line(65, 255, 145, 255);
-      doc.setFont("helvetica", "bold");
+      doc.line(65, 222, 145, 222);
+      doc.setFont(font, "bold");
       doc.setFontSize(11);
       doc.setTextColor(33, 37, 41);
-      doc.text(CLINIC.name, 105, 262, { align: "center" });
-      doc.setFont("helvetica", "normal");
+      doc.text(CLINIC.name, 105, 229, { align: "center" });
+      doc.setFont(font, "normal");
       doc.setFontSize(9);
-      doc.text(`${CLINIC.role} · ${CLINIC.cro}`, 105, 267, { align: "center" });
+      doc.text(`${CLINIC.role} · ${CLINIC.cro}`, 105, 234, { align: "center" });
+
+      await drawLetterhead(doc); // cabeçalho e rodapé do modelo do Canva
 
       if (forSignature && onRequestSignature) {
         onRequestSignature(doc.output("blob"));
