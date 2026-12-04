@@ -887,6 +887,39 @@ export type Database = {
           },
         ];
       };
+      crm_followups: {
+        Row: {
+          contacted_at: string;
+          contacted_by: string | null;
+          id: string;
+          note: string | null;
+          outcome: string;
+          patient_id: string | null;
+          phone_digits: string | null;
+          reason: string;
+        };
+        Insert: {
+          contacted_at?: string;
+          contacted_by?: string | null;
+          id?: string;
+          note?: string | null;
+          outcome: string;
+          patient_id?: string | null;
+          phone_digits?: string | null;
+          reason: string;
+        };
+        Update: {
+          contacted_at?: string;
+          contacted_by?: string | null;
+          id?: string;
+          note?: string | null;
+          outcome?: string;
+          patient_id?: string | null;
+          phone_digits?: string | null;
+          reason?: string;
+        };
+        Relationships: [];
+      };
       odontogram_procedures: {
         Row: {
           cost: number | null;
