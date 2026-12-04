@@ -163,8 +163,9 @@ function Privacidade() {
               </li>
               <li>
                 Solicitações de agendamento que não viraram atendimento: <strong>5 anos</strong>{" "}
-                (prazo para reclamações do consumidor, Código de Defesa do Consumidor, art. 27).
-                Depois disso, nome, telefone, e-mail e observações são anonimizados automaticamente.
+                (critério do consultório, tendo como referência o prazo para reclamações do
+                consumidor no Código de Defesa do Consumidor, art. 27). Depois disso, nome,
+                telefone, e-mail e observações são anonimizados automaticamente.
               </li>
               <li>
                 Registros técnicos de acesso ao site: pelo período mantido pelos provedores de
