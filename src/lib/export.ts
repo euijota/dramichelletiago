@@ -1,4 +1,4 @@
-import { formatLongDate } from "./clinic";
+import { NO_SHOW_REASON, appointmentStatusLabel, formatLongDate } from "./clinic";
 
 /** Carrega ferramentas pesadas somente quando uma exportação é solicitada. */
 async function loadPdfTools() {
@@ -24,6 +24,7 @@ export interface AppointmentExport {
   status: string;
   notes: string | null;
   created_at: string;
+  cancellation_reason?: string | null;
 }
 
 export interface ExportFilters {
@@ -32,13 +33,6 @@ export interface ExportFilters {
   status?: string[];
   searchTerm?: string;
 }
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: "Agendado",
-  confirmed: "Confirmado",
-  cancelled: "Cancelado",
-  completed: "Concluído",
-};
 
 /**
  * Filters appointments based on provided criteria
@@ -115,7 +109,7 @@ export async function exportToPDF(
   const stats = calculateStats(filtered);
   doc.setFontSize(9);
   doc.text(
-    `Total: ${stats.total} | Confirmados: ${stats.confirmed} | Pendentes: ${stats.pending} | Cancelados: ${stats.cancelled}`,
+    `Total: ${stats.total} | Confirmados: ${stats.confirmed} | Pendentes: ${stats.pending} | Desmarcados: ${stats.cancelled} | Faltas: ${stats.noShows}`,
     14,
     42,
   );
@@ -127,7 +121,7 @@ export async function exportToPDF(
     apt.patient_name,
     apt.patient_phone,
     apt.service_name,
-    STATUS_LABELS[apt.status] || apt.status,
+    appointmentStatusLabel(apt),
   ]);
 
   autoTable(doc, {
@@ -194,7 +188,7 @@ export async function exportToExcel(
     Telefone: apt.patient_phone,
     Email: apt.patient_email ?? "",
     Serviço: apt.service_name,
-    Status: STATUS_LABELS[apt.status] || apt.status,
+    Status: appointmentStatusLabel(apt),
     Observações: apt.notes || "",
     "Criado em": new Date(apt.created_at).toLocaleString("pt-BR"),
   }));
@@ -226,7 +220,8 @@ export async function exportToExcel(
     { Métrica: "Total de agendamentos", Valor: stats.total },
     { Métrica: "Confirmados", Valor: stats.confirmed },
     { Métrica: "Pendentes", Valor: stats.pending },
-    { Métrica: "Cancelados", Valor: stats.cancelled },
+    { Métrica: "Desmarcados", Valor: stats.cancelled },
+    { Métrica: "Faltas", Valor: stats.noShows },
     { Métrica: "Concluídos", Valor: stats.completed },
   ];
 
@@ -270,7 +265,7 @@ export async function exportToCSV(
     Telefone: apt.patient_phone,
     Email: apt.patient_email ?? "",
     Serviço: apt.service_name,
-    Status: STATUS_LABELS[apt.status] || apt.status,
+    Status: appointmentStatusLabel(apt),
     Observações: apt.notes || "",
     "Criado em": new Date(apt.created_at).toLocaleString("pt-BR"),
   }));
@@ -291,7 +286,13 @@ function calculateStats(appointments: AppointmentExport[]) {
     total: appointments.length,
     confirmed: appointments.filter((a) => a.status === "confirmed").length,
     pending: appointments.filter((a) => a.status === "pending").length,
-    cancelled: appointments.filter((a) => a.status === "cancelled").length,
+    // Falta é cancelamento com motivo "Faltou"; conta separado da desmarcação.
+    cancelled: appointments.filter(
+      (a) => a.status === "cancelled" && a.cancellation_reason !== NO_SHOW_REASON,
+    ).length,
+    noShows: appointments.filter(
+      (a) => a.status === "cancelled" && a.cancellation_reason === NO_SHOW_REASON,
+    ).length,
     completed: appointments.filter((a) => a.status === "completed").length,
   };
 }

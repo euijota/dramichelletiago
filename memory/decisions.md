@@ -110,3 +110,9 @@
 - Prontuário, anamnese, documentos assinados e trilha de auditoria: no mínimo 20 anos do último registro (Lei 13.787/2018, art. 6º), sem descarte automático.
 - Agendamento sem prontuário e não realizado: 5 anos (CDC, art. 27). Depois, `lgpd_anonymize_expired_appointments()` (pg_cron `lgpd-anonymize-appointments`, todo dia 1º) anonimiza nome, telefone, e-mail e observações. A linha fica para os índices.
 - Registros técnicos do site: pelo período dos provedores. A guarda de 6 meses do Marco Civil (art. 15) é para provedor pessoa jurídica, e a controladora é pessoa física.
+
+## 2026-12-05 — Relatório da Agenda (índices) e Faltou separado na exportação
+- Nova aba **Relatórios** no painel (`AgendaReport.tsx`, cálculo em `src/lib/agenda-report.ts`), com o mês escolhido comparado ao anterior. Mostra: faltas (e quantas tinham confirmado), desmarcações, confirmações, ocupação (cada hora do `OPENING_HOURS` conta uma vez, sem feriados e bloqueios; consultas fora do expediente aparecem à parte), primeiras consultas (só pacientes com prontuário) e consultas realizadas.
+- Percentuais sobre as consultas marcadas, sem "Bloqueio de Agenda". Agendamentos arquivados não entram (RLS).
+- Exportação da agenda (PDF/Excel/CSV): status pelo `appointmentStatusLabel` ("Faltou" e "Desmarcado") e resumo com "Desmarcados" e "Faltas" separados.
+- Calculado no navegador a partir de `appointments`. Se o volume crescer muito, mover para uma RPC agregada.
