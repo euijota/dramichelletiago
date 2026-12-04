@@ -1556,6 +1556,23 @@ export type Database = {
         Args: { p_event_id: string; p_reviewer_id: string };
         Returns: Json;
       };
+      clinical_archive: {
+        Args: { p_id: string; p_kind: string };
+        Returns: undefined;
+      };
+      clinical_archived_patients: {
+        Args: never;
+        Returns: {
+          archived_at: string;
+          id: string;
+          name: string;
+          record_number: number;
+        }[];
+      };
+      clinical_restore_patient: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
       clinical_apply_patient_action: {
         Args: { p_action: string; p_reason?: string; p_token_hash: string };
         Returns: Json;

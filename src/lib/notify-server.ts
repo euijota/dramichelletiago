@@ -150,7 +150,7 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       throw new Error("Serviço indisponível. Tente novamente ou agende via WhatsApp.");
     }
 
-    // 3. Email notification (FormSubmit + Formspree + optional Resend / Webhook)
+    // Links do próprio paciente (vão só para a mensagem dele, nunca para terceiros).
     const cancellationLink = cancellationToken
       ? `https://dramichelletiago.com.br/cancelar/${cancellationToken}`
       : "";
@@ -158,56 +158,19 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       ? `https://dramichelletiago.com.br/confirmar/${confirmationToken}`
       : "";
 
+    // 3. Aviso de novo agendamento (Formspree + Resend/Webhook opcionais).
+    // LGPD: só protocolo, data/hora e o link do painel. Nome, contato, serviço,
+    // observações e links de confirmar/cancelar ficam apenas no sistema.
     const [yyyy, mm, dd] = data.appointmentDate.split("-");
     const dateFormattedBr = `${dd}/${mm}/${yyyy}`;
     const timeShort = data.appointmentTime.slice(0, 5);
-
+    const emailSubject = `🦷 Novo agendamento online — ${dateFormattedBr} às ${timeShort}`;
     const messageText =
       `📌 NOVO AGENDAMENTO ONLINE RECEBIDO\n\n` +
       `Protocolo: ${data.protocol}\n` +
-      `Paciente: ${data.patientName}\n` +
-      `WhatsApp: ${data.patientPhone}\n` +
-      `E-mail: ${data.patientEmail || "Não informado"}\n` +
-      `Data: ${dateFormattedBr} às ${timeShort}\n` +
-      `Serviço: ${data.serviceName}\n` +
-      `Duração: ${durationMinutes} min\n` +
-      `Observações: ${data.notes || "Nenhuma"}\n\n` +
-      `🔗 Painel da Clínica: https://dramichelletiago.com.br/painel\n` +
-      (confirmationLink ? `✅ Confirmar consulta: ${confirmationLink}\n` : "") +
-      (cancellationLink ? `❌ Cancelar consulta: ${cancellationLink}` : "");
+      `Data: ${dateFormattedBr} às ${timeShort}\n\n` +
+      `Veja os dados do paciente no painel: https://dramichelletiago.com.br/painel`;
 
-    const emailSubject = `🦷 [Novo Agendamento] ${data.patientName} — ${dateFormattedBr} às ${timeShort}`;
-
-    // 3a. Direct email to dramichellebarbosatiago@gmail.com via FormSubmit AJAX
-    try {
-      await fetch(`https://formsubmit.co/ajax/${CLINIC.email}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          Origin: "https://dramichelletiago.com.br",
-          Referer: "https://dramichelletiago.com.br/agendar",
-        },
-        body: JSON.stringify({
-          _subject: emailSubject,
-          _template: "table",
-          _captcha: "false",
-          Protocolo: data.protocol,
-          Paciente: data.patientName,
-          WhatsApp: data.patientPhone,
-          Email_Paciente: data.patientEmail || "Não informado",
-          Data_e_Horario: `${dateFormattedBr} às ${timeShort}`,
-          Atendimento: data.serviceName,
-          Observacoes: data.notes || "Nenhuma",
-          Painel_Clinica: "https://dramichelletiago.com.br/painel",
-          Link_Confirmacao: confirmationLink,
-        }),
-      });
-    } catch (e) {
-      console.warn("[saveAppointmentAndNotify] FormSubmit email warning:", e);
-    }
-
-    // 3b. Optional Resend API if RESEND_API_KEY is configured in environment
     if (process.env.RESEND_API_KEY) {
       try {
         await fetch("https://api.resend.com/emails", {
@@ -228,7 +191,6 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       }
     }
 
-    // 3c. Optional WhatsApp Webhook / Evolution API / Z-API if WHATSAPP_WEBHOOK_URL is configured
     if (process.env.WHATSAPP_WEBHOOK_URL) {
       try {
         await fetch(process.env.WHATSAPP_WEBHOOK_URL, {
@@ -238,11 +200,6 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
             phone: CLINIC.whatsapp,
             text: messageText,
             protocol: data.protocol,
-            patientName: data.patientName,
-            patientPhone: data.patientPhone,
-            appointmentDate: dateFormattedBr,
-            appointmentTime: timeShort,
-            serviceName: data.serviceName,
           }),
         });
       } catch (e) {
@@ -250,20 +207,14 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       }
     }
 
-    // 3d. Formspree fallback
     try {
       await fetch("https://formspree.io/f/xbjnqpyz", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          _replyto: data.patientEmail || "noreply@site.com",
           subject: emailSubject,
           message: messageText,
           protocol: data.protocol,
-          patientName: data.patientName,
-          patientPhone: data.patientPhone,
-          confirmationLink,
-          cancellationLink,
         }),
       });
       console.log("[saveAppointmentAndNotify] Email notification dispatched for", data.protocol);

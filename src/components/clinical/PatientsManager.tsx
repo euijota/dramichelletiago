@@ -21,6 +21,7 @@ import {
   Edit,
   CheckCircle2,
   Trash2,
+  Archive,
   ArrowLeft,
   Bell,
   DollarSign,
@@ -89,6 +90,8 @@ import {
   formatBudgetRecordContent,
 } from "@/lib/procedures";
 import { cn } from "@/lib/utils";
+import { archiveClinical } from "@/lib/clinical-archive";
+import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
 
 export interface Patient {
   id: string;
@@ -1394,15 +1397,14 @@ export function PatientsManager({
 
   const deletePlanProcedureMutation = useMutation({
     mutationFn: async (procId: string) => {
-      const { error } = await supabase.from("odontogram_procedures").delete().eq("id", procId);
-      if (error) throw error;
+      await archiveClinical("procedure", procId);
     },
     onSuccess: () => {
-      toast.success("Procedimento removido do plano.");
+      toast.success("Procedimento arquivado (sai do plano, fica guardado).");
       queryClient.invalidateQueries({ queryKey: ["odontogram_procedures"] });
     },
     onError: (err: Error) => {
-      toast.error(`Erro ao remover procedimento: ${err.message}`);
+      toast.error(`Erro ao arquivar procedimento: ${err.message}`);
     },
   });
 
@@ -1511,23 +1513,30 @@ export function PatientsManager({
 
   const deleteClinicalRecordMutation = useMutation({
     mutationFn: async (recordId: string) => {
-      const { error } = await supabase.from("clinical_records").delete().eq("id", recordId);
-      if (error) throw error;
+      await archiveClinical("record", recordId);
     },
     onSuccess: () => {
-      toast.success("Registro removido.");
+      toast.success("Registro arquivado (sai do prontuário, fica guardado).");
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+    },
+    onError: (err: Error) => {
+      toast.error(`Erro ao arquivar registro: ${err.message}`);
     },
   });
 
+  function archiveRecord(recordId: string) {
+    if (window.confirm("Arquivar este registro? Ele sai do prontuário, mas continua guardado.")) {
+      deleteClinicalRecordMutation.mutate(recordId);
+    }
+  }
+
   const deletePatientMutation = useMutation({
     mutationFn: async (patientId: string) => {
-      const { error } = await supabase.from("patients").delete().eq("id", patientId);
-      if (error) throw error;
+      await archiveClinical("patient", patientId);
       return patientId;
     },
     onSuccess: (deletedId) => {
-      toast.success("Paciente excluído com sucesso.");
+      toast.success('Paciente arquivado. Dá para restaurar em "Arquivados".');
       if (selectedPatient?.id === deletedId) {
         setSelectedPatient(null);
       }
@@ -1537,14 +1546,14 @@ export function PatientsManager({
       queryClient.invalidateQueries({ queryKey: ["patients_quick_jump"] });
     },
     onError: (err: Error) => {
-      toast.error(`Erro ao excluir paciente: ${err.message}`);
+      toast.error(`Erro ao arquivar paciente: ${err.message}`);
     },
   });
 
   function handleConfirmDeletePatient(patient: Patient, e?: React.MouseEvent) {
     if (e) e.stopPropagation();
     const ok = window.confirm(
-      `Tem certeza que deseja excluir o paciente "${patient.name}" (Prontuário #${patient.record_number})?\n\nEsta ação removerá o cadastro e o prontuário permanentemente.`,
+      `Arquivar o paciente "${patient.name}" (Prontuário #${patient.record_number})?\n\nO cadastro e o prontuário saem das listas, mas continuam guardados e podem ser restaurados.`,
     );
     if (ok) {
       deletePatientMutation.mutate(patient.id);
@@ -1910,10 +1919,10 @@ export function PatientsManager({
               onClick={(e) => handleConfirmDeletePatient(selectedPatient, e)}
               disabled={deletePatientMutation.isPending}
               className="min-h-10 px-4 py-2 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              title="Excluir Paciente"
+              title="Arquivar Paciente"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Excluir Paciente</span>
+              <Archive className="h-3.5 w-3.5" />
+              <span>Arquivar Paciente</span>
             </button>
             <button
               onClick={() => setShowAppointmentModal(true)}
@@ -2457,10 +2466,10 @@ export function PatientsManager({
                           </p>
                         </div>
                         <button
-                          onClick={() => deleteClinicalRecordMutation.mutate(n.id)}
+                          onClick={() => archiveRecord(n.id)}
                           className="text-muted-foreground hover:text-rose-600 p-1 cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Archive className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ))}
@@ -2932,11 +2941,11 @@ export function PatientsManager({
                             </button>
                             <button
                               type="button"
-                              onClick={() => deleteClinicalRecordMutation.mutate(b.id)}
+                              onClick={() => archiveRecord(b.id)}
                               className="p-1.5 text-muted-foreground hover:text-rose-600 cursor-pointer"
-                              title="Excluir orçamento"
+                              title="Arquivar orçamento"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Archive className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
@@ -3060,10 +3069,10 @@ export function PatientsManager({
                         </div>
                       </div>
                       <button
-                        onClick={() => deleteClinicalRecordMutation.mutate(pay.id)}
+                        onClick={() => archiveRecord(pay.id)}
                         className="p-1 text-muted-foreground hover:text-rose-600 cursor-pointer"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Archive className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
@@ -3169,10 +3178,10 @@ export function PatientsManager({
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-foreground">{ph.title}</span>
                         <button
-                          onClick={() => deleteClinicalRecordMutation.mutate(ph.id)}
+                          onClick={() => archiveRecord(ph.id)}
                           className="text-muted-foreground hover:text-rose-600 cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Archive className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -3470,7 +3479,7 @@ export function PatientsManager({
                             className="p-1.5 text-muted-foreground hover:text-rose-600 cursor-pointer"
                             title="Remover do plano"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Archive className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -3764,10 +3773,10 @@ export function PatientsManager({
                             })}
                           </span>
                           <button
-                            onClick={() => deleteClinicalRecordMutation.mutate(ev.id)}
+                            onClick={() => archiveRecord(ev.id)}
                             className="text-muted-foreground hover:text-rose-600 cursor-pointer"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Archive className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -4643,10 +4652,10 @@ export function PatientsManager({
                         </p>
                       </div>
                       <button
-                        onClick={() => deleteClinicalRecordMutation.mutate(ex.id)}
+                        onClick={() => archiveRecord(ex.id)}
                         className="text-muted-foreground hover:text-rose-600 cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Archive className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   ))}
@@ -5565,8 +5574,8 @@ export function PatientsManager({
                   disabled={deletePatientMutation.isPending}
                   className="px-4 py-2.5 rounded-full border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Excluir Paciente</span>
+                  <Archive className="h-3.5 w-3.5" />
+                  <span>Arquivar Paciente</span>
                 </button>
               )}
             </div>
@@ -5765,6 +5774,8 @@ export function PatientsManager({
               </button>
             )}
 
+            <ArchivedPatients />
+
             <button
               onClick={openCreatePatientModal}
               className="min-h-11 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-deep text-primary-foreground text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
@@ -5926,11 +5937,11 @@ export function PatientsManager({
                     type="button"
                     onClick={(e) => handleConfirmDeletePatient(patient, e)}
                     disabled={deletePatientMutation.isPending}
-                    aria-label={`Excluir paciente ${patient.name}`}
+                    aria-label={`Arquivar paciente ${patient.name}`}
                     className="h-10 w-10 flex items-center justify-center rounded-full border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer disabled:opacity-50"
-                    title="Excluir Paciente"
+                    title="Arquivar Paciente"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Archive className="h-4 w-4" />
                   </button>
                   <span className="min-h-10 px-3.5 py-2 rounded-full bg-primary/10 hover:bg-primary/15 inline-flex items-center gap-1 text-xs font-semibold text-primary">
                     <span>Abrir Prontuário</span>
