@@ -48,5 +48,5 @@
 ## 2026-12-03 — Ficha de cadastro assinada pelo paciente
 
 - **O quê:** botão "Salvar e assinar" no fim do cadastro do paciente. Salva, gera o PDF da ficha (`buildPatientRecordPdf`, jsPDF) e abre o "Pedir assinatura" já preenchido com o tipo novo `ficha_cadastral`.
-- **Banco:** migration `20261203120000_signature_ficha_cadastral.sql` troca a CHECK de `signature_requests.document_type` (nome conferido em produção). Precisa estar aplicada antes do deploy, ou o pedido falha ao gravar.
+- **Banco:** migration `20261203235953_signature_ficha_cadastral.sql` troca a CHECK de `signature_requests.document_type` (nome conferido em produção). Precisa estar aplicada antes do deploy, ou o pedido falha ao gravar.
 - **Declaração:** texto padrão de veracidade + autorização LGPD (`PATIENT_RECORD_DECLARATION`); a Dra. pode pedir outro texto.
