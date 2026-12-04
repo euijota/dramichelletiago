@@ -13,7 +13,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SchemaOrgJsonLd } from "@/components/SchemaOrg";
@@ -45,7 +44,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error as Error, { boundary: "tanstack_root_error_component" });
+    Sentry.captureException(error, {
+      tags: { boundary: "tanstack_root_error_component" },
+    });
   }, [error]);
 
   return (
