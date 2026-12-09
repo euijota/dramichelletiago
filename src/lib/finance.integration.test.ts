@@ -369,6 +369,171 @@ describe("financial_transactions migration, atomicity & calendar_uid (SQL)", () 
     expect(txAfterOk.rows[0].amount_cents).toBe(150000);
   });
 
+  it("is idempotent on clinical_record_patient_payment retry after connection drop (same idempotency_key)", async () => {
+    const patRes = await db.query<{ id: string }>(
+      `INSERT INTO public.patients (name, funnel_stage) VALUES ('Paciente Retry', 'orcamento') RETURNING id`,
+    );
+    const patientId = patRes.rows[0].id;
+
+    await asRole("authenticated", ADMIN_ID);
+
+    // 1º envio: grava no banco normalmente (mas suponha que a resposta caiu antes de chegar ao cliente)
+    const first = await db.query<{
+      result: { clinical_record_id: string; transaction_id: string; idempotent: boolean };
+    }>(
+      `SELECT public.clinical_record_patient_payment($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS result`,
+      [
+        patientId,
+        "Pagamento (PIX) — R$ 280,00",
+        "Conteúdo",
+        "Limpeza",
+        28000,
+        "pix",
+        "paid",
+        "Consulta / Procedimento",
+        "tratamento",
+        "idem-pay-001",
+      ],
+    );
+    expect(first.rows[0].result.idempotent).toBe(false);
+
+    // 2º envio (retry do cliente com a mesma chave): devolve os mesmos IDs sem duplicar
+    const retry = await db.query<{
+      result: { clinical_record_id: string; transaction_id: string; idempotent: boolean };
+    }>(
+      `SELECT public.clinical_record_patient_payment($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS result`,
+      [
+        patientId,
+        "Pagamento (PIX) — R$ 280,00",
+        "Conteúdo",
+        "Limpeza",
+        28000,
+        "pix",
+        "paid",
+        "Consulta / Procedimento",
+        "tratamento",
+        "idem-pay-001",
+      ],
+    );
+    expect(retry.rows[0].result.idempotent).toBe(true);
+    expect(retry.rows[0].result.clinical_record_id).toBe(first.rows[0].result.clinical_record_id);
+    expect(retry.rows[0].result.transaction_id).toBe(first.rows[0].result.transaction_id);
+
+    // 3º envio com outra chave (novo pagamento legítimo): cria uma segunda linha normalmente
+    const secondPayment = await db.query<{
+      result: { clinical_record_id: string; transaction_id: string; idempotent: boolean };
+    }>(
+      `SELECT public.clinical_record_patient_payment($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS result`,
+      [
+        patientId,
+        "Pagamento (PIX) — R$ 280,00",
+        "Conteúdo",
+        "Limpeza",
+        28000,
+        "pix",
+        "paid",
+        "Consulta / Procedimento",
+        "tratamento",
+        "idem-pay-002",
+      ],
+    );
+    expect(secondPayment.rows[0].result.idempotent).toBe(false);
+    expect(secondPayment.rows[0].result.transaction_id).not.toBe(
+      first.rows[0].result.transaction_id,
+    );
+
+    await asRole("postgres");
+    const recs = await db.query(`SELECT id FROM public.clinical_records WHERE patient_id = $1`, [
+      patientId,
+    ]);
+    const txs = await db.query(
+      `SELECT id FROM public.financial_transactions WHERE patient_id = $1`,
+      [patientId],
+    );
+    expect(recs.rows).toHaveLength(2);
+    expect(txs.rows).toHaveLength(2);
+  });
+
+  it("is idempotent on repeated clinical_approve_budget_with_payment calls for the same budget", async () => {
+    const patRes = await db.query<{ id: string }>(
+      `INSERT INTO public.patients (name, funnel_stage) VALUES ('Paciente Orçamento Retry', 'orcamento') RETURNING id`,
+    );
+    const patientId = patRes.rows[0].id;
+    const budgetRes = await db.query<{ id: string }>(
+      `INSERT INTO public.clinical_records (patient_id, record_type, title, content)
+       VALUES ($1, 'orcamento', 'Orçamento Plano B [Aberto]', 'Total: R$ 900,00')
+       RETURNING id`,
+      [patientId],
+    );
+    const budgetId = budgetRes.rows[0].id;
+
+    await asRole("authenticated", ADMIN_ID);
+    const first = await db.query<{
+      result: { clinical_record_id: string; transaction_id: string; idempotent: boolean };
+    }>(
+      `SELECT public.clinical_approve_budget_with_payment($1, $2, $3, $4, $5, $6, $7, $8, $9) AS result`,
+      [
+        budgetId,
+        patientId,
+        "Orçamento Plano B [Aprovado]",
+        "Total: R$ 900,00",
+        "Recebimento de Orçamento — Plano B",
+        "Status Financeiro: Pago",
+        "Recebimento de Orçamento — Plano B",
+        90000,
+        "pix",
+      ],
+    );
+    expect(first.rows[0].result.idempotent).toBe(false);
+
+    const retry = await db.query<{
+      result: { clinical_record_id: string; transaction_id: string; idempotent: boolean };
+    }>(
+      `SELECT public.clinical_approve_budget_with_payment($1, $2, $3, $4, $5, $6, $7, $8, $9) AS result`,
+      [
+        budgetId,
+        patientId,
+        "Orçamento Plano B [Aprovado]",
+        "Total: R$ 900,00",
+        "Recebimento de Orçamento — Plano B",
+        "Status Financeiro: Pago",
+        "Recebimento de Orçamento — Plano B",
+        90000,
+        "pix",
+      ],
+    );
+    expect(retry.rows[0].result.idempotent).toBe(true);
+    expect(retry.rows[0].result.clinical_record_id).toBe(first.rows[0].result.clinical_record_id);
+    expect(retry.rows[0].result.transaction_id).toBe(first.rows[0].result.transaction_id);
+
+    await asRole("postgres");
+    const payments = await db.query(
+      `SELECT id FROM public.clinical_records WHERE patient_id = $1 AND record_type = 'pagamento'`,
+      [patientId],
+    );
+    const txs = await db.query(
+      `SELECT id FROM public.financial_transactions WHERE patient_id = $1`,
+      [patientId],
+    );
+    expect(payments.rows).toHaveLength(1);
+    expect(txs.rows).toHaveLength(1);
+  });
+
+  it("enforces unique idempotency_key on direct financial_transactions inserts (SQLSTATE 23505)", async () => {
+    await asRole("authenticated", ADMIN_ID);
+    await db.query(
+      `INSERT INTO public.financial_transactions (transaction_type, description, amount_cents, payment_method, status, occurred_on, paid_on, idempotency_key)
+       VALUES ('income', 'Consulta Avulsa', 20000, 'pix', 'paid', '2026-12-09', '2026-12-09', 'idem-tx-001')`,
+    );
+
+    await expect(
+      db.query(
+        `INSERT INTO public.financial_transactions (transaction_type, description, amount_cents, payment_method, status, occurred_on, paid_on, idempotency_key)
+         VALUES ('income', 'Consulta Avulsa', 20000, 'pix', 'paid', '2026-12-09', '2026-12-09', 'idem-tx-001')`,
+      ),
+    ).rejects.toMatchObject({ code: "23505" });
+  });
+
   it("automatically cancels linked financial_transaction when clinical_record is archived", async () => {
     const patRes = await db.query<{ id: string }>(
       `INSERT INTO public.patients (name) VALUES ('Paciente Arquivo') RETURNING id`,

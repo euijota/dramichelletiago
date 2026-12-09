@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -110,6 +110,11 @@ export function FinanceManager({
   const [notes, setNotes] = useState("");
   const [patientQuery, setPatientQuery] = useState("");
   const [selectedPatient, setSelectedPatient] = useState<FinancePatientOption | null>(null);
+  const txIdempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  function resetTxIdempotencyKey() {
+    txIdempotencyKeyRef.current = crypto.randomUUID();
+  }
 
   const { data: transactions = [], isLoading } = useQuery({
     queryKey: ["financial_transactions"],
@@ -264,12 +269,23 @@ export function FinanceManager({
         paid_at: isPaid ? new Date().toISOString() : null,
         cash_received_cents: cashReceived,
         patient_id: selectedPatient?.id ?? null,
+        idempotency_key: txIdempotencyKeyRef.current,
         notes: notes.trim() || null,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") {
+          return { idempotent: true };
+        }
+        throw error;
+      }
+      return { idempotent: false };
     },
-    onSuccess: () => {
-      toast.success("Lançamento financeiro registrado.");
+    onSuccess: (res) => {
+      toast.success(
+        res?.idempotent
+          ? "Lançamento já estava registrado (duplicidade evitada)."
+          : "Lançamento financeiro registrado.",
+      );
       setModalOpen(false);
       resetForm();
       queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
@@ -327,6 +343,7 @@ export function FinanceManager({
   });
 
   function resetForm() {
+    resetTxIdempotencyKey();
     setTxType("income");
     setAmountInput("");
     setCategory(INCOME_CATEGORIES[0]);
@@ -341,6 +358,7 @@ export function FinanceManager({
   }
 
   function handleTypeChange(nextType: TransactionType) {
+    resetTxIdempotencyKey();
     setTxType(nextType);
     setCategory(nextType === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]);
   }
@@ -917,7 +935,10 @@ export function FinanceManager({
                   type="text"
                   inputMode="decimal"
                   value={amountInput}
-                  onChange={(e) => setAmountInput(e.target.value)}
+                  onChange={(e) => {
+                    resetTxIdempotencyKey();
+                    setAmountInput(e.target.value);
+                  }}
                   placeholder="Ex.: 250,00"
                   required
                   className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
@@ -932,7 +953,10 @@ export function FinanceManager({
                   id="fin-date"
                   type="date"
                   value={occurredOn}
-                  onChange={(e) => setOccurredOn(e.target.value)}
+                  onChange={(e) => {
+                    resetTxIdempotencyKey();
+                    setOccurredOn(e.target.value);
+                  }}
                   required
                   className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
@@ -947,7 +971,10 @@ export function FinanceManager({
                 <select
                   id="fin-category"
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    resetTxIdempotencyKey();
+                    setCategory(e.target.value);
+                  }}
                   className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                 >
                   {(txType === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map((cat) => (
@@ -965,7 +992,10 @@ export function FinanceManager({
                 <select
                   id="fin-status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as TransactionStatus)}
+                  onChange={(e) => {
+                    resetTxIdempotencyKey();
+                    setStatus(e.target.value as TransactionStatus);
+                  }}
                   className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                 >
                   <option value="paid">Pago / Recebido</option>
@@ -982,7 +1012,10 @@ export function FinanceManager({
                 id="fin-description"
                 type="text"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  resetTxIdempotencyKey();
+                  setDescription(e.target.value);
+                }}
                 placeholder="Ex.: Avaliação + Profilaxia, Aluguel consultório..."
                 required
                 className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
@@ -996,7 +1029,10 @@ export function FinanceManager({
               <select
                 id="fin-method"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                onChange={(e) => {
+                  resetTxIdempotencyKey();
+                  setPaymentMethod(e.target.value as PaymentMethod);
+                }}
                 className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
               >
                 {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((methodKey) => (
@@ -1022,7 +1058,10 @@ export function FinanceManager({
                   type="text"
                   inputMode="decimal"
                   value={cashReceivedInput}
-                  onChange={(e) => setCashReceivedInput(e.target.value)}
+                  onChange={(e) => {
+                    resetTxIdempotencyKey();
+                    setCashReceivedInput(e.target.value);
+                  }}
                   placeholder="Ex.: 300,00"
                   className="w-full min-h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                 />
@@ -1055,6 +1094,7 @@ export function FinanceManager({
                   <button
                     type="button"
                     onClick={() => {
+                      resetTxIdempotencyKey();
                       setSelectedPatient(null);
                       setPatientQuery("");
                     }}
@@ -1081,6 +1121,7 @@ export function FinanceManager({
                           key={pat.id}
                           type="button"
                           onClick={() => {
+                            resetTxIdempotencyKey();
                             setSelectedPatient(pat);
                             setPatientQuery("");
                           }}
@@ -1106,7 +1147,10 @@ export function FinanceManager({
                 id="fin-notes"
                 rows={2}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  resetTxIdempotencyKey();
+                  setNotes(e.target.value);
+                }}
                 placeholder="Ex.: Parcelado 2x, número do comprovante..."
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
               />

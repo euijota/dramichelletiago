@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -323,6 +323,15 @@ export function PatientsManager({
 
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [isExportingLgpd, setIsExportingLgpd] = useState(false);
+  const paymentIdempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  function resetPaymentIdempotencyKey() {
+    paymentIdempotencyKeyRef.current = crypto.randomUUID();
+  }
+
+  useEffect(() => {
+    resetPaymentIdempotencyKey();
+  }, [selectedPatient?.id]);
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
   const [activeTab, setActiveTab] = useState<ClinicorpTab>("visao_geral");
   const [signaturePrefill, setSignaturePrefill] = useState<SignaturePrefill | null>(null);
@@ -1123,7 +1132,7 @@ export function PatientsManager({
     },
   });
 
-  // RPC atômica: grava pagamento no prontuário + Caixa numa única transação SQL
+  // RPC atômica e idempotente: grava pagamento no prontuário + Caixa numa única transação SQL
   const recordPatientPaymentMutation = useMutation({
     mutationFn: async (payload: {
       title: string;
@@ -1133,9 +1142,10 @@ export function PatientsManager({
       paymentMethod: PaymentMethod;
       status: "paid" | "pending";
       category?: string;
+      idempotencyKey: string;
     }) => {
-      if (!selectedPatient) return;
-      const { error } = await supabase.rpc("clinical_record_patient_payment", {
+      if (!selectedPatient) return { idempotent: false };
+      const { data, error } = await supabase.rpc("clinical_record_patient_payment", {
         p_patient_id: selectedPatient.id,
         p_title: payload.title,
         p_content: payload.content,
@@ -1145,14 +1155,19 @@ export function PatientsManager({
         p_status: payload.status,
         p_category: payload.category ?? "Consulta / Procedimento",
         p_promote_stage: "tratamento",
+        p_idempotency_key: payload.idempotencyKey,
       });
       if (error) throw error;
 
       if (selectedPatient.funnel_stage !== "tratamento") {
         setSelectedPatient({ ...selectedPatient, funnel_stage: "tratamento" });
       }
+      return {
+        idempotent: Boolean((data as { idempotent?: boolean } | null)?.idempotent),
+      };
     },
     onSuccess: () => {
+      resetPaymentIdempotencyKey();
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
@@ -3145,9 +3160,10 @@ export function PatientsManager({
                   <input
                     type="text"
                     value={financeForm.description}
-                    onChange={(e) =>
-                      setFinanceForm({ ...financeForm, description: e.target.value })
-                    }
+                    onChange={(e) => {
+                      resetPaymentIdempotencyKey();
+                      setFinanceForm({ ...financeForm, description: e.target.value });
+                    }}
                     placeholder="Ex: Consulta Particular, Restauração Dente 24, Limpeza..."
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                   />
@@ -3158,7 +3174,10 @@ export function PatientsManager({
                     <input
                       type="text"
                       value={financeForm.amount}
-                      onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, amount: e.target.value });
+                      }}
                       placeholder="Ex: 250,00"
                       className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                     />
@@ -3167,7 +3186,10 @@ export function PatientsManager({
                     <label className="font-semibold text-foreground block mb-1">Meio de Pgto</label>
                     <select
                       value={financeForm.method}
-                      onChange={(e) => setFinanceForm({ ...financeForm, method: e.target.value })}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, method: e.target.value });
+                      }}
                       className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                     >
                       <option value="PIX">PIX</option>
@@ -3181,7 +3203,10 @@ export function PatientsManager({
                     <label className="font-semibold text-foreground block mb-1">Situação</label>
                     <select
                       value={financeForm.status}
-                      onChange={(e) => setFinanceForm({ ...financeForm, status: e.target.value })}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, status: e.target.value });
+                      }}
                       className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                     >
                       <option value="Pago">Pago</option>
@@ -3210,10 +3235,15 @@ export function PatientsManager({
                         paymentMethod: mapChartPaymentMethod(financeForm.method),
                         status: txStatus,
                         category: "Consulta / Procedimento",
+                        idempotencyKey: paymentIdempotencyKeyRef.current,
                       },
                       {
-                        onSuccess: () => {
-                          toast.success("Pagamento registrado no prontuário e no Caixa!");
+                        onSuccess: (res) => {
+                          toast.success(
+                            res?.idempotent
+                              ? "Pagamento já estava registrado (duplicidade evitada)."
+                              : "Pagamento registrado no prontuário e no Caixa!",
+                          );
                           setFinanceForm({
                             description: "",
                             amount: "",

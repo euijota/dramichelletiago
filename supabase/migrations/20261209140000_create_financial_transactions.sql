@@ -1,8 +1,8 @@
 -- Tabela estruturada para gestão financeira do consultório (entradas, despesas, caixa real e recebíveis).
 -- Valores armazenados em centavos (INTEGER > 0).
 -- Imutabilidade alinhada à produção: sem DELETE físico para authenticated; cancelamento apenas lógico via status = 'cancelled'.
--- Inclui RPCs atômicas (prontuário + Caixa numa única transação), sincronização no arquivamento
--- e identificador fixo de calendário (.ics) resistente a remarcações em public.appointments.
+-- Inclui RPCs atômicas com idempotência (proteção contra queda de conexão / duplo clique),
+-- sincronização no arquivamento e identificador fixo (.ics) resistente a remarcações em public.appointments.
 
 CREATE TABLE IF NOT EXISTS public.financial_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS public.financial_transactions (
   patient_id UUID REFERENCES public.patients(id) ON DELETE SET NULL,
   appointment_id UUID REFERENCES public.appointments(id) ON DELETE SET NULL,
   clinical_record_id UUID REFERENCES public.clinical_records(id) ON DELETE SET NULL,
+  idempotency_key TEXT,
   notes TEXT,
   created_by UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -50,6 +51,10 @@ CREATE INDEX IF NOT EXISTS idx_financial_transactions_patient_id
 CREATE UNIQUE INDEX IF NOT EXISTS idx_financial_transactions_clinical_record_unique
   ON public.financial_transactions (clinical_record_id)
   WHERE clinical_record_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_financial_transactions_idempotency_key
+  ON public.financial_transactions (idempotency_key)
+  WHERE idempotency_key IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_financial_transactions_status_type
   ON public.financial_transactions (status, transaction_type, occurred_on DESC);
@@ -107,8 +112,12 @@ DO $$ BEGIN
 END $$;
 
 -- ==============================================================================
--- RPC ATÔMICA: PAGAMENTO NO PRONTUÁRIO + CAIXA NUMA ÚNICA TRANSAÇÃO
+-- RPC ATÔMICA E IDEMPOTENTE: PAGAMENTO NO PRONTUÁRIO + CAIXA
 -- ==============================================================================
+DROP FUNCTION IF EXISTS public.clinical_record_patient_payment(
+  uuid, text, text, text, integer, text, text, text, text
+);
+
 CREATE OR REPLACE FUNCTION public.clinical_record_patient_payment(
   p_patient_id uuid,
   p_title text,
@@ -118,7 +127,8 @@ CREATE OR REPLACE FUNCTION public.clinical_record_patient_payment(
   p_payment_method text,
   p_status text DEFAULT 'paid',
   p_category text DEFAULT 'Consulta / Procedimento',
-  p_promote_stage text DEFAULT 'tratamento'
+  p_promote_stage text DEFAULT 'tratamento',
+  p_idempotency_key text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -128,12 +138,32 @@ AS $$
 DECLARE
   v_today date;
   v_is_paid boolean;
+  v_idem_key text;
   v_record_id uuid;
   v_tx_id uuid;
 BEGIN
   IF COALESCE(auth.role(), '') <> 'service_role'
      AND NOT COALESCE(public.has_role(auth.uid(), 'admin'::public.app_role), false) THEN
     RAISE EXCEPTION 'Acesso negado' USING ERRCODE = '42501';
+  END IF;
+
+  v_idem_key := NULLIF(trim(p_idempotency_key), '');
+  IF v_idem_key IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtext('pay:' || v_idem_key));
+
+    SELECT id, clinical_record_id
+    INTO v_tx_id, v_record_id
+    FROM public.financial_transactions
+    WHERE idempotency_key = v_idem_key
+    LIMIT 1;
+
+    IF FOUND THEN
+      RETURN jsonb_build_object(
+        'clinical_record_id', v_record_id,
+        'transaction_id', v_tx_id,
+        'idempotent', true
+      );
+    END IF;
   END IF;
 
   v_today := (now() AT TIME ZONE 'America/Belem')::date;
@@ -166,7 +196,8 @@ BEGIN
     paid_on,
     paid_at,
     patient_id,
-    clinical_record_id
+    clinical_record_id,
+    idempotency_key
   )
   VALUES (
     'income',
@@ -179,7 +210,8 @@ BEGIN
     CASE WHEN v_is_paid THEN v_today ELSE NULL END,
     CASE WHEN v_is_paid THEN now() ELSE NULL END,
     p_patient_id,
-    v_record_id
+    v_record_id,
+    v_idem_key
   )
   RETURNING id INTO v_tx_id;
 
@@ -192,20 +224,21 @@ BEGIN
 
   RETURN jsonb_build_object(
     'clinical_record_id', v_record_id,
-    'transaction_id', v_tx_id
+    'transaction_id', v_tx_id,
+    'idempotent', false
   );
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.clinical_record_patient_payment(
-  uuid, text, text, text, integer, text, text, text, text
+  uuid, text, text, text, integer, text, text, text, text, text
 ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.clinical_record_patient_payment(
-  uuid, text, text, text, integer, text, text, text, text
+  uuid, text, text, text, integer, text, text, text, text, text
 ) TO authenticated, service_role;
 
 -- ==============================================================================
--- RPC ATÔMICA: APROVAÇÃO DE ORÇAMENTO + PAGAMENTO NO PRONTUÁRIO + CAIXA
+-- RPC ATÔMICA E IDEMPOTENTE: APROVAÇÃO DE ORÇAMENTO + PAGAMENTO + CAIXA
 -- ==============================================================================
 CREATE OR REPLACE FUNCTION public.clinical_approve_budget_with_payment(
   p_budget_id uuid,
@@ -225,6 +258,9 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_today date;
+  v_idem_key text;
+  v_existing_title text;
+  v_existing_content text;
   v_record_id uuid;
   v_tx_id uuid;
 BEGIN
@@ -233,7 +269,11 @@ BEGIN
     RAISE EXCEPTION 'Acesso negado' USING ERRCODE = '42501';
   END IF;
 
-  PERFORM 1
+  v_idem_key := 'budget-approve:' || p_budget_id::text;
+  PERFORM pg_advisory_xact_lock(hashtext(v_idem_key));
+
+  SELECT title, content
+  INTO v_existing_title, v_existing_content
   FROM public.clinical_records
   WHERE id = p_budget_id
     AND patient_id = p_patient_id
@@ -242,6 +282,31 @@ BEGIN
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Orçamento não encontrado.' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT id, clinical_record_id
+  INTO v_tx_id, v_record_id
+  FROM public.financial_transactions
+  WHERE idempotency_key = v_idem_key
+  LIMIT 1;
+
+  IF FOUND THEN
+    RETURN jsonb_build_object(
+      'budget_id', p_budget_id,
+      'clinical_record_id', v_record_id,
+      'transaction_id', v_tx_id,
+      'idempotent', true
+    );
+  END IF;
+
+  IF COALESCE(v_existing_title, '') ILIKE '%[Aprovado]%'
+     OR COALESCE(v_existing_content, '') ILIKE '%Aprovado pelo Paciente%' THEN
+    RETURN jsonb_build_object(
+      'budget_id', p_budget_id,
+      'clinical_record_id', NULL,
+      'transaction_id', NULL,
+      'idempotent', true
+    );
   END IF;
 
   v_today := (now() AT TIME ZONE 'America/Belem')::date;
@@ -280,7 +345,8 @@ BEGIN
       paid_on,
       paid_at,
       patient_id,
-      clinical_record_id
+      clinical_record_id,
+      idempotency_key
     )
     VALUES (
       'income',
@@ -293,7 +359,8 @@ BEGIN
       v_today,
       now(),
       p_patient_id,
-      v_record_id
+      v_record_id,
+      v_idem_key
     )
     RETURNING id INTO v_tx_id;
   END IF;
@@ -306,7 +373,8 @@ BEGIN
   RETURN jsonb_build_object(
     'budget_id', p_budget_id,
     'clinical_record_id', v_record_id,
-    'transaction_id', v_tx_id
+    'transaction_id', v_tx_id,
+    'idempotent', false
   );
 END;
 $$;

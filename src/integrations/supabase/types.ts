@@ -654,6 +654,7 @@ export type Database = {
           created_by: string | null;
           description: string;
           id: string;
+          idempotency_key: string | null;
           notes: string | null;
           occurred_on: string;
           paid_at: string | null;
@@ -674,6 +675,7 @@ export type Database = {
           created_by?: string | null;
           description: string;
           id?: string;
+          idempotency_key?: string | null;
           notes?: string | null;
           occurred_on?: string;
           paid_at?: string | null;
@@ -694,6 +696,7 @@ export type Database = {
           created_by?: string | null;
           description?: string;
           id?: string;
+          idempotency_key?: string | null;
           notes?: string | null;
           occurred_on?: string;
           paid_at?: string | null;
@@ -1790,6 +1793,7 @@ export type Database = {
           p_category?: string;
           p_content: string;
           p_description: string;
+          p_idempotency_key?: string | null;
           p_patient_id: string;
           p_payment_method: string;
           p_promote_stage?: string | null;
