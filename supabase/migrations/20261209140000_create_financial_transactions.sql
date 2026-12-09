@@ -4,6 +4,11 @@
 -- Inclui RPCs atômicas com idempotência (proteção contra queda de conexão / duplo clique),
 -- sincronização no arquivamento e identificador fixo (.ics) resistente a remarcações em public.appointments.
 
+-- O CLI aplica as instruções da migração dentro de uma transação.
+-- Se houver concorrência, abortar em vez de bloquear a agenda.
+SET LOCAL lock_timeout = '750ms';
+SET LOCAL statement_timeout = '15s';
+
 CREATE TABLE IF NOT EXISTS public.financial_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('income', 'expense')),
