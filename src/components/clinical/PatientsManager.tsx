@@ -60,7 +60,19 @@ import {
   toISODate,
   trimSeconds,
 } from "@/lib/clinic";
-import { buildWhatsAppUniversalUrl } from "@/lib/crc";
+import { buildWhatsAppUniversalUrl, parseOrcamentoInfo } from "@/lib/crc";
+import {
+  getTodayBelemIso,
+  mapChartPaymentMethod,
+  parseBRLToCents,
+  type PaymentMethod,
+} from "@/lib/finance";
+import {
+  buildPatientLgpdExportBundle,
+  downloadPatientLgpdJson,
+  formatPatientLgpdExportFilename,
+  shouldShowClinicalAlert,
+} from "@/lib/lgpd";
 import {
   GUARDIAN_RELATIONSHIPS,
   EMPTY_GUARDIANS_DATA,
@@ -315,6 +327,7 @@ export function PatientsManager({
   const [pageSize, setPageSize] = useState<number>(25);
 
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [isExportingLgpd, setIsExportingLgpd] = useState(false);
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
   const [activeTab, setActiveTab] = useState<ClinicorpTab>("visao_geral");
   const [signaturePrefill, setSignaturePrefill] = useState<SignaturePrefill | null>(null);
@@ -1081,17 +1094,47 @@ export function PatientsManager({
       content: string;
       promoteStage?: string;
       metadata?: Json;
+      financialEntry?: {
+        amountCents: number;
+        paymentMethod: PaymentMethod;
+        category: string;
+        description: string;
+        status: "paid" | "pending";
+      };
     }) => {
       if (!selectedPatient) return;
-      const { error } = await supabase.from("clinical_records").insert({
-        patient_id: selectedPatient.id,
-        record_type: payload.record_type,
-        record_date: new Date().toISOString(),
-        title: payload.title,
-        content: payload.content,
-        ...(payload.metadata !== undefined ? { metadata: payload.metadata } : {}),
-      });
+      const { data: inserted, error } = await supabase
+        .from("clinical_records")
+        .insert({
+          patient_id: selectedPatient.id,
+          record_type: payload.record_type,
+          record_date: new Date().toISOString(),
+          title: payload.title,
+          content: payload.content,
+          ...(payload.metadata !== undefined ? { metadata: payload.metadata } : {}),
+        })
+        .select("id")
+        .single();
       if (error) throw error;
+
+      if (payload.financialEntry && inserted?.id) {
+        const cashDay = getTodayBelemIso();
+        const isPaid = payload.financialEntry.status === "paid";
+        const { error: finErr } = await supabase.from("financial_transactions").insert({
+          transaction_type: "income",
+          category: payload.financialEntry.category,
+          description: payload.financialEntry.description,
+          amount_cents: payload.financialEntry.amountCents,
+          payment_method: payload.financialEntry.paymentMethod,
+          status: payload.financialEntry.status,
+          occurred_on: cashDay,
+          paid_on: isPaid ? cashDay : null,
+          paid_at: isPaid ? new Date().toISOString() : null,
+          patient_id: selectedPatient.id,
+          clinical_record_id: inserted.id,
+        });
+        if (finErr) throw finErr;
+      }
 
       if (payload.promoteStage && selectedPatient.funnel_stage !== "tratamento") {
         const { data: updated } = await supabase
@@ -1109,6 +1152,8 @@ export function PatientsManager({
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
       queryClient.invalidateQueries({ queryKey: ["crc_orcamento_records"] });
       queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
       toast.error(`Erro ao salvar registro: ${err.message}`);
@@ -1263,14 +1308,43 @@ export function PatientsManager({
         .update({ title: updatedTitle, content: updatedContent })
         .eq("id", budget.id);
 
-      const { error: payErr } = await supabase.from("clinical_records").insert({
-        patient_id: selectedPatient.id,
-        record_type: "pagamento",
-        record_date: new Date().toISOString(),
-        title: `Recebimento de Orçamento — ${(budget.title || "").replace("Orçamento ", "")}`,
-        content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
-      });
+      const { data: insertedPay, error: payErr } = await supabase
+        .from("clinical_records")
+        .insert({
+          patient_id: selectedPatient.id,
+          record_type: "pagamento",
+          record_date: new Date().toISOString(),
+          title: `Recebimento de Orçamento — ${(budget.title || "").replace("Orçamento ", "")}`,
+          content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
+        })
+        .select("id")
+        .single();
       if (payErr) throw payErr;
+
+      const parsedBudget = parseOrcamentoInfo(budget.title, updatedContent);
+      const budgetAmountCents = parseBRLToCents(parsedBudget.amount);
+      if (budgetAmountCents && budgetAmountCents > 0 && insertedPay?.id) {
+        const paymentLine = updatedContent
+          .split("\n")
+          .find((l) => l.toLowerCase().includes("forma de pagamento"));
+        const paymentRaw = paymentLine ? paymentLine.split(":").slice(1).join(":") : "";
+        const cashDay = getTodayBelemIso();
+
+        const { error: finErr } = await supabase.from("financial_transactions").insert({
+          transaction_type: "income",
+          category: "Orçamento Aprovado",
+          description: `Recebimento de Orçamento — ${(budget.title || "Orçamento").replace("Orçamento ", "")}`,
+          amount_cents: budgetAmountCents,
+          payment_method: mapChartPaymentMethod(paymentRaw),
+          status: "paid",
+          occurred_on: cashDay,
+          paid_on: cashDay,
+          paid_at: new Date().toISOString(),
+          patient_id: selectedPatient.id,
+          clinical_record_id: insertedPay.id,
+        });
+        if (finErr) throw finErr;
+      }
 
       if (selectedPatient.funnel_stage !== "tratamento") {
         const { data: updated } = await supabase
@@ -1283,12 +1357,14 @@ export function PatientsManager({
       }
     },
     onSuccess: () => {
-      toast.success("Orçamento aprovado e lançado na aba Financeiro e Tratamento!");
+      toast.success("Orçamento aprovado e lançado no Caixa e Financeiro!");
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
       queryClient.invalidateQueries({ queryKey: ["crc_orcamento_records"] });
       queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
       toast.error(`Erro ao aprovar orçamento: ${err.message}`);
@@ -1522,15 +1598,121 @@ export function PatientsManager({
   const deleteClinicalRecordMutation = useMutation({
     mutationFn: async (recordId: string) => {
       await archiveClinical("record", recordId);
+      await supabase
+        .from("financial_transactions")
+        .update({
+          status: "cancelled",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("clinical_record_id", recordId);
     },
     onSuccess: () => {
       toast.success("Registro arquivado (sai do prontuário, fica guardado).");
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+      queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
       toast.error(`Erro ao arquivar registro: ${err.message}`);
     },
   });
+
+  async function handleExportPatientLgpd(patient: Patient) {
+    setIsExportingLgpd(true);
+    try {
+      const [apptsRes, recsRes, odoRes, sigsRes] = await Promise.all([
+        supabase
+          .from("appointments")
+          .select("appointment_date, appointment_time, service_name, status, notes, created_at")
+          .eq("patient_id", patient.id)
+          .order("appointment_date", { ascending: false }),
+        supabase
+          .from("clinical_records")
+          .select("record_date, record_type, title, content, created_at")
+          .eq("patient_id", patient.id)
+          .order("record_date", { ascending: false }),
+        supabase
+          .from("odontograms")
+          .select("id, dentition_type, notes, updated_at")
+          .eq("patient_id", patient.id)
+          .maybeSingle(),
+        (supabase as any)
+          .from("signature_requests")
+          .select(
+            "document_type, document_sha256, signer_name, signer_role, status, created_at, signature_evidence(signed_at)",
+          )
+          .eq("patient_id", patient.id)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (apptsRes.error) throw apptsRes.error;
+      if (recsRes.error) throw recsRes.error;
+      if (odoRes.error && odoRes.error.code !== "PGRST116") throw odoRes.error;
+      if (sigsRes.error) throw sigsRes.error;
+
+      let odontogramBundle: {
+        dentition_type: string;
+        notes?: string | null;
+        updated_at: string;
+        procedures: Array<{
+          tooth_number: number;
+          surfaces?: string[] | null;
+          procedure_name: string;
+          status: string;
+          cost?: number | null;
+          notes?: string | null;
+          created_at: string;
+        }>;
+      } | null = null;
+
+      if (odoRes.data) {
+        const { data: procs, error: procErr } = await supabase
+          .from("odontogram_procedures")
+          .select("tooth_number, surfaces, procedure_name, status, cost, notes, created_at")
+          .eq("odontogram_id", odoRes.data.id)
+          .order("created_at", { ascending: false });
+        if (procErr) throw procErr;
+        odontogramBundle = {
+          dentition_type: odoRes.data.dentition_type,
+          notes: odoRes.data.notes,
+          updated_at: odoRes.data.updated_at,
+          procedures: procs || [],
+        };
+      }
+
+      const signatureRequests = ((sigsRes.data || []) as Array<Record<string, any>>).map((row) => {
+        const ev = row.signature_evidence;
+        const signedAt = Array.isArray(ev) ? (ev[0]?.signed_at ?? null) : (ev?.signed_at ?? null);
+        return {
+          document_type: String(row.document_type ?? ""),
+          document_sha256: String(row.document_sha256 ?? ""),
+          signer_name: String(row.signer_name ?? ""),
+          signer_role: String(row.signer_role ?? ""),
+          status: String(row.status ?? ""),
+          signed_at: signedAt ? String(signedAt) : null,
+          created_at: String(row.created_at ?? ""),
+        };
+      });
+
+      const bundle = buildPatientLgpdExportBundle({
+        patient,
+        appointments: apptsRes.data || [],
+        clinicalRecords: recsRes.data || [],
+        odontogram: odontogramBundle,
+        signatureRequests,
+      });
+      const filename = formatPatientLgpdExportFilename(patient.name, patient.record_number);
+      downloadPatientLgpdJson(bundle, filename);
+      logClinicalAccess("export", patient.id, "Exportação JSON LGPD Art. 18");
+      toast.success("Dossiê LGPD do paciente exportado em JSON.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erro ao exportar dados do paciente.";
+      toast.error(message);
+    } finally {
+      setIsExportingLgpd(false);
+    }
+  }
 
   function archiveRecord(recordId: string) {
     if (window.confirm("Arquivar este registro? Ele sai do prontuário, mas continua guardado.")) {
@@ -1917,6 +2099,15 @@ export function PatientsManager({
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              onClick={() => handleExportPatientLgpd(selectedPatient)}
+              disabled={isExportingLgpd}
+              className="min-h-10 px-4 py-2 rounded-full border border-border bg-background hover:bg-accent/60 text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Exportar dossiê completo do titular (LGPD Art. 18)"
+            >
+              <Download className="h-3.5 w-3.5 text-primary" />
+              <span>{isExportingLgpd ? "Exportando..." : "Exportar Dados (LGPD)"}</span>
+            </button>
+            <button
               onClick={() => openEditPatientModal(selectedPatient)}
               className="min-h-10 px-4 py-2 rounded-full border border-border bg-background hover:bg-accent/60 text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer"
             >
@@ -1943,7 +2134,7 @@ export function PatientsManager({
         </div>
 
         {/* ALERTA CLÍNICO (SE EXISTIR) */}
-        {selectedPatient.medical_warning && (
+        {shouldShowClinicalAlert(selectedPatient.medical_warning) && (
           <div className="flex items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
@@ -2991,7 +3182,7 @@ export function PatientsManager({
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-semibold text-foreground block mb-1">Valor (R$) *</label>
                     <input
@@ -3016,6 +3207,17 @@ export function PatientsManager({
                       <option value="Convênio">Repasse Convênio</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="font-semibold text-foreground block mb-1">Situação</label>
+                    <select
+                      value={financeForm.status}
+                      onChange={(e) => setFinanceForm({ ...financeForm, status: e.target.value })}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                    >
+                      <option value="Pago">Pago</option>
+                      <option value="Pendente">Pendente</option>
+                    </select>
+                  </div>
                 </div>
                 <button
                   onClick={() => {
@@ -3023,16 +3225,29 @@ export function PatientsManager({
                       toast.error("Informe a descrição do lançamento.");
                       return;
                     }
+                    const amountCents = parseBRLToCents(financeForm.amount);
+                    if (!amountCents) {
+                      toast.error("Informe um valor válido maior que zero.");
+                      return;
+                    }
+                    const txStatus = financeForm.status === "Pendente" ? "pending" : "paid";
                     createClinicalRecordMutation.mutate(
                       {
                         record_type: "pagamento",
                         title: `Pagamento (${financeForm.method}) — R$ ${financeForm.amount || "0,00"}`,
                         content: `Descrição: ${financeForm.description}\nValor: R$ ${financeForm.amount || "0,00"}\nForma de Pagamento: ${financeForm.method}\nStatus: ${financeForm.status}`,
                         promoteStage: "tratamento",
+                        financialEntry: {
+                          amountCents,
+                          paymentMethod: mapChartPaymentMethod(financeForm.method),
+                          category: "Consulta / Procedimento",
+                          description: financeForm.description.trim(),
+                          status: txStatus,
+                        },
                       },
                       {
                         onSuccess: () => {
-                          toast.success("Pagamento registrado no Financeiro do paciente!");
+                          toast.success("Pagamento registrado no prontuário e no Caixa!");
                           setFinanceForm({
                             description: "",
                             amount: "",
@@ -3043,9 +3258,12 @@ export function PatientsManager({
                       },
                     );
                   }}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  disabled={createClinicalRecordMutation.isPending}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Registrar Recebimento
+                  {createClinicalRecordMutation.isPending
+                    ? "Registrando..."
+                    : "Registrar Recebimento"}
                 </button>
               </div>
             </div>
@@ -5902,7 +6120,7 @@ export function PatientsManager({
                         {patient.insurance}
                       </span>
                     )}
-                    {patient.medical_warning && (
+                    {shouldShowClinicalAlert(patient.medical_warning) && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20">
                         <AlertTriangle className="h-3 w-3" />
                         {patient.medical_warning}

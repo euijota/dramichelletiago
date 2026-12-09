@@ -7,6 +7,7 @@ import {
   cancelAppointmentByToken,
 } from "@/lib/cancellation";
 import { CLINIC, formatLongDate, trimSeconds } from "@/lib/clinic";
+import { downloadPatientAppointmentIcs } from "@/lib/patient-ics";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Calendar,
+  CalendarPlus,
   Clock,
   User,
   XCircle,
@@ -96,6 +98,18 @@ function ConfirmAppointment() {
 
   const handleConfirm = () => {
     confirmMutation.mutate();
+  };
+
+  const handleDownloadIcs = () => {
+    if (!appointment) return;
+    downloadPatientAppointmentIcs({
+      date: appointment.appointment_date,
+      time: appointment.appointment_time,
+      serviceName: appointment.service_name,
+      status: "CONFIRMED",
+      sequence: 1,
+    });
+    toast.success("Convite de calendário (.ics) baixado.");
   };
 
   if (isLoading) {
@@ -202,12 +216,23 @@ function ConfirmAppointment() {
                 </div>
               </div>
             </div>
-            <Button
-              onClick={() => navigate({ to: "/" })}
-              className="mt-6 rounded-full bg-primary px-8 py-3"
-            >
-              Voltar para o site
-            </Button>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDownloadIcs}
+                className="min-h-11 rounded-full px-6 py-3 gap-2"
+              >
+                <CalendarPlus className="h-4 w-4 text-primary" />
+                <span>Adicionar ao calendário (.ics)</span>
+              </Button>
+              <Button
+                onClick={() => navigate({ to: "/" })}
+                className="min-h-11 rounded-full bg-primary px-8 py-3"
+              >
+                Voltar para o site
+              </Button>
+            </div>
           </div>
         </div>
         <SiteFooter />
@@ -267,12 +292,23 @@ function ConfirmAppointment() {
                 documentos.
               </p>
             </div>
-            <Button
-              onClick={() => navigate({ to: "/" })}
-              className="mt-6 rounded-full bg-primary px-8 py-3"
-            >
-              Voltar para o site
-            </Button>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDownloadIcs}
+                className="min-h-11 rounded-full px-6 py-3 gap-2"
+              >
+                <CalendarPlus className="h-4 w-4 text-primary" />
+                <span>Adicionar ao calendário (.ics)</span>
+              </Button>
+              <Button
+                onClick={() => navigate({ to: "/" })}
+                className="min-h-11 rounded-full bg-primary px-8 py-3"
+              >
+                Voltar para o site
+              </Button>
+            </div>
           </div>
         </div>
         <SiteFooter />

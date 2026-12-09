@@ -637,6 +637,91 @@ export type Database = {
           },
         ];
       };
+      financial_transactions: {
+        Row: {
+          amount_cents: number;
+          appointment_id: string | null;
+          cash_received_cents: number | null;
+          category: string;
+          clinical_record_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          notes: string | null;
+          occurred_on: string;
+          paid_at: string | null;
+          paid_on: string | null;
+          patient_id: string | null;
+          payment_method: string;
+          status: string;
+          transaction_type: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount_cents: number;
+          appointment_id?: string | null;
+          cash_received_cents?: number | null;
+          category?: string;
+          clinical_record_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          id?: string;
+          notes?: string | null;
+          occurred_on?: string;
+          paid_at?: string | null;
+          paid_on?: string | null;
+          patient_id?: string | null;
+          payment_method: string;
+          status?: string;
+          transaction_type: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          appointment_id?: string | null;
+          cash_received_cents?: number | null;
+          category?: string;
+          clinical_record_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          notes?: string | null;
+          occurred_on?: string;
+          paid_at?: string | null;
+          paid_on?: string | null;
+          patient_id?: string | null;
+          payment_method?: string;
+          status?: string;
+          transaction_type?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "financial_transactions_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: false;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_transactions_clinical_record_id_fkey";
+            columns: ["clinical_record_id"];
+            isOneToOne: false;
+            referencedRelation: "clinical_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_transactions_patient_id_fkey";
+            columns: ["patient_id"];
+            isOneToOne: false;
+            referencedRelation: "patients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       inventory_products: {
         Row: {
           batch_number: string | null;
