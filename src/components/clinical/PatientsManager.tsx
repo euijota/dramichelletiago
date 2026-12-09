@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -60,7 +60,14 @@ import {
   toISODate,
   trimSeconds,
 } from "@/lib/clinic";
-import { buildWhatsAppUniversalUrl } from "@/lib/crc";
+import { buildWhatsAppUniversalUrl, parseOrcamentoInfo } from "@/lib/crc";
+import { mapChartPaymentMethod, parseBRLToCents, type PaymentMethod } from "@/lib/finance";
+import {
+  buildPatientLgpdExportBundle,
+  downloadPatientLgpdJson,
+  formatPatientLgpdExportFilename,
+  shouldShowClinicalAlert,
+} from "@/lib/lgpd";
 import {
   GUARDIAN_RELATIONSHIPS,
   EMPTY_GUARDIANS_DATA,
@@ -315,6 +322,16 @@ export function PatientsManager({
   const [pageSize, setPageSize] = useState<number>(25);
 
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [isExportingLgpd, setIsExportingLgpd] = useState(false);
+  const paymentIdempotencyKeyRef = useRef<string>(crypto.randomUUID());
+
+  function resetPaymentIdempotencyKey() {
+    paymentIdempotencyKeyRef.current = crypto.randomUUID();
+  }
+
+  useEffect(() => {
+    resetPaymentIdempotencyKey();
+  }, [selectedPatient?.id]);
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
   const [activeTab, setActiveTab] = useState<ClinicorpTab>("visao_geral");
   const [signaturePrefill, setSignaturePrefill] = useState<SignaturePrefill | null>(null);
@@ -1115,6 +1132,54 @@ export function PatientsManager({
     },
   });
 
+  // RPC atômica e idempotente: grava pagamento no prontuário + Caixa numa única transação SQL
+  const recordPatientPaymentMutation = useMutation({
+    mutationFn: async (payload: {
+      title: string;
+      content: string;
+      description: string;
+      amountCents: number;
+      paymentMethod: PaymentMethod;
+      status: "paid" | "pending";
+      category?: string;
+      idempotencyKey: string;
+    }) => {
+      if (!selectedPatient) return { idempotent: false };
+      const { data, error } = await supabase.rpc("clinical_record_patient_payment", {
+        p_patient_id: selectedPatient.id,
+        p_title: payload.title,
+        p_content: payload.content,
+        p_description: payload.description,
+        p_amount_cents: payload.amountCents,
+        p_payment_method: payload.paymentMethod,
+        p_status: payload.status,
+        p_category: payload.category ?? "Consulta / Procedimento",
+        p_promote_stage: "tratamento",
+        p_idempotency_key: payload.idempotencyKey,
+      });
+      if (error) throw error;
+
+      if (selectedPatient.funnel_stage !== "tratamento") {
+        setSelectedPatient({ ...selectedPatient, funnel_stage: "tratamento" });
+      }
+      return {
+        idempotent: Boolean((data as { idempotent?: boolean } | null)?.idempotent),
+      };
+    },
+    onSuccess: () => {
+      resetPaymentIdempotencyKey();
+      queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
+      queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
+    },
+    onError: (err: Error) => {
+      toast.error(`Erro ao registrar pagamento: ${err.message}`);
+    },
+  });
+
   // Salvar Planejamento / Orçamento Multi-Procedimentos + Sincronizar Odontograma
   const saveTreatmentBudgetMutation = useMutation({
     mutationFn: async () => {
@@ -1258,37 +1323,40 @@ export function PatientsManager({
           ? budget.content.replace("Status: Aberto", "Status: Aprovado pelo Paciente")
           : budget.content;
 
-      await supabase
-        .from("clinical_records")
-        .update({ title: updatedTitle, content: updatedContent })
-        .eq("id", budget.id);
+      const parsedBudget = parseOrcamentoInfo(budget.title, updatedContent);
+      const budgetAmountCents = parseBRLToCents(parsedBudget.amount);
+      const paymentLine = updatedContent
+        .split("\n")
+        .find((l) => l.toLowerCase().includes("forma de pagamento"));
+      const paymentRaw = paymentLine ? paymentLine.split(":").slice(1).join(":") : "";
+      const cleanBudgetName = (budget.title || "Orçamento").replace("Orçamento ", "");
 
-      const { error: payErr } = await supabase.from("clinical_records").insert({
-        patient_id: selectedPatient.id,
-        record_type: "pagamento",
-        record_date: new Date().toISOString(),
-        title: `Recebimento de Orçamento — ${(budget.title || "").replace("Orçamento ", "")}`,
-        content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
+      const { error: approveErr } = await supabase.rpc("clinical_approve_budget_with_payment", {
+        p_budget_id: budget.id,
+        p_patient_id: selectedPatient.id,
+        p_updated_title: updatedTitle || "Orçamento [Aprovado]",
+        p_updated_content: updatedContent,
+        p_payment_title: `Recebimento de Orçamento — ${cleanBudgetName}`,
+        p_payment_content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
+        p_description: `Recebimento de Orçamento — ${cleanBudgetName}`,
+        p_amount_cents: budgetAmountCents && budgetAmountCents > 0 ? budgetAmountCents : null,
+        p_payment_method: mapChartPaymentMethod(paymentRaw),
       });
-      if (payErr) throw payErr;
+      if (approveErr) throw approveErr;
 
       if (selectedPatient.funnel_stage !== "tratamento") {
-        const { data: updated } = await supabase
-          .from("patients")
-          .update({ funnel_stage: "tratamento" })
-          .eq("id", selectedPatient.id)
-          .select("*")
-          .single();
-        if (updated) setSelectedPatient(updated as Patient);
+        setSelectedPatient({ ...selectedPatient, funnel_stage: "tratamento" });
       }
     },
     onSuccess: () => {
-      toast.success("Orçamento aprovado e lançado na aba Financeiro e Tratamento!");
+      toast.success("Orçamento aprovado e lançado no Caixa e Financeiro!");
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
       queryClient.invalidateQueries({ queryKey: ["patients"] });
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
       queryClient.invalidateQueries({ queryKey: ["crc_orcamento_records"] });
       queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
       toast.error(`Erro ao aprovar orçamento: ${err.message}`);
@@ -1526,11 +1594,110 @@ export function PatientsManager({
     onSuccess: () => {
       toast.success("Registro arquivado (sai do prontuário, fica guardado).");
       queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+      queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+      queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
       toast.error(`Erro ao arquivar registro: ${err.message}`);
     },
   });
+
+  async function handleExportPatientLgpd(patient: Patient) {
+    setIsExportingLgpd(true);
+    try {
+      const [apptsRes, recsRes, odoRes, sigsRes] = await Promise.all([
+        supabase
+          .from("appointments")
+          .select("appointment_date, appointment_time, service_name, status, notes, created_at")
+          .eq("patient_id", patient.id)
+          .order("appointment_date", { ascending: false }),
+        supabase
+          .from("clinical_records")
+          .select("record_date, record_type, title, content, created_at")
+          .eq("patient_id", patient.id)
+          .order("record_date", { ascending: false }),
+        supabase
+          .from("odontograms")
+          .select("id, dentition_type, notes, updated_at")
+          .eq("patient_id", patient.id)
+          .maybeSingle(),
+        (supabase as any)
+          .from("signature_requests")
+          .select(
+            "document_type, document_sha256, signer_name, signer_role, status, created_at, signature_evidence(signed_at)",
+          )
+          .eq("patient_id", patient.id)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (apptsRes.error) throw apptsRes.error;
+      if (recsRes.error) throw recsRes.error;
+      if (odoRes.error && odoRes.error.code !== "PGRST116") throw odoRes.error;
+      if (sigsRes.error) throw sigsRes.error;
+
+      let odontogramBundle: {
+        dentition_type: string;
+        notes?: string | null;
+        updated_at: string;
+        procedures: Array<{
+          tooth_number: number;
+          surfaces?: string[] | null;
+          procedure_name: string;
+          status: string;
+          cost?: number | null;
+          notes?: string | null;
+          created_at: string;
+        }>;
+      } | null = null;
+
+      if (odoRes.data) {
+        const { data: procs, error: procErr } = await supabase
+          .from("odontogram_procedures")
+          .select("tooth_number, surfaces, procedure_name, status, cost, notes, created_at")
+          .eq("odontogram_id", odoRes.data.id)
+          .order("created_at", { ascending: false });
+        if (procErr) throw procErr;
+        odontogramBundle = {
+          dentition_type: odoRes.data.dentition_type,
+          notes: odoRes.data.notes,
+          updated_at: odoRes.data.updated_at,
+          procedures: procs || [],
+        };
+      }
+
+      const signatureRequests = ((sigsRes.data || []) as Array<Record<string, any>>).map((row) => {
+        const ev = row.signature_evidence;
+        const signedAt = Array.isArray(ev) ? (ev[0]?.signed_at ?? null) : (ev?.signed_at ?? null);
+        return {
+          document_type: String(row.document_type ?? ""),
+          document_sha256: String(row.document_sha256 ?? ""),
+          signer_name: String(row.signer_name ?? ""),
+          signer_role: String(row.signer_role ?? ""),
+          status: String(row.status ?? ""),
+          signed_at: signedAt ? String(signedAt) : null,
+          created_at: String(row.created_at ?? ""),
+        };
+      });
+
+      const bundle = buildPatientLgpdExportBundle({
+        patient,
+        appointments: apptsRes.data || [],
+        clinicalRecords: recsRes.data || [],
+        odontogram: odontogramBundle,
+        signatureRequests,
+      });
+      const filename = formatPatientLgpdExportFilename(patient.name, patient.record_number);
+      downloadPatientLgpdJson(bundle, filename);
+      logClinicalAccess("export", patient.id, "Exportação JSON LGPD Art. 18");
+      toast.success("Dossiê LGPD do paciente exportado em JSON.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erro ao exportar dados do paciente.";
+      toast.error(message);
+    } finally {
+      setIsExportingLgpd(false);
+    }
+  }
 
   function archiveRecord(recordId: string) {
     if (window.confirm("Arquivar este registro? Ele sai do prontuário, mas continua guardado.")) {
@@ -1917,6 +2084,15 @@ export function PatientsManager({
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button
+              onClick={() => handleExportPatientLgpd(selectedPatient)}
+              disabled={isExportingLgpd}
+              className="min-h-10 px-4 py-2 rounded-full border border-border bg-background hover:bg-accent/60 text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Exportar dossiê completo do titular (LGPD Art. 18)"
+            >
+              <Download className="h-3.5 w-3.5 text-primary" />
+              <span>{isExportingLgpd ? "Exportando..." : "Exportar Dados (LGPD)"}</span>
+            </button>
+            <button
               onClick={() => openEditPatientModal(selectedPatient)}
               className="min-h-10 px-4 py-2 rounded-full border border-border bg-background hover:bg-accent/60 text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer"
             >
@@ -1943,7 +2119,7 @@ export function PatientsManager({
         </div>
 
         {/* ALERTA CLÍNICO (SE EXISTIR) */}
-        {selectedPatient.medical_warning && (
+        {shouldShowClinicalAlert(selectedPatient.medical_warning) && (
           <div className="flex items-center justify-between gap-3 px-5 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
@@ -2984,20 +3160,24 @@ export function PatientsManager({
                   <input
                     type="text"
                     value={financeForm.description}
-                    onChange={(e) =>
-                      setFinanceForm({ ...financeForm, description: e.target.value })
-                    }
+                    onChange={(e) => {
+                      resetPaymentIdempotencyKey();
+                      setFinanceForm({ ...financeForm, description: e.target.value });
+                    }}
                     placeholder="Ex: Consulta Particular, Restauração Dente 24, Limpeza..."
                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="font-semibold text-foreground block mb-1">Valor (R$) *</label>
                     <input
                       type="text"
                       value={financeForm.amount}
-                      onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, amount: e.target.value });
+                      }}
                       placeholder="Ex: 250,00"
                       className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                     />
@@ -3006,7 +3186,10 @@ export function PatientsManager({
                     <label className="font-semibold text-foreground block mb-1">Meio de Pgto</label>
                     <select
                       value={financeForm.method}
-                      onChange={(e) => setFinanceForm({ ...financeForm, method: e.target.value })}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, method: e.target.value });
+                      }}
                       className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
                     >
                       <option value="PIX">PIX</option>
@@ -3016,6 +3199,20 @@ export function PatientsManager({
                       <option value="Convênio">Repasse Convênio</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="font-semibold text-foreground block mb-1">Situação</label>
+                    <select
+                      value={financeForm.status}
+                      onChange={(e) => {
+                        resetPaymentIdempotencyKey();
+                        setFinanceForm({ ...financeForm, status: e.target.value });
+                      }}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs"
+                    >
+                      <option value="Pago">Pago</option>
+                      <option value="Pendente">Pendente</option>
+                    </select>
+                  </div>
                 </div>
                 <button
                   onClick={() => {
@@ -3023,16 +3220,30 @@ export function PatientsManager({
                       toast.error("Informe a descrição do lançamento.");
                       return;
                     }
-                    createClinicalRecordMutation.mutate(
+                    const amountCents = parseBRLToCents(financeForm.amount);
+                    if (!amountCents) {
+                      toast.error("Informe um valor válido maior que zero.");
+                      return;
+                    }
+                    const txStatus = financeForm.status === "Pendente" ? "pending" : "paid";
+                    recordPatientPaymentMutation.mutate(
                       {
-                        record_type: "pagamento",
                         title: `Pagamento (${financeForm.method}) — R$ ${financeForm.amount || "0,00"}`,
                         content: `Descrição: ${financeForm.description}\nValor: R$ ${financeForm.amount || "0,00"}\nForma de Pagamento: ${financeForm.method}\nStatus: ${financeForm.status}`,
-                        promoteStage: "tratamento",
+                        description: financeForm.description.trim(),
+                        amountCents,
+                        paymentMethod: mapChartPaymentMethod(financeForm.method),
+                        status: txStatus,
+                        category: "Consulta / Procedimento",
+                        idempotencyKey: paymentIdempotencyKeyRef.current,
                       },
                       {
-                        onSuccess: () => {
-                          toast.success("Pagamento registrado no Financeiro do paciente!");
+                        onSuccess: (res) => {
+                          toast.success(
+                            res?.idempotent
+                              ? "Pagamento já estava registrado (duplicidade evitada)."
+                              : "Pagamento registrado no prontuário e no Caixa!",
+                          );
                           setFinanceForm({
                             description: "",
                             amount: "",
@@ -3043,9 +3254,12 @@ export function PatientsManager({
                       },
                     );
                   }}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  disabled={recordPatientPaymentMutation.isPending}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  Registrar Recebimento
+                  {recordPatientPaymentMutation.isPending
+                    ? "Registrando..."
+                    : "Registrar Recebimento"}
                 </button>
               </div>
             </div>
@@ -5902,7 +6116,7 @@ export function PatientsManager({
                         {patient.insurance}
                       </span>
                     )}
-                    {patient.medical_warning && (
+                    {shouldShowClinicalAlert(patient.medical_warning) && (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20">
                         <AlertTriangle className="h-3 w-3" />
                         {patient.medical_warning}

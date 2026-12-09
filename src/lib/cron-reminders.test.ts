@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 
 const mockUpdate = vi.fn();
 const mockIsConfirmed = vi.fn();
@@ -56,6 +56,10 @@ function mockQueryResult(data: unknown[], error: unknown = null) {
 }
 
 describe("Cron de confirmação na véspera às 16h (executeConfirmationReminders)", () => {
+  beforeAll(async () => {
+    await import("./cron-reminders");
+  }, 15000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.APPOINTMENT_TOKEN_SECRET = "test-secret-appointment-12345678901234567890";
@@ -218,6 +222,34 @@ describe("Cron de confirmação na véspera às 16h (executeConfirmationReminder
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       delete process.env.WHATSAPP_WEBHOOK_URL;
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it("em Preview bloqueia o cron mesmo com WHATSAPP_WEBHOOK_URL configurado", async () => {
+    const savedVercelEnv = process.env.VERCEL_ENV;
+    const savedWebhook = process.env.WHATSAPP_WEBHOOK_URL;
+    process.env.VERCEL_ENV = "preview";
+    process.env.WHATSAPP_WEBHOOK_URL = "https://mock-whatsapp-webhook.internal/send";
+    mockQueryResult([IN_WINDOW_APPOINTMENT]);
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    try {
+      const { executeConfirmationReminders } = await import("./cron-reminders");
+      const result = await executeConfirmationReminders(FIXED_NOW);
+
+      expect(result.success).toBe(false);
+      expect("reason" in result && result.reason).toBe("EXTERNAL_NOTIFICATIONS_BLOCKED");
+      expect(result.sent).toBe(0);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+    } finally {
+      if (savedVercelEnv === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = savedVercelEnv;
+      if (savedWebhook === undefined) delete process.env.WHATSAPP_WEBHOOK_URL;
+      else process.env.WHATSAPP_WEBHOOK_URL = savedWebhook;
       fetchSpy.mockRestore();
     }
   });

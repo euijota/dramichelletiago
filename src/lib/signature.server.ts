@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { parsePatientNotes } from "@/lib/patient-guardians";
 import { maskEmail, maskPhone } from "@/lib/anamnesis";
 import { CLINIC } from "@/lib/clinic";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 export const SIGNATURE_BASE_URL = "https://dramichelletiago.com.br";
 export const MAX_SIGNATURE_PDF_BYTES = 5 * 1024 * 1024;
@@ -89,6 +90,7 @@ export type DeliveryChannel = "whatsapp" | "email";
 
 /** Há como mandar o código sozinho? Sem webhook de WhatsApp, a clínica envia pelo painel. */
 export function hasAutomaticChannel(contact: SignerContact): boolean {
+  if (areExternalNotificationsBlocked()) return false;
   const viaWhatsApp = Boolean(
     process.env.WHATSAPP_WEBHOOK_URL && contact.phone && toWhatsAppPhone(contact.phone),
   );
@@ -104,6 +106,10 @@ export async function deliverToSigner(
   message: { event: string; text: string; subject: string },
   idempotencyKey: string,
 ): Promise<DeliveryChannel | null> {
+  if (areExternalNotificationsBlocked()) {
+    console.info(`[assinatura] Envios externos bloqueados no ambiente Preview (${message.event})`);
+    return null;
+  }
   const webhookUrl = process.env.WHATSAPP_WEBHOOK_URL;
   const waPhone = contact.phone ? toWhatsAppPhone(contact.phone) : null;
   if (webhookUrl && waPhone) {

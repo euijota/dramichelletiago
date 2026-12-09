@@ -6,6 +6,7 @@ import { issueRevocableAppointmentLink } from "@/lib/appointment-links.server";
 import { renderTemplate } from "@/lib/message-templates";
 import { getMessageTemplate } from "@/lib/message-templates-server";
 import { CLINIC } from "@/lib/clinic";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 // Fuso da clínica (Macapá/Belém): UTC-3 fixo (Brasil sem horário de verão desde 2019).
 const CLINIC_UTC_OFFSET_MINUTES = -3 * 60;
@@ -43,6 +44,18 @@ export function clinicDateString(instant: Date): string {
 }
 
 export async function executeConfirmationReminders(now: Date = new Date()) {
+  if (areExternalNotificationsBlocked()) {
+    console.info("[cron-confirmacao] Envios externos bloqueados no ambiente Preview.");
+    return {
+      success: false,
+      reason: "EXTERNAL_NOTIFICATIONS_BLOCKED",
+      total: 0,
+      sent: 0,
+      failed: 0,
+      message: "Envios externos bloqueados no ambiente Preview.",
+    };
+  }
+
   // Dia seguinte no fuso da clínica (UTC-3 fixo, sem horário de verão).
   const targetDate = clinicDateString(new Date(now.getTime() + 24 * HOUR_MS));
   const dates = [targetDate];
@@ -226,6 +239,13 @@ export const testReminder = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .validator((data: { appointmentId: string }) => data)
   .handler(async ({ data }) => {
+    if (areExternalNotificationsBlocked()) {
+      return {
+        success: false,
+        message: "Envios externos bloqueados no ambiente Preview.",
+      };
+    }
+
     const { data: apt, error } = await supabaseAdmin
       .from("appointments")
       .select("id, patient_name, patient_phone, appointment_date, appointment_time, service_name")

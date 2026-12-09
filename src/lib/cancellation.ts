@@ -7,6 +7,8 @@ const snapshotSchema = z.object({
   patient_name: z.string(),
   appointment_date: z.string(),
   appointment_time: z.string(),
+  calendar_uid: z.string().uuid().optional(),
+  calendar_revision: z.number().int().min(0).optional(),
 });
 const actionResultSchema = z.object({
   code: z.string(),

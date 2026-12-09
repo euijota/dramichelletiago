@@ -164,6 +164,25 @@ describe("envio para quem assina", () => {
     mocks.send.mockResolvedValue({ status: "permanent" });
     await expect(deliverToSigner(contact, msg, "k3")).resolves.toBeNull();
   });
+
+  it("em Preview bloqueia WhatsApp e e-mail mesmo configurados e em Produção mantém envio", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("WHATSAPP_WEBHOOK_URL", "https://wa.example.com/hook");
+    vi.stubEnv("RESEND_API_KEY", "k".repeat(40));
+    const fetchMock = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+
+    expect(hasAutomaticChannel(contact)).toBe(false);
+    await expect(deliverToSigner(contact, msg, "k-preview")).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(hasAutomaticChannel(contact)).toBe(true);
+    await expect(deliverToSigner(contact, msg, "k-prod")).resolves.toBe("whatsapp");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("PDF final assinado", () => {

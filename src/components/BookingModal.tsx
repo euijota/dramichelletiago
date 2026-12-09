@@ -33,8 +33,10 @@ import {
   CalendarCheck,
   AlertCircle,
   ClipboardList,
+  Download,
 } from "lucide-react";
 import { CLINIC, INSURANCE_PLANS, buildTimeSlots, buildGoogleCalendarUrl } from "@/lib/clinic";
+import { downloadPatientAppointmentIcs } from "@/lib/patient-ics";
 import { formatPhoneInput } from "@/lib/phone-input";
 import { holidayFor, type Holiday } from "@/lib/holidays";
 import { getRecesses } from "@/lib/recesses-server";
@@ -124,6 +126,7 @@ export function BookingModal({
     phone: string;
     patientId?: string | null;
     appointmentId?: string | null;
+    calendarUid?: string | null;
     serviceName?: string;
     token?: string | null;
   } | null>(null);
@@ -445,6 +448,7 @@ export function BookingModal({
         phone: patientPhone.trim(),
         patientId: (result as any).patientId || null,
         appointmentId: (result as any).appointmentId || null,
+        calendarUid: (result as any).calendarUid || null,
         serviceName,
         token: (result as any).anamnesisToken || null,
       };
@@ -617,21 +621,43 @@ export function BookingModal({
             </Button>
 
             {selectedDay && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const gUrl = buildGoogleCalendarUrl(
-                    `Consulta Odontológica - Dra. Michelle Tiago (${confirmedBooking.name})`,
-                    selectedDay.dateString,
-                    confirmedBooking.time,
-                    `Agendamento para ${confirmedBooking.name} (${confirmedBooking.phone}). Protocolo: ${confirmedBooking.protocol}`,
-                  );
-                  window.open(gUrl, "_blank");
-                }}
-                className="w-full rounded-full py-5 text-sm font-semibold gap-2 border-border"
-              >
-                <CalendarIcon className="w-4 h-4 text-[#90464f]" /> Adicionar à minha Google Agenda
-              </Button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    const gUrl = buildGoogleCalendarUrl(
+                      `Consulta Odontológica - Dra. Michelle Tiago (${confirmedBooking.name})`,
+                      selectedDay.dateString,
+                      confirmedBooking.time,
+                      `Agendamento para ${confirmedBooking.name} (${confirmedBooking.phone}). Protocolo: ${confirmedBooking.protocol}`,
+                    );
+                    window.open(gUrl, "_blank");
+                  }}
+                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                >
+                  <CalendarIcon className="w-4 h-4 text-[#90464f]" /> Google Agenda
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    downloadPatientAppointmentIcs({
+                      calendarUid: confirmedBooking.calendarUid,
+                      date: selectedDay.dateString,
+                      time: confirmedBooking.time,
+                      serviceName: confirmedBooking.serviceName,
+                      protocol: confirmedBooking.protocol,
+                      status: "TENTATIVE",
+                      sequence: 0,
+                    });
+                    toast.success("Convite de calendário (.ics) baixado.");
+                  }}
+                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                >
+                  <Download className="w-4 h-4 text-[#90464f]" /> Baixar convite (.ics)
+                </Button>
+              </div>
             )}
 
             <Button variant="outline" onClick={handleReset} className="rounded-full w-full">

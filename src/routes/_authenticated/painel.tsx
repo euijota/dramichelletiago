@@ -1,5 +1,7 @@
 import { NotificationBell } from "@/components/clinical/NotificationBell";
 import { BirthdaysCard } from "@/components/clinical/BirthdaysCard";
+import { FinanceManager } from "@/components/clinical/FinanceManager";
+import { DailyXRayCard } from "@/components/clinical/DailyXRayCard";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -56,7 +58,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
-  Download,
   Globe,
   LogOut,
   ChevronLeft,
@@ -1047,123 +1048,35 @@ function Painel() {
             onSelectedPatientChange={setActiveChartPatient}
           />
         ) : mainTab === "crc" ? (
-          <CRCManager
-            initialSubTab={crcSubTab}
+          <>
+            <DailyXRayCard
+              onOpenFinance={() => setMainTab("financeiro")}
+              onOpenPatientChart={(patientId) => {
+                setSelectedPatientIdForChart(patientId);
+                setMainTab("pacientes");
+              }}
+            />
+            <CRCManager
+              initialSubTab={crcSubTab}
+              onOpenPatientChart={(patientId) => {
+                setSelectedPatientIdForChart(patientId);
+                setMainTab("pacientes");
+              }}
+              onScheduleAppointment={(patient) => {
+                setSelectedPatientForNewAppt(patient);
+                setShowNewAppointmentModal(true);
+              }}
+            />
+          </>
+        ) : mainTab === "financeiro" ? (
+          <FinanceManager
+            legacyRecords={clinicFinancialRecords}
             onOpenPatientChart={(patientId) => {
               setSelectedPatientIdForChart(patientId);
               setMainTab("pacientes");
             }}
-            onScheduleAppointment={(patient) => {
-              setSelectedPatientForNewAppt(patient);
-              setShowNewAppointmentModal(true);
-            }}
+            onOpenLegacyExport={() => setShowExportModal(true)}
           />
-        ) : mainTab === "financeiro" ? (
-          /* ====================================================================
-             MÓDULO FINANCEIRO DA CLÍNICA
-             ==================================================================== */
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border rounded-3xl p-6 shadow-petal">
-              <div>
-                <h1 className="font-display text-2xl font-normal text-foreground flex items-center gap-2.5">
-                  <DollarSign className="h-5 w-5 text-primary" />
-                  <span>Gestão Financeira e Faturamento da Clínica</span>
-                </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  Controle centralizado de pagamentos recebidos, orçamentos emitidos e exportação de
-                  relatórios.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowExportModal(true)}
-                className="min-h-11 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-deep text-primary-foreground text-xs font-semibold flex items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Download className="h-4 w-4" />
-                <span>Exportar Relatório</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-3xl bg-card border border-border p-6 shadow-petal">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Pagamentos / Recibos Registrados
-                </span>
-                <div className="font-display text-4xl font-light text-emerald-600 mt-2">
-                  {clinicFinancialRecords.filter((r) => r.record_type === "pagamento").length}
-                </div>
-              </div>
-              <div className="rounded-3xl bg-card border border-border p-6 shadow-petal">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Orçamentos e Planos Emitidos
-                </span>
-                <div className="font-display text-4xl font-light text-primary mt-2">
-                  {clinicFinancialRecords.filter((r) => r.record_type === "orcamento").length}
-                </div>
-              </div>
-              <div className="rounded-3xl bg-card border border-border p-6 shadow-petal">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Total de Lançamentos Financeiros
-                </span>
-                <div className="font-display text-4xl font-light text-foreground mt-2">
-                  {clinicFinancialRecords.length}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-3xl border border-border bg-card shadow-petal divide-y divide-border overflow-hidden">
-              <div className="p-4 px-6 bg-muted/30 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Últimas Movimentações Financeiras e Orçamentos
-              </div>
-              {clinicFinancialRecords.length === 0 ? (
-                <div className="p-10 text-center text-sm text-muted-foreground">
-                  Nenhum lançamento financeiro encontrado. Lance pagamentos ou orçamentos dentro do
-                  prontuário do paciente.
-                </div>
-              ) : (
-                clinicFinancialRecords.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="p-5 px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase",
-                            rec.record_type === "pagamento"
-                              ? "bg-emerald-500/15 text-emerald-700"
-                              : "bg-primary/12 text-primary",
-                          )}
-                        >
-                          {rec.record_type === "pagamento" ? "Recebimento" : "Orçamento"}
-                        </span>
-                        <span className="font-bold text-foreground">
-                          {rec.patients?.name || "Paciente"} — {rec.title}
-                        </span>
-                      </div>
-                      <p className="text-muted-foreground mt-1 whitespace-pre-line">
-                        {rec.content}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono text-muted-foreground">
-                        {new Date(rec.record_date).toLocaleDateString("pt-BR")}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setSelectedPatientIdForChart(rec.patient_id);
-                          setMainTab("pacientes");
-                        }}
-                        className="min-h-10 px-4 py-2 rounded-full border border-primary/25 bg-primary/8 hover:bg-primary/15 font-semibold text-primary cursor-pointer"
-                      >
-                        Abrir Prontuário
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
         ) : mainTab === "estoque" ? (
           /* ====================================================================
              MÓDULO DE CONTROLE DE ESTOQUE E MATERIAIS CLÍNICOS

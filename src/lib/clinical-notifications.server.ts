@@ -5,6 +5,7 @@ import {
   getClinicalEmailConfiguration,
   sendClinicalEmail,
 } from "@/lib/email.server";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 const eventSchema = z.object({
   id: z.string().uuid(),
@@ -104,6 +105,9 @@ async function releaseUnstartedEvents(events: Event[]) {
 }
 
 export async function processNotificationBatch(maxBatch = 10): Promise<ProcessBatchResult> {
+  if (areExternalNotificationsBlocked()) {
+    throw new Error("Envios externos bloqueados no ambiente Preview.");
+  }
   if (process.env.CLINICAL_NOTIFICATIONS_ENABLED !== "true")
     throw new Error("Processamento de notificações desativado.");
   const { runWithClinicalMonitor } = await import("@/lib/notification-monitor.server");
