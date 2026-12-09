@@ -8,9 +8,8 @@ import {
   buildGoogleCalendarRequest,
   parseGoogleCalendarResponse,
 } from "@/lib/google-calendar-request";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
-const APPS_SCRIPT_SECRET = process.env.GOOGLE_APPS_SCRIPT_SECRET;
-const APPS_SCRIPT_URL = process.env.GOOGLE_APPS_SCRIPT_URL;
 // Sem aviso no topo do módulo: ele também roda no bundle do navegador. O handler já avisa
 // "Google Calendar is not configured, skipping sync" no servidor.
 
@@ -162,143 +161,191 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       ? `https://dramichelletiago.com.br/confirmar/${confirmationToken}`
       : "";
 
-    // 3. Aviso de novo agendamento (Formspree + Resend/Webhook opcionais).
-    // LGPD: só protocolo, data/hora e o link do painel. Nome, contato, serviço,
-    // observações e links de confirmar/cancelar ficam apenas no sistema.
-    const [yyyy, mm, dd] = data.appointmentDate.split("-");
-    const dateFormattedBr = `${dd}/${mm}/${yyyy}`;
-    const timeShort = data.appointmentTime.slice(0, 5);
-    const emailSubject = `🦷 Novo agendamento online — ${dateFormattedBr} às ${timeShort}`;
-    const messageText =
-      `📌 NOVO AGENDAMENTO ONLINE RECEBIDO\n\n` +
-      `Protocolo: ${data.protocol}\n` +
-      `Data: ${dateFormattedBr} às ${timeShort}\n\n` +
-      `Veja os dados do paciente no painel: https://dramichelletiago.com.br/painel`;
+    await dispatchAppointmentExternalNotifications({
+      data,
+      dbSaved,
+      appointmentId,
+      durationMinutes,
+      confirmationLink,
+      cancellationLink,
+    });
 
-    if (process.env.RESEND_API_KEY) {
-      try {
-        await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: "Agenda Dra. Michelle <onboarding@resend.dev>",
-            to: [CLINIC.email],
-            subject: emailSubject,
-            text: messageText,
-          }),
-        });
-      } catch (e) {
-        console.warn("[saveAppointmentAndNotify] Resend email warning:", e);
-      }
-    }
+    return {
+      success: true,
+      dbSaved,
+      protocol: data.protocol,
+      patientId,
+      appointmentId,
+      calendarUid,
+      confirmationToken,
+      cancellationToken,
+      anamnesisToken,
+    };
+  });
 
-    if (process.env.WHATSAPP_WEBHOOK_URL) {
-      try {
-        await fetch(process.env.WHATSAPP_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            phone: CLINIC.whatsapp,
-            text: messageText,
-            protocol: data.protocol,
-          }),
-        });
-      } catch (e) {
-        console.warn("[saveAppointmentAndNotify] WhatsApp webhook warning:", e);
-      }
-    }
+export interface AppointmentExternalNotificationInput {
+  data: BookingPayload;
+  dbSaved: boolean;
+  appointmentId: string;
+  durationMinutes: number;
+  confirmationLink: string;
+  cancellationLink: string;
+}
 
+/** Dispara avisos externos do agendamento; no Preview retorna sem acionar terceiros. */
+export async function dispatchAppointmentExternalNotifications(
+  input: AppointmentExternalNotificationInput,
+): Promise<{ blocked: boolean }> {
+  if (areExternalNotificationsBlocked()) {
+    console.info(
+      "[saveAppointmentAndNotify] Envios externos bloqueados no ambiente Preview para",
+      input.data.protocol,
+    );
+    return { blocked: true };
+  }
+
+  const { data, dbSaved, appointmentId, durationMinutes, confirmationLink, cancellationLink } =
+    input;
+  const appsScriptSecret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
+  const appsScriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
+
+  // 3. Aviso de novo agendamento (Formspree + Resend/Webhook opcionais).
+  // LGPD: só protocolo, data/hora e o link do painel. Nome, contato, serviço,
+  // observações e links de confirmar/cancelar ficam apenas no sistema.
+  const [yyyy, mm, dd] = data.appointmentDate.split("-");
+  const dateFormattedBr = `${dd}/${mm}/${yyyy}`;
+  const timeShort = data.appointmentTime.slice(0, 5);
+  const emailSubject = `🦷 Novo agendamento online — ${dateFormattedBr} às ${timeShort}`;
+  const messageText =
+    `📌 NOVO AGENDAMENTO ONLINE RECEBIDO\n\n` +
+    `Protocolo: ${data.protocol}\n` +
+    `Data: ${dateFormattedBr} às ${timeShort}\n\n` +
+    `Veja os dados do paciente no painel: https://dramichelletiago.com.br/painel`;
+
+  if (process.env.RESEND_API_KEY) {
     try {
-      await fetch("https://formspree.io/f/xbjnqpyz", {
+      await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
+          from: "Agenda Dra. Michelle <onboarding@resend.dev>",
+          to: [CLINIC.email],
           subject: emailSubject,
-          message: messageText,
+          text: messageText,
+        }),
+      });
+    } catch (e) {
+      console.warn("[saveAppointmentAndNotify] Resend email warning:", e);
+    }
+  }
+
+  if (process.env.WHATSAPP_WEBHOOK_URL) {
+    try {
+      await fetch(process.env.WHATSAPP_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: CLINIC.whatsapp,
+          text: messageText,
           protocol: data.protocol,
         }),
       });
-      console.log("[saveAppointmentAndNotify] Email notification dispatched for", data.protocol);
     } catch (e) {
-      console.warn("[saveAppointmentAndNotify] Email warning:", e);
+      console.warn("[saveAppointmentAndNotify] WhatsApp webhook warning:", e);
     }
+  }
 
-    // 4. Google Calendar via Apps Script (optional background sync if configured)
-    if (APPS_SCRIPT_SECRET && APPS_SCRIPT_URL && APPS_SCRIPT_URL.startsWith("http")) {
-      try {
-        const [hh, mm] = data.appointmentTime.split(":").map(Number);
-        const pad = (n: number) => String(n).padStart(2, "0");
-        const startStr = `${data.appointmentDate}T${pad(hh)}:${pad(mm)}:00`;
-        const endMinutes = hh * 60 + mm + durationMinutes;
-        const endHh = Math.floor(endMinutes / 60) % 24;
-        const endMm = endMinutes % 60;
-        const endStr = `${data.appointmentDate}T${pad(endHh)}:${pad(endMm)}:00`;
+  try {
+    await fetch("https://formspree.io/f/xbjnqpyz", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        subject: emailSubject,
+        message: messageText,
+        protocol: data.protocol,
+      }),
+    });
+    console.log("[saveAppointmentAndNotify] Email notification dispatched for", data.protocol);
+  } catch (e) {
+    console.warn("[saveAppointmentAndNotify] Email warning:", e);
+  }
 
-        // LGPD: igual ao feed da agenda — primeiro nome e serviço. Telefone e
-        // observações (podem ter dado de saúde) ficam só no painel.
-        const { shortName } = await import("@/lib/calendar-feed");
-        const desc = `Protocolo: ${data.protocol}\nDetalhes no painel: https://dramichelletiago.com.br/painel`;
+  // 4. Google Calendar via Apps Script (optional background sync if configured)
+  if (appsScriptSecret && appsScriptUrl && appsScriptUrl.startsWith("http")) {
+    try {
+      const [hh, mm] = data.appointmentTime.split(":").map(Number);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const startStr = `${data.appointmentDate}T${pad(hh)}:${pad(mm)}:00`;
+      const endMinutes = hh * 60 + mm + durationMinutes;
+      const endHh = Math.floor(endMinutes / 60) % 24;
+      const endMm = endMinutes % 60;
+      const endStr = `${data.appointmentDate}T${pad(endHh)}:${pad(endMm)}:00`;
 
-        const calendarRequest = buildGoogleCalendarRequest(APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, {
-          title: `🦷 ${shortName(data.patientName)} — ${data.serviceName}`,
-          description: desc,
-          start: startStr,
-          end: endStr,
-          protocol: data.protocol,
-        });
+      // LGPD: igual ao feed da agenda — primeiro nome e serviço. Telefone e
+      // observações (podem ter dado de saúde) ficam só no painel.
+      const { shortName } = await import("@/lib/calendar-feed");
+      const desc = `Protocolo: ${data.protocol}\nDetalhes no painel: https://dramichelletiago.com.br/painel`;
 
-        const res = await fetch(calendarRequest.url, calendarRequest.init);
-        const text = await res.text();
-        if (!res.ok) {
-          throw new Error(`Google Calendar request failed: ${res.status}`);
-        }
-        const calendarResult = parseGoogleCalendarResponse(text);
-        console.log("[saveAppointmentAndNotify] Google Calendar synced", {
-          duplicate: calendarResult.duplicate === true,
-        });
-      } catch (e) {
-        console.warn("[saveAppointmentAndNotify] Google Calendar warning:", e);
+      const calendarRequest = buildGoogleCalendarRequest(appsScriptUrl, appsScriptSecret, {
+        title: `🦷 ${shortName(data.patientName)} — ${data.serviceName}`,
+        description: desc,
+        start: startStr,
+        end: endStr,
+        protocol: data.protocol,
+      });
+
+      const res = await fetch(calendarRequest.url, calendarRequest.init);
+      const text = await res.text();
+      if (!res.ok) {
+        throw new Error(`Google Calendar request failed: ${res.status}`);
       }
-    } else {
-      console.warn("[saveAppointmentAndNotify] Google Calendar is not configured, skipping sync");
+      const calendarResult = parseGoogleCalendarResponse(text);
+      console.log("[saveAppointmentAndNotify] Google Calendar synced", {
+        duplicate: calendarResult.duplicate === true,
+      });
+    } catch (e) {
+      console.warn("[saveAppointmentAndNotify] Google Calendar warning:", e);
     }
+  } else {
+    console.warn("[saveAppointmentAndNotify] Google Calendar is not configured, skipping sync");
+  }
 
-    // 5. Envia WhatsApp para o PACIENTE com link de confirmação/cancelamento
-    if (dbSaved && appointmentId) {
-      try {
-        // Busca template configurado (ou usa default)
-        const template = await getMessageTemplate("booking_confirmation");
+  // 5. Envia WhatsApp para o PACIENTE com link de confirmação/cancelamento
+  if (dbSaved && appointmentId) {
+    try {
+      // Busca template configurado (ou usa default)
+      const template = await getMessageTemplate("booking_confirmation");
 
-        // Format date for template
-        const [year, month, day] = data.appointmentDate.split("-");
-        const dateFormatted = `${day}/${month}/${year}`;
+      // Format date for template
+      const [year, month, day] = data.appointmentDate.split("-");
+      const dateFormatted = `${day}/${month}/${year}`;
 
-        const templateVars = {
-          patient_name: data.patientName,
-          patient_phone: data.patientPhone,
-          patient_email: data.patientEmail ?? "",
-          appointment_date: data.appointmentDate,
-          appointment_time: data.appointmentTime,
-          appointment_date_formatted: dateFormatted,
-          service_name: data.serviceName,
-          protocol: data.protocol,
-          confirmation_link: confirmationLink,
-          cancellation_link: cancellationLink,
-          clinic_name: CLINIC.name,
-          clinic_short_name: CLINIC.shortName,
-          clinic_phone: CLINIC.phone,
-          clinic_address: CLINIC.address,
-          clinic_whatsapp: CLINIC.whatsapp,
-          clinic_whatsapp_link: `https://wa.me/${CLINIC.whatsapp}`,
-          dentist_name: CLINIC.shortName,
-        };
+      const templateVars = {
+        patient_name: data.patientName,
+        patient_phone: data.patientPhone,
+        patient_email: data.patientEmail ?? "",
+        appointment_date: data.appointmentDate,
+        appointment_time: data.appointmentTime,
+        appointment_date_formatted: dateFormatted,
+        service_name: data.serviceName,
+        protocol: data.protocol,
+        confirmation_link: confirmationLink,
+        cancellation_link: cancellationLink,
+        clinic_name: CLINIC.name,
+        clinic_short_name: CLINIC.shortName,
+        clinic_phone: CLINIC.phone,
+        clinic_address: CLINIC.address,
+        clinic_whatsapp: CLINIC.whatsapp,
+        clinic_whatsapp_link: `https://wa.me/${CLINIC.whatsapp}`,
+        dentist_name: CLINIC.shortName,
+      };
 
-        const message = template
-          ? renderTemplate(template.body, templateVars)
-          : `Olá, ${data.patientName}! 😊
+      const message = template
+        ? renderTemplate(template.body, templateVars)
+        : `Olá, ${data.patientName}! 😊
 
 Recebemos sua solicitação de agendamento:
 
@@ -316,27 +363,17 @@ Aguardamos você! 🦷
 
 — ${CLINIC.shortName}`;
 
-        const patientPhone = data.patientPhone.replace(/\D/g, "");
-        const fullPhone = patientPhone.length > 11 ? patientPhone : `55${patientPhone}`;
-        const waUrl = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+      const patientPhone = data.patientPhone.replace(/\D/g, "");
+      const fullPhone = patientPhone.length > 11 ? patientPhone : `55${patientPhone}`;
+      const waUrl = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
 
-        // Fire and forget - don't await
-        fetch(waUrl).catch(() => {});
-        console.log("[saveAppointmentAndNotify] Patient WhatsApp sent for", data.protocol);
-      } catch (e) {
-        console.warn("[saveAppointmentAndNotify] Patient WhatsApp warning:", e);
-      }
+      // Fire and forget - don't await
+      fetch(waUrl).catch(() => {});
+      console.log("[saveAppointmentAndNotify] Patient WhatsApp sent for", data.protocol);
+    } catch (e) {
+      console.warn("[saveAppointmentAndNotify] Patient WhatsApp warning:", e);
     }
+  }
 
-    return {
-      success: true,
-      dbSaved,
-      protocol: data.protocol,
-      patientId,
-      appointmentId,
-      calendarUid,
-      confirmationToken,
-      cancellationToken,
-      anamnesisToken,
-    };
-  });
+  return { blocked: false };
+}

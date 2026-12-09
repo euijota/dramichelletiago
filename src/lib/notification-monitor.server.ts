@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/node";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 const monitorSlug = "clinical-notifications";
 const leaseSchema = z.object({
@@ -57,7 +58,9 @@ export async function runWithClinicalMonitor<T>(run: () => Promise<T>): Promise<
     console.warn("Monitor clínico: reserva indisponível.");
     return null;
   });
-  const dsn = process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN || process.env.VITE_SENTRY_DNS;
+  const dsn = areExternalNotificationsBlocked()
+    ? undefined
+    : process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN || process.env.VITE_SENTRY_DNS;
   let checkInId: string | undefined;
   if (lease && dsn) {
     try {

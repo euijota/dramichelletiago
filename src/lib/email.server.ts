@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CLINIC } from "@/lib/clinic";
+import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 export const clinicalEmailPayloadSchema = z.object({
   from: z.string().min(3),
@@ -18,6 +19,9 @@ export interface SendClinicalEmailResult {
 }
 
 export function getClinicalEmailConfiguration() {
+  if (areExternalNotificationsBlocked()) {
+    throw new Error("Envios externos bloqueados no ambiente Preview.");
+  }
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.CLINICAL_EMAIL_FROM || process.env.CLINICAL_FROM_EMAIL;
   const to = process.env.CLINICAL_EMAIL_TO || process.env.CLINICAL_ALERT_EMAIL || CLINIC.email;

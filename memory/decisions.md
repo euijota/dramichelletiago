@@ -2,7 +2,7 @@
 
 ## 2026-11-27 — Assinatura eletrônica do paciente (proposta)
 
-- **O quê:** assinatura eletrônica *avançada* (Lei 14.063/2020) por link com token e por QR presencial, com OTP e trilha de evidências append-only. Spec em `docs/ASSINATURA_DIGITAL.md`.
+- **O quê:** assinatura eletrônica _avançada_ (Lei 14.063/2020) por link com token e por QR presencial, com OTP e trilha de evidências append-only. Spec em `docs/ASSINATURA_DIGITAL.md`.
 - **Por quê:** tem validade jurídica para TCLE/plano/orçamento sem exigir certificado ICP do paciente; reaproveita o padrão de token por hash de `appointment_link_tokens`.
 - **Fora de escopo:** assinatura ICP-Brasil da profissional (necessária só pra dispensar o prontuário em papel).
 - **Status:** aprovado em 2026-11-27. Respostas da seção 8: código por WhatsApp (e-mail de reserva), v1 = TCLE + plano de tratamento + orçamento, rubrica opcional.
@@ -74,26 +74,31 @@
 - **Ficha:** sexo e estado civil antigos da importação ("M", "Married") saem em português; a declaração cabe na 1ª página.
 
 ## 2026-12-04 — Timbrado dos PDFs segue o modelo do Canva
+
 - Cabeçalho (logo centralizado) e rodapé (endereço, logo pequeno, CRO, telefone) recortados do PDF oficial do Canva (fonte Channel + Futura LT Pro) como PNG transparente em `src/assets/letterhead-{header,footer}.png`.
 - `drawLetterhead` passou a ser chamado no fim e carimba todas as páginas; o conteúdo fica entre `LETTERHEAD_TOP` (44 mm) e `LETTERHEAD_BOTTOM` (240 mm). Data e assinatura subiram para 205–234 mm.
 - Por quê: a Dra. usa esse papel timbrado; imagem garante a fonte exata sem embutir fontes com licença restrita.
 - Textos dos PDFs em **Jost** (OFL, `src/assets/fonts`, recorte latino ~37 KB por peso), alternativa livre à Futura LT Pro do timbrado, para padronizar; `setupPdfFont` cai para Helvetica se a fonte não carregar.
 
 ## 2026-12-04 — Lista de medicamentos na receita
+
 - `src/lib/medicines.ts` (`MEDICINE_CATALOG`): 21 medicamentos com posologia padrão, lista proposta e aprovada pela Dra. Michelle. Escolher o nome (busca nativa via `<datalist>`) preenche a posologia; ambos seguem editáveis. Os 4 modelos rápidos continuam.
 - Título da receita sem "(USO INTERNO)": a receita pode ter itens de uso externo (clorexidina, pomadas), decisão da Dra.
 - Para mudar a lista ou uma posologia: editar `MEDICINE_CATALOG` (nomes precisam ser únicos, há teste).
 
 ## 2026-12-04 — LGPD: aviso de agendamento mínimo e prontuário arquivado
+
 - **E-mail de novo agendamento:** só protocolo, data/hora e link do painel, apenas via Formspree (FormSubmit removido; não constava na política). Nome, contato, serviço, observações e links de confirmar/cancelar ficam só no sistema. Resend/webhook opcionais seguem o mesmo conteúdo mínimo.
 - **Prontuário não é mais apagado pelo painel** (Lei 13.787/2018, guarda mínima de 20 anos): paciente, evolução/orçamento/pagamento e procedimento do odontograma são arquivados (`archived_at`, `archived_by`) via RPC `clinical_archive`. RLS restritiva esconde arquivados (e evoluções de paciente arquivado); `DELETE` revogado de `authenticated` em patients, clinical_records, odontograms e odontogram_procedures. Restaurar: só paciente, pelo botão "Arquivados" (`clinical_restore_patient`). Registros/procedimentos arquivados voltam só por SQL.
 - Pendências fora deste PR: exclusão de agendamentos segue física; Google Agenda ainda recebe telefone/serviço/observações; política de privacidade a revisar com a Dra. e o jurídico.
 
 ## 2026-12-04 — LGPD: Google Agenda mínimo e política alinhada ao sistema
+
 - Evento do Google Agenda (Apps Script) igual ao feed iCal: "Primeiro nome + inicial — serviço", descrição só com protocolo e link do painel. Telefone e observações saíram.
 - `/privacidade` reescrita para o que o sistema faz: dados de agendamento, saúde (cadastro, anamnese, prontuário) e assinatura; bases legais por finalidade (Art. 7º e 11); fornecedores reais (Supabase, Vercel, Google, Formspree, Resend, WhatsApp); guarda do prontuário de 20 anos com arquivamento; prazo de logs como "prazo legal aplicável" (o "30 dias" não era verificável). **Texto precisa de validação da Dra. e do jurídico.**
 
 ## 2026-12-05 — LGPD 2ª etapa: auditoria, agendamento arquivado, ciência do aviso
+
 - **Trilha de auditoria** (`clinical_audit_log`): gatilhos em patients, clinical_records e odontogram_procedures registram criação/alteração/arquivamento/restauração (quem, quando, qual registro, paciente), sem conteúdo clínico. Abertura de prontuário e exportações (documentos, PDF assinado, exportação da agenda) chegam pela RPC `clinical_log_access`. Tabela só leitura para admin; ninguém altera ou apaga (revoke + gatilho). Limite: a abertura é informada pelo painel. Uma chamada direta à API por um admin não é registrada como "view".
 - **Agendamento:** o painel não apaga mais. "Remover da agenda" chama `clinical_archive('appointment')`, que cancela (libera o horário e para os lembretes) e arquiva (some da agenda e dos índices). Sem descarte automático.
 - **Ciência do aviso:** o checkbox do agendamento passou a ser "li e estou ciente" (não é "consentimento para tudo"). O servidor exige `PRIVACY_NOTICE_VERSION` e grava `privacy_notice_version` e `privacy_notice_ack_at` no agendamento. Ao mudar a política, atualizar a constante em `src/lib/booking.ts`.
@@ -101,35 +106,41 @@
 - Roteiro de pedidos do titular: `docs/LGPD-pedidos-do-titular.md` (a validar com o jurídico).
 
 ## 2026-12-05 — Histórico de acesso no prontuário e documentos LGPD
+
 - Nova aba **Histórico de Acesso** no prontuário (`AccessHistory.tsx`), lendo a trilha pela RPC `clinical_patient_audit` (admin, SECURITY DEFINER, até 300 registros, com nome/e-mail de quem fez a ação; null = "Sistema").
 - Controladora definida: **Dra. Michelle, pessoa física**.
 - Rascunhos para o jurídico: `docs/LGPD-inventario-de-dados.md` (registro das operações, fornecedores, pendências) e `docs/LGPD-plano-de-incidentes.md` (conter, avaliar, comunicar em 3 dias úteis, ficha do incidente).
 
 ## 2026-12-04 — Prazos de guarda (LGPD) conforme a lei
+
 - Decisão do usuário: "o tempo deve ser o solicitado pelos órgãos responsáveis".
 - Prontuário, anamnese, documentos assinados e trilha de auditoria: no mínimo 20 anos do último registro (Lei 13.787/2018, art. 6º), sem descarte automático.
 - Agendamento sem prontuário e não realizado: 5 anos (CDC, art. 27). Depois, `lgpd_anonymize_expired_appointments()` (pg_cron `lgpd-anonymize-appointments`, todo dia 1º) anonimiza nome, telefone, e-mail e observações. A linha fica para os índices.
 - Registros técnicos do site: pelo período dos provedores. A guarda de 6 meses do Marco Civil (art. 15) é para provedor pessoa jurídica, e a controladora é pessoa física.
 
 ## 2026-12-05 — Relatório da Agenda (índices) e Faltou separado na exportação
+
 - Nova aba **Relatórios** no painel (`AgendaReport.tsx`, cálculo em `src/lib/agenda-report.ts`), com o mês escolhido comparado ao anterior. Mostra: faltas (e quantas tinham confirmado), desmarcações, confirmações, ocupação (cada hora do `OPENING_HOURS` conta uma vez, sem feriados e bloqueios; consultas fora do expediente aparecem à parte), primeiras consultas (só pacientes com prontuário) e consultas realizadas.
 - Percentuais sobre as consultas marcadas, sem "Bloqueio de Agenda". Agendamentos arquivados não entram (RLS).
 - Exportação da agenda (PDF/Excel/CSV): status pelo `appointmentStatusLabel` ("Faltou" e "Desmarcado") e resumo com "Desmarcados" e "Faltas" separados.
 - Calculado no navegador a partir de `appointments`. Se o volume crescer muito, mover para uma RPC agregada.
 
 ## 2026-12-05 — Follow-up ativo no CRC
+
 - Nova aba **Follow-up** no CRC (`FollowUpQueue.tsx`; regra em `src/lib/followups.ts`; busca em `src/lib/followups-data.ts`). Mostra uma linha por paciente, pelo motivo mais urgente: faltou > desmarcou (últimos 60 dias) > tratamento parado (procedimento planejado e consulta concluída nos últimos 12 meses) > orçamento em aberto (últimos 120 dias) > retorno vencido.
 - Quem já tem consulta futura sai da fila (pelo prontuário ou pelo telefone). Agendamento sem prontuário entra pelo telefone.
 - Cada contato é registrado em `crm_followups` (só inserção; não se edita nem apaga; fica no nome de quem fez). A pessoa some da fila por: agendou 30 dias, pediu para retornar 15, sem resposta 3, sem interesse 90.
 - WhatsApp com mensagem pronta por motivo. Envio manual, sem robô nem API paga.
 
 ## 2026-12-04 — Ajustes na anonimização (revisão)
+
 - O prazo de 5 anos é **critério do consultório**, com referência no CDC art. 27 (prazo para reclamações, não obrigação de guarda). Precisa de validação jurídica. A política e o inventário dizem isso.
 - A rotina só anonimiza agendamento **cadastrado** há mais de 5 anos, além da data da consulta. O único elegível era de 1965, mas foi cadastrado em 14/11/2026: erro de digitação, provavelmente a data de nascimento. Precisa ser corrigido no painel.
 - A anonimização também limpa `legacy_patient_id`, o motivo livre do cancelamento ("Faltou" fica, para os índices), nome, telefone e `frozen_payload` em `clinical_notification_events`, e o telefone de `crm_followups` sem prontuário com mais de 5 anos.
 - Status: controles técnicos implementados. Validação jurídica e primeira execução (01/01/2027) pendentes. Não é conformidade concluída.
 
 ## 2026-12-09 — Financeiro unificado com caixa real (paid_on), Raio-X do Dia, exportação LGPD e .ics com UID determinístico
+
 - **Migration `supabase/migrations/20261209140000_create_financial_transactions.sql`:** cria `public.financial_transactions` (valores em centavos `INTEGER > 0`, entrada/despesa, meio de pagamento `pix`/`cash`/`debit`/`credit`/`transfer`/`other`, `occurred_on` como data de competência e `paid_on` como data real de entrada/saída no caixa, `cash_received_cents` para troco e RLS estrito com `has_role(auth.uid(), 'admin')`, sem `DELETE` físico para `authenticated`).
 - **Preservação do fluxo em produção:** mantidos intactos o arquivamento/restauração (`20261204210711_clinical_archive.sql`, `ArchivedPatients.tsx`, `AccessHistory.tsx`) e `src/routes/privacidade.tsx` da `main`.
 - **Unificação com o prontuário:** lançamentos manuais de pagamento e aprovações de orçamento em `PatientsManager.tsx` gravam em `clinical_records` e espelham na hora em `financial_transactions` via `clinical_record_id` (e arquivar um registro clínico cancela logicamente a transação vinculada). Marcar um pendente antigo como pago hoje preenche `paid_on = hoje` (`America/Belem`), entrando no Caixa de Hoje sem perder `occurred_on`.
@@ -138,9 +149,17 @@
 - **Operação:** testar tudo localmente com dados fictícios / PGlite antes de aplicar `20261209140000_create_financial_transactions.sql` no Supabase de produção (`supabase db push`).
 
 ## 2026-12-09 — Atomicidade de pagamentos (RPCs) e UID fixo (.ics) para remarcações
+
 - **Atomicidade prontuário + Caixa:** criadas as RPCs `clinical_record_patient_payment` e `clinical_approve_budget_with_payment`, índice único parcial em `financial_transactions(clinical_record_id)` e a trigger `trg_sync_archived_clinical_record_finance` na mesma migration `20261209140000_create_financial_transactions.sql`. Falhas no Caixa fazem rollback automático do prontuário/aprovação, permitindo nova tentativa limpa sem duplicidade.
 - **UID fixo do agendamento no `.ics`:** adicionados `calendar_uid` (UUID fixo por consulta) e `calendar_revision` (incrementado por trigger ao alterar data/hora/status) em `public.appointments`, expostos por `saveAppointmentAndNotify` e `clinical_preview_appointment` (sem expor `id`). `buildPatientAppointmentIcsUid` usa `appt-<calendar_uid>@dramichelletiago.com.br` com `SEQUENCE` crescente, atualizando o evento mesmo após remarcações no Google Agenda e Apple Calendar.
 
 ## 2026-12-09 — Idempotência pós-commit em pagamentos e comportamento pontual do .ics
+
 - **Idempotência pós-commit (`idempotency_key`):** adicionada `idempotency_key` com índice único parcial em `financial_transactions` e suporte em `clinical_record_patient_payment`, `clinical_approve_budget_with_payment` (`pg_advisory_xact_lock`) e no modal de `FinanceManager.tsx` (`23505` tratado como sucesso idempotente). `PatientsManager.tsx` e `FinanceManager.tsx` mantêm a chave intacta em falhas/quedas de rede e só renovam quando os campos mudam ou após sucesso.
 - **Comportamento do `.ics`:** a importação de `.ics` no Google Agenda e Apple Calendar é pontual (não cria assinatura/sincronização automática); o `UID` fixo (`calendar_uid`) + `SEQUENCE` crescente garantem que, ao importar um novo convite após remarcação, o calendário atualize o evento existente em vez de duplicar.
+
+## 2026-12-09 — Bloqueio centralizado de envios externos no ambiente Preview
+
+- **O quê:** criado `src/lib/outbound-guard.ts` (`areExternalNotificationsBlocked`) retornando `true` quando `VERCEL_ENV === "preview"` (ou `DISABLE_EXTERNAL_NOTIFICATIONS=true|1`).
+- **Canais protegidos:** despacho externo de `notify-server.ts` (`dispatchAppointmentExternalNotifications`, bloqueando também o Formspree hardcoded `https://formspree.io/f/xbjnqpyz`, além de Resend, webhook WhatsApp, Google Apps Script e `wa.me`), `email.server.ts`, `clinical-notifications.server.ts`, `notification-monitor.server.ts` (Sentry check-in), `cron-reminders.ts` (`executeConfirmationReminders` e `testReminder`) e `signature.server.ts` (`hasAutomaticChannel` e `deliverToSigner`).
+- **Por quê:** apenas remover chaves no escopo `Preview` da Vercel não impede chamadas para endpoints fixos no código (como Formspree) nem previne envios caso alguma chave permaneça configurada. Em `VERCEL_ENV === "production"` (ou sem a trava ativa), todos os envios seguem exatamente como antes.

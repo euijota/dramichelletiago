@@ -81,4 +81,19 @@ describe("Transporte da fila persistida", () => {
     vi.stubEnv("RESEND_API_KEY", "");
     expect(getClinicalEmailConfiguration).toThrow();
   });
+  it("em Preview bloqueia envio mesmo com Resend configurado e em Produção envia normalmente", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "email-prod" }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(getClinicalEmailConfiguration).toThrow(/Preview/);
+    await expect(sendClinicalEmail(payload, "event-preview")).rejects.toThrow(/Preview/);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(await sendClinicalEmail(payload, "event-prod")).toEqual({
+      status: "accepted",
+      providerId: "email-prod",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

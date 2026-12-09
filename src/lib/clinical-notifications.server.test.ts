@@ -118,4 +118,14 @@ describe("Processamento comprovado no banco", () => {
     await processNotificationBatch();
     expect(mocks.send.mock.calls[0][0]).toEqual(frozen);
   });
+  it("em Preview não reserva eventos nem envia e em Produção processa normalmente", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    await expect(processNotificationBatch()).rejects.toThrow(/Preview/);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.send).not.toHaveBeenCalled();
+
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect((await processNotificationBatch()).accepted).toBe(1);
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
 });
