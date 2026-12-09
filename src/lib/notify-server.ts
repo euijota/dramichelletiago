@@ -80,6 +80,7 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
     // 1. Save via supabaseAdmin (service role)
     let dbSaved = false;
     let appointmentId = "";
+    let calendarUid = "";
     const patientId: string | null = null;
     const cancellationToken = "";
     const confirmationToken = "";
@@ -124,12 +125,13 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       const { data: inserted, error } = await supabaseAdmin
         .from("appointments")
         .insert(record)
-        .select("id")
+        .select("id, calendar_uid")
         .single();
 
       if (!error && inserted) {
         dbSaved = true;
         appointmentId = inserted.id;
+        calendarUid = inserted.calendar_uid || "";
 
         // O link público identifica a consulta. A recepção vincula o prontuário.
         const { generateAnamnesisToken } = await import("@/lib/anamnesis-server");
@@ -332,6 +334,7 @@ Aguardamos você! 🦷
       protocol: data.protocol,
       patientId,
       appointmentId,
+      calendarUid,
       confirmationToken,
       cancellationToken,
       anamnesisToken,

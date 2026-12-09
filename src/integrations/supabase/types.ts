@@ -55,6 +55,8 @@ export type Database = {
           privacy_notice_version: string | null;
           archived_at: string | null;
           archived_by: string | null;
+          calendar_revision: number;
+          calendar_uid: string;
           confirmed_at: string | null;
           created_at: string;
           duration_minutes: number;
@@ -79,6 +81,8 @@ export type Database = {
           privacy_notice_version?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
+          calendar_revision?: number;
+          calendar_uid?: string;
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
@@ -103,6 +107,8 @@ export type Database = {
           privacy_notice_version?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
+          calendar_revision?: number;
+          calendar_uid?: string;
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
@@ -1760,8 +1766,36 @@ export type Database = {
         Args: { p_appointment_id: string; p_token_hash: string };
         Returns: Json;
       };
+      clinical_approve_budget_with_payment: {
+        Args: {
+          p_amount_cents: number | null;
+          p_budget_id: string;
+          p_description: string;
+          p_patient_id: string;
+          p_payment_content: string;
+          p_payment_method: string;
+          p_payment_title: string;
+          p_updated_content: string;
+          p_updated_title: string;
+        };
+        Returns: Json;
+      };
       clinical_preview_appointment: {
         Args: { p_token_hash: string };
+        Returns: Json;
+      };
+      clinical_record_patient_payment: {
+        Args: {
+          p_amount_cents: number;
+          p_category?: string;
+          p_content: string;
+          p_description: string;
+          p_patient_id: string;
+          p_payment_method: string;
+          p_promote_stage?: string | null;
+          p_status?: string;
+          p_title: string;
+        };
         Returns: Json;
       };
       clinical_release_unstarted_events: {

@@ -1,6 +1,7 @@
 import { CLINIC } from "@/lib/clinic";
 
 export interface PatientAppointmentIcsInput {
+  calendarUid?: string | null;
   date: string; // YYYY-MM-DD
   time: string; // HH:MM ou HH:MM:SS
   durationMinutes?: number;
@@ -44,12 +45,20 @@ function foldIcsLine(line: string): string {
 }
 
 /**
- * UID determinístico idêntico entre solicitação de agendamento e tela de confirmação,
- * evitando duplicação quando o paciente baixa o convite nas duas etapas.
+ * Gera UID fixo baseado em `calendarUid` do agendamento (resistente a remarcações),
+ * usando data+hora apenas como fallback quando `calendarUid` não estiver disponível.
  */
-export function buildPatientAppointmentIcsUid(date: string, time: string): string {
-  const cleanDate = date.replace(/[^0-9]/g, "");
-  const cleanTime = time.slice(0, 5).replace(/[^0-9]/g, "");
+export function buildPatientAppointmentIcsUid(input: {
+  calendarUid?: string | null;
+  date: string;
+  time: string;
+}): string {
+  const uidRaw = (input.calendarUid || "").trim().toLowerCase();
+  if (uidRaw) {
+    return `appt-${uidRaw}@dramichelletiago.com.br`;
+  }
+  const cleanDate = input.date.replace(/[^0-9]/g, "");
+  const cleanTime = input.time.slice(0, 5).replace(/[^0-9]/g, "");
   return `consulta-${cleanDate}-${cleanTime}@dramichelletiago.com.br`;
 }
 
@@ -59,7 +68,11 @@ export function buildPatientAppointmentIcs(input: PatientAppointmentIcsInput): s
   const clinicPhone = (input.clinicPhone || "").trim() || CLINIC.phone;
   const duration = input.durationMinutes && input.durationMinutes > 0 ? input.durationMinutes : 60;
   const cleanTime = input.time.slice(0, 5);
-  const uid = buildPatientAppointmentIcsUid(input.date, cleanTime);
+  const uid = buildPatientAppointmentIcsUid({
+    calendarUid: input.calendarUid,
+    date: input.date,
+    time: cleanTime,
+  });
   const sequence =
     Number.isInteger(input.sequence) && (input.sequence ?? 0) >= 0 ? input.sequence! : 0;
   const status = input.status ?? "CONFIRMED";

@@ -126,6 +126,7 @@ export function BookingModal({
     phone: string;
     patientId?: string | null;
     appointmentId?: string | null;
+    calendarUid?: string | null;
     serviceName?: string;
     token?: string | null;
   } | null>(null);
@@ -447,6 +448,7 @@ export function BookingModal({
         phone: patientPhone.trim(),
         patientId: (result as any).patientId || null,
         appointmentId: (result as any).appointmentId || null,
+        calendarUid: (result as any).calendarUid || null,
         serviceName,
         token: (result as any).anamnesisToken || null,
       };
@@ -641,6 +643,7 @@ export function BookingModal({
                   variant="outline"
                   onClick={() => {
                     downloadPatientAppointmentIcs({
+                      calendarUid: confirmedBooking.calendarUid,
                       date: selectedDay.dateString,
                       time: confirmedBooking.time,
                       serviceName: confirmedBooking.serviceName,

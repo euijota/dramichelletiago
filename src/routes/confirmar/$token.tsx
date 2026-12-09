@@ -103,11 +103,12 @@ function ConfirmAppointment() {
   const handleDownloadIcs = () => {
     if (!appointment) return;
     downloadPatientAppointmentIcs({
+      calendarUid: appointment.calendar_uid ?? null,
       date: appointment.appointment_date,
       time: appointment.appointment_time,
       serviceName: appointment.service_name,
       status: "CONFIRMED",
-      sequence: 1,
+      sequence: Math.max(1, (appointment.calendar_revision ?? 0) + 1),
     });
     toast.success("Convite de calendário (.ics) baixado.");
   };

@@ -61,12 +61,7 @@ import {
   trimSeconds,
 } from "@/lib/clinic";
 import { buildWhatsAppUniversalUrl, parseOrcamentoInfo } from "@/lib/crc";
-import {
-  getTodayBelemIso,
-  mapChartPaymentMethod,
-  parseBRLToCents,
-  type PaymentMethod,
-} from "@/lib/finance";
+import { mapChartPaymentMethod, parseBRLToCents, type PaymentMethod } from "@/lib/finance";
 import {
   buildPatientLgpdExportBundle,
   downloadPatientLgpdJson,
@@ -1094,47 +1089,17 @@ export function PatientsManager({
       content: string;
       promoteStage?: string;
       metadata?: Json;
-      financialEntry?: {
-        amountCents: number;
-        paymentMethod: PaymentMethod;
-        category: string;
-        description: string;
-        status: "paid" | "pending";
-      };
     }) => {
       if (!selectedPatient) return;
-      const { data: inserted, error } = await supabase
-        .from("clinical_records")
-        .insert({
-          patient_id: selectedPatient.id,
-          record_type: payload.record_type,
-          record_date: new Date().toISOString(),
-          title: payload.title,
-          content: payload.content,
-          ...(payload.metadata !== undefined ? { metadata: payload.metadata } : {}),
-        })
-        .select("id")
-        .single();
+      const { error } = await supabase.from("clinical_records").insert({
+        patient_id: selectedPatient.id,
+        record_type: payload.record_type,
+        record_date: new Date().toISOString(),
+        title: payload.title,
+        content: payload.content,
+        ...(payload.metadata !== undefined ? { metadata: payload.metadata } : {}),
+      });
       if (error) throw error;
-
-      if (payload.financialEntry && inserted?.id) {
-        const cashDay = getTodayBelemIso();
-        const isPaid = payload.financialEntry.status === "paid";
-        const { error: finErr } = await supabase.from("financial_transactions").insert({
-          transaction_type: "income",
-          category: payload.financialEntry.category,
-          description: payload.financialEntry.description,
-          amount_cents: payload.financialEntry.amountCents,
-          payment_method: payload.financialEntry.paymentMethod,
-          status: payload.financialEntry.status,
-          occurred_on: cashDay,
-          paid_on: isPaid ? cashDay : null,
-          paid_at: isPaid ? new Date().toISOString() : null,
-          patient_id: selectedPatient.id,
-          clinical_record_id: inserted.id,
-        });
-        if (finErr) throw finErr;
-      }
 
       if (payload.promoteStage && selectedPatient.funnel_stage !== "tratamento") {
         const { data: updated } = await supabase
@@ -1152,11 +1117,51 @@ export function PatientsManager({
       queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
       queryClient.invalidateQueries({ queryKey: ["crc_orcamento_records"] });
       queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
+    },
+    onError: (err: Error) => {
+      toast.error(`Erro ao salvar registro: ${err.message}`);
+    },
+  });
+
+  // RPC atômica: grava pagamento no prontuário + Caixa numa única transação SQL
+  const recordPatientPaymentMutation = useMutation({
+    mutationFn: async (payload: {
+      title: string;
+      content: string;
+      description: string;
+      amountCents: number;
+      paymentMethod: PaymentMethod;
+      status: "paid" | "pending";
+      category?: string;
+    }) => {
+      if (!selectedPatient) return;
+      const { error } = await supabase.rpc("clinical_record_patient_payment", {
+        p_patient_id: selectedPatient.id,
+        p_title: payload.title,
+        p_content: payload.content,
+        p_description: payload.description,
+        p_amount_cents: payload.amountCents,
+        p_payment_method: payload.paymentMethod,
+        p_status: payload.status,
+        p_category: payload.category ?? "Consulta / Procedimento",
+        p_promote_stage: "tratamento",
+      });
+      if (error) throw error;
+
+      if (selectedPatient.funnel_stage !== "tratamento") {
+        setSelectedPatient({ ...selectedPatient, funnel_stage: "tratamento" });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      queryClient.invalidateQueries({ queryKey: ["funnel_counts"] });
+      queryClient.invalidateQueries({ queryKey: ["clinic_financial_records"] });
       queryClient.invalidateQueries({ queryKey: ["financial_transactions"] });
       queryClient.invalidateQueries({ queryKey: ["xray_financial_transactions"] });
     },
     onError: (err: Error) => {
-      toast.error(`Erro ao salvar registro: ${err.message}`);
+      toast.error(`Erro ao registrar pagamento: ${err.message}`);
     },
   });
 
@@ -1303,57 +1308,29 @@ export function PatientsManager({
           ? budget.content.replace("Status: Aberto", "Status: Aprovado pelo Paciente")
           : budget.content;
 
-      await supabase
-        .from("clinical_records")
-        .update({ title: updatedTitle, content: updatedContent })
-        .eq("id", budget.id);
-
-      const { data: insertedPay, error: payErr } = await supabase
-        .from("clinical_records")
-        .insert({
-          patient_id: selectedPatient.id,
-          record_type: "pagamento",
-          record_date: new Date().toISOString(),
-          title: `Recebimento de Orçamento — ${(budget.title || "").replace("Orçamento ", "")}`,
-          content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
-        })
-        .select("id")
-        .single();
-      if (payErr) throw payErr;
-
       const parsedBudget = parseOrcamentoInfo(budget.title, updatedContent);
       const budgetAmountCents = parseBRLToCents(parsedBudget.amount);
-      if (budgetAmountCents && budgetAmountCents > 0 && insertedPay?.id) {
-        const paymentLine = updatedContent
-          .split("\n")
-          .find((l) => l.toLowerCase().includes("forma de pagamento"));
-        const paymentRaw = paymentLine ? paymentLine.split(":").slice(1).join(":") : "";
-        const cashDay = getTodayBelemIso();
+      const paymentLine = updatedContent
+        .split("\n")
+        .find((l) => l.toLowerCase().includes("forma de pagamento"));
+      const paymentRaw = paymentLine ? paymentLine.split(":").slice(1).join(":") : "";
+      const cleanBudgetName = (budget.title || "Orçamento").replace("Orçamento ", "");
 
-        const { error: finErr } = await supabase.from("financial_transactions").insert({
-          transaction_type: "income",
-          category: "Orçamento Aprovado",
-          description: `Recebimento de Orçamento — ${(budget.title || "Orçamento").replace("Orçamento ", "")}`,
-          amount_cents: budgetAmountCents,
-          payment_method: mapChartPaymentMethod(paymentRaw),
-          status: "paid",
-          occurred_on: cashDay,
-          paid_on: cashDay,
-          paid_at: new Date().toISOString(),
-          patient_id: selectedPatient.id,
-          clinical_record_id: insertedPay.id,
-        });
-        if (finErr) throw finErr;
-      }
+      const { error: approveErr } = await supabase.rpc("clinical_approve_budget_with_payment", {
+        p_budget_id: budget.id,
+        p_patient_id: selectedPatient.id,
+        p_updated_title: updatedTitle || "Orçamento [Aprovado]",
+        p_updated_content: updatedContent,
+        p_payment_title: `Recebimento de Orçamento — ${cleanBudgetName}`,
+        p_payment_content: `${updatedContent}\nStatus Financeiro: Pago / Aprovado`,
+        p_description: `Recebimento de Orçamento — ${cleanBudgetName}`,
+        p_amount_cents: budgetAmountCents && budgetAmountCents > 0 ? budgetAmountCents : null,
+        p_payment_method: mapChartPaymentMethod(paymentRaw),
+      });
+      if (approveErr) throw approveErr;
 
       if (selectedPatient.funnel_stage !== "tratamento") {
-        const { data: updated } = await supabase
-          .from("patients")
-          .update({ funnel_stage: "tratamento" })
-          .eq("id", selectedPatient.id)
-          .select("*")
-          .single();
-        if (updated) setSelectedPatient(updated as Patient);
+        setSelectedPatient({ ...selectedPatient, funnel_stage: "tratamento" });
       }
     },
     onSuccess: () => {
@@ -1598,13 +1575,6 @@ export function PatientsManager({
   const deleteClinicalRecordMutation = useMutation({
     mutationFn: async (recordId: string) => {
       await archiveClinical("record", recordId);
-      await supabase
-        .from("financial_transactions")
-        .update({
-          status: "cancelled",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("clinical_record_id", recordId);
     },
     onSuccess: () => {
       toast.success("Registro arquivado (sai do prontuário, fica guardado).");
@@ -3231,19 +3201,15 @@ export function PatientsManager({
                       return;
                     }
                     const txStatus = financeForm.status === "Pendente" ? "pending" : "paid";
-                    createClinicalRecordMutation.mutate(
+                    recordPatientPaymentMutation.mutate(
                       {
-                        record_type: "pagamento",
                         title: `Pagamento (${financeForm.method}) — R$ ${financeForm.amount || "0,00"}`,
                         content: `Descrição: ${financeForm.description}\nValor: R$ ${financeForm.amount || "0,00"}\nForma de Pagamento: ${financeForm.method}\nStatus: ${financeForm.status}`,
-                        promoteStage: "tratamento",
-                        financialEntry: {
-                          amountCents,
-                          paymentMethod: mapChartPaymentMethod(financeForm.method),
-                          category: "Consulta / Procedimento",
-                          description: financeForm.description.trim(),
-                          status: txStatus,
-                        },
+                        description: financeForm.description.trim(),
+                        amountCents,
+                        paymentMethod: mapChartPaymentMethod(financeForm.method),
+                        status: txStatus,
+                        category: "Consulta / Procedimento",
                       },
                       {
                         onSuccess: () => {
@@ -3258,10 +3224,10 @@ export function PatientsManager({
                       },
                     );
                   }}
-                  disabled={createClinicalRecordMutation.isPending}
+                  disabled={recordPatientPaymentMutation.isPending}
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {createClinicalRecordMutation.isPending
+                  {recordPatientPaymentMutation.isPending
                     ? "Registrando..."
                     : "Registrar Recebimento"}
                 </button>
