@@ -144,10 +144,5 @@
         }
       ]
     }
-  ],
-  "git": {
-    "deploymentEnabled": {
-      "feat/financeiro-raiox-ics-v2": false
-    }
-  }
+  ]
 }
