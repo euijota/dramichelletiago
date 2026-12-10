@@ -60,6 +60,22 @@ function createWindow() {
   win.loadURL(APP_URL);
   win.once("ready-to-show", () => win.show());
 
+  // Permite microfone (ditado por voz no odontograma) apenas para a origem interna do painel.
+  win.webContents.session.setPermissionRequestHandler((webContents, permission, callback) => {
+    const currentUrl = webContents.getURL();
+    if (permission === "media" && isInternal(currentUrl)) {
+      callback(true);
+      return;
+    }
+    callback(false);
+  });
+
+  win.webContents.session.setPermissionCheckHandler(
+    (_webContents, permission, requestingOrigin) => {
+      return permission === "media" && isInternal(requestingOrigin);
+    },
+  );
+
   // Links externos (wa.me, tel:, Google Calendar...) abrem no navegador/sistema,
   // nunca dentro do webview do painel.
   win.webContents.setWindowOpenHandler(({ url }) => {

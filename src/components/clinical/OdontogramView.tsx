@@ -2,7 +2,18 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Archive, Baby, Smile, Layers, Check, Search, Settings2, MapPin } from "lucide-react";
+import {
+  Plus,
+  Archive,
+  Baby,
+  Smile,
+  Layers,
+  Check,
+  Search,
+  Settings2,
+  MapPin,
+  Mic,
+} from "lucide-react";
 import { archiveClinical } from "@/lib/clinical-archive";
 import { cn } from "@/lib/utils";
 import {
@@ -18,6 +29,14 @@ import {
   formatBRLValue,
 } from "@/lib/procedures";
 import { ProcedureCatalogModal } from "./ProcedureCatalogModal";
+import { OdontogramVoiceBar } from "./OdontogramVoiceBar";
+import {
+  isRestorativeCatalogItem,
+  parseOdontogramVoiceInput,
+  selectRestorativeProcedureByFaceCount,
+  type ParsedOdontogramDraft,
+  type SurfaceCode,
+} from "@/lib/odontogram-voice";
 
 interface ToothProcedure {
   id?: string;
@@ -94,6 +113,10 @@ export function OdontogramView({
   const [dentition, setDentition] = useState<"permanent" | "deciduous" | "mixed">("permanent");
   const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
   const [selectedSurfaces, setSelectedSurfaces] = useState<string[]>([]);
+  const [showVoiceBar, setShowVoiceBar] = useState(false);
+  const [voiceDrafts, setVoiceDrafts] = useState<ParsedOdontogramDraft[]>([]);
+  const [voiceAutoSave, setVoiceAutoSave] = useState(false);
+  const [lastVoiceText, setLastVoiceText] = useState<string | null>(null);
   const actionPanelRef = useRef<HTMLDivElement>(null);
   // Incrementado a cada clique em "Adicionar Procedimento": rola mesmo se a região já estava selecionada
   const [scrollRequest, setScrollRequest] = useState(0);
@@ -218,6 +241,17 @@ export function OdontogramView({
     return map;
   }, [procedures]);
 
+  // Mapa de rascunhos ditados aguardando confirmação
+  const draftToothMap = useMemo(() => {
+    const map = new Map<number, ParsedOdontogramDraft[]>();
+    for (const draft of voiceDrafts) {
+      const list = map.get(draft.toothNumber) || [];
+      list.push(draft);
+      map.set(draft.toothNumber, list);
+    }
+    return map;
+  }, [voiceDrafts]);
+
   // Salvar novo procedimento
   const saveProcedureMutation = useMutation({
     mutationFn: async () => {
@@ -311,6 +345,69 @@ export function OdontogramView({
     },
   });
 
+  // Salvar lote de procedimentos ditados por voz
+  const saveBatchProceduresMutation = useMutation({
+    mutationFn: async (entriesToSave: ParsedOdontogramDraft[]) => {
+      if (!odontogram?.id || entriesToSave.length === 0) return [];
+      const rows = entriesToSave.map((entry) => ({
+        odontogram_id: odontogram.id,
+        tooth_number: entry.toothNumber,
+        surfaces: entry.surfaces,
+        procedure_name: entry.procedureName,
+        status: entry.status,
+        cost: entry.cost > 0 ? entry.cost : null,
+        notes: entry.notes.trim() || null,
+      }));
+      const { error } = await supabase.from("odontogram_procedures").insert(rows);
+      if (error) throw error;
+
+      const completedEntries = entriesToSave.filter((e) => e.status === "completed");
+      if (completedEntries.length > 0) {
+        const evolutionRows = completedEntries.map((entry) => {
+          const catalogMatch =
+            activeCatalog.find((c) => c.id === entry.catalogItemId) ||
+            activeCatalog.find((c) => c.name === entry.procedureName) ||
+            null;
+          const targetLabel = formatProcedureTarget(entry.toothNumber, entry.surfaces);
+          const costVal = entry.cost > 0 ? entry.cost : null;
+          return {
+            patient_id: patientId,
+            record_type: "evolucao",
+            record_date: new Date().toISOString(),
+            title: `${entry.procedureName} · ${targetLabel}`,
+            content: buildProcedureEvolutionText({
+              procedureName: entry.procedureName,
+              catalogItem: catalogMatch,
+              toothNumber: entry.toothNumber,
+              surfaces: entry.surfaces,
+              notes: entry.notes.trim() || undefined,
+              cost: costVal,
+            }),
+          };
+        });
+        await supabase.from("clinical_records").insert(evolutionRows);
+      }
+
+      return entriesToSave;
+    },
+    onSuccess: (saved) => {
+      const count = saved?.length ?? 0;
+      if (count === 0) return;
+      const savedIds = new Set((saved || []).map((s) => s.id));
+      setVoiceDrafts((prev) => prev.filter((d) => !savedIds.has(d.id)));
+      toast.success(
+        count === 1
+          ? `Procedimento registrado (${formatProcedureTarget(saved![0].toothNumber, saved![0].surfaces)})!`
+          : `${count} procedimentos registrados no odontograma!`,
+      );
+      queryClient.invalidateQueries({ queryKey: ["odontogram_procedures", odontogram?.id] });
+      queryClient.invalidateQueries({ queryKey: ["clinical_records", patientId] });
+    },
+    onError: (err: any) => {
+      toast.error(`Erro ao salvar ditado: ${err.message}`);
+    },
+  });
+
   // Arquivar procedimento (prontuário não é apagado)
   const deleteProcedureMutation = useMutation({
     mutationFn: async (procId: string) => {
@@ -328,6 +425,136 @@ export function OdontogramView({
     );
   };
 
+  const handleUpdateVoiceDraft = (id: string, patch: Partial<ParsedOdontogramDraft>) => {
+    setVoiceDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  };
+
+  const handleToggleVoiceDraftSurface = (id: string, surface: SurfaceCode) => {
+    setVoiceDrafts((prev) =>
+      prev.map((d) => {
+        if (d.id !== id) return d;
+        const exists = d.surfaces.includes(surface);
+        const nextSurfaces = exists
+          ? d.surfaces.filter((s) => s !== surface)
+          : [...d.surfaces, surface];
+
+        let nextPatch: Partial<ParsedOdontogramDraft> = {
+          surfaces: nextSurfaces,
+        };
+
+        if (isRestorativeCatalogItem(d.catalogItemId || d.procedureName)) {
+          const { item, cost } = selectRestorativeProcedureByFaceCount(
+            activeCatalog,
+            Math.max(1, nextSurfaces.length),
+            patientInsurance,
+          );
+          if (item) {
+            nextPatch = {
+              ...nextPatch,
+              catalogItemId: item.id,
+              procedureName: item.name,
+              cost,
+              warning:
+                nextSurfaces.length === 0
+                  ? "Nenhuma face selecionada. Marque ao menos uma face."
+                  : undefined,
+            };
+          }
+        } else if (nextSurfaces.length > 0 && d.warning) {
+          nextPatch.warning = undefined;
+        }
+
+        return { ...d, ...nextPatch };
+      }),
+    );
+  };
+
+  const handleVoiceTranscript = (text: string, alternatives: string[] = []): void | "stop" => {
+    setLastVoiceText(text);
+    const candidates = [text, ...alternatives];
+    let parsed = parseOdontogramVoiceInput(text, {
+      catalog: activeCatalog,
+      patientInsurance,
+    });
+
+    if (parsed.kind === "unrecognized" && alternatives.length > 0) {
+      for (const alt of candidates.slice(1)) {
+        const altParsed = parseOdontogramVoiceInput(alt, {
+          catalog: activeCatalog,
+          patientInsurance,
+        });
+        if (altParsed.kind !== "unrecognized") {
+          parsed = altParsed;
+          setLastVoiceText(alt);
+          break;
+        }
+      }
+    }
+
+    if (parsed.kind === "control") {
+      if (parsed.action === "undo") {
+        setVoiceDrafts((prev) => {
+          if (prev.length === 0) {
+            toast.info("Fila de ditado já está vazia.");
+            return prev;
+          }
+          const removed = prev[prev.length - 1];
+          toast.info(`Removido dente ${removed.toothNumber} da fila.`);
+          return prev.slice(0, -1);
+        });
+        return;
+      }
+      if (parsed.action === "clear") {
+        setVoiceDrafts([]);
+        toast.info("Fila de ditado limpa.");
+        return;
+      }
+      if (parsed.action === "save_all") {
+        if (voiceDrafts.length === 0) {
+          toast.info("Nenhum dente na fila para salvar.");
+          return;
+        }
+        saveBatchProceduresMutation.mutate(voiceDrafts);
+        return;
+      }
+      if (parsed.action === "stop") {
+        toast.info("Ditado pausado.");
+        return "stop";
+      }
+      return;
+    }
+
+    if (parsed.kind !== "entries") {
+      if (parsed.kind === "unrecognized") {
+        toast.warning(parsed.reason);
+      }
+      return;
+    }
+
+    const hasDeciduous = parsed.entries.some((e) => e.toothNumber >= 51 && e.toothNumber <= 85);
+    if (hasDeciduous && dentition === "permanent") {
+      setDentition("mixed");
+    }
+
+    const hasAnyWarning = parsed.entries.some((e) => Boolean(e.warning));
+    if (voiceAutoSave && !hasAnyWarning) {
+      saveBatchProceduresMutation.mutate(parsed.entries);
+    } else {
+      setVoiceDrafts((prev) => [...prev, ...parsed.entries]);
+      const summary = parsed.entries
+        .map((e) => formatProcedureTarget(e.toothNumber, e.surfaces))
+        .join(", ");
+      toast.success(`Adicionado à fila: ${summary}`);
+      if (voiceAutoSave && hasAnyWarning) {
+        toast.warning("Item adicionado à fila para conferência das faces antes de salvar.");
+      }
+    }
+
+    if (parsed.ignoredSegments.length > 0) {
+      toast.warning(`Trecho ignorado: ${parsed.ignoredSegments[0]}`);
+    }
+  };
+
   // Cor de cada face anatômica (V, L, M, D, O) de acordo com os procedimentos do dente
   function getSurfaceFillClass(
     num: number,
@@ -336,6 +563,10 @@ export function OdontogramView({
   ): string {
     if (isSelected && selectedSurfaces.includes(surfaceCode)) {
       return "fill-primary";
+    }
+    const draftsForTooth = draftToothMap.get(num) || [];
+    if (draftsForTooth.some((d) => d.surfaces.includes(surfaceCode))) {
+      return "fill-primary/75 hover:fill-primary";
     }
     const procs = toothMap.get(num) || [];
     if (procs.length === 0) {
@@ -365,6 +596,8 @@ export function OdontogramView({
 
   const renderTooth = (num: number, isUpper: boolean, isRightSide: boolean) => {
     const procs = toothMap.get(num) || [];
+    const toothDrafts = draftToothMap.get(num) || [];
+    const hasVoiceDraft = toothDrafts.length > 0;
     const isSelected = selectedTooth === num;
     const hasMissing = procs.some(
       (p) =>
@@ -395,9 +628,11 @@ export function OdontogramView({
           "flex flex-col items-center py-1.5 px-0.5 rounded-xl border transition-all cursor-pointer relative group select-none min-w-0",
           isSelected
             ? "border-primary bg-primary/10 shadow-md ring-2 ring-primary/35 -translate-y-0.5"
-            : procs.length > 0
-              ? "border-primary/35 bg-card shadow-xs hover:border-primary"
-              : "border-border/60 bg-card/60 hover:border-primary/40 hover:bg-card",
+            : hasVoiceDraft
+              ? "border-primary bg-accent/40 shadow-sm ring-2 ring-primary/45"
+              : procs.length > 0
+                ? "border-primary/35 bg-card shadow-xs hover:border-primary"
+                : "border-border/60 bg-card/60 hover:border-primary/40 hover:bg-card",
         )}
       >
         <span
@@ -606,6 +841,25 @@ export function OdontogramView({
           </button>
           <button
             type="button"
+            onClick={() => setShowVoiceBar((v) => !v)}
+            aria-pressed={showVoiceBar}
+            className={cn(
+              "px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+              showVoiceBar
+                ? "bg-accent text-accent-foreground border-primary/40"
+                : "bg-background hover:bg-muted text-foreground border-border",
+            )}
+          >
+            <Mic className="h-3.5 w-3.5 text-primary" />
+            <span>Ditar (Voz)</span>
+            {voiceDrafts.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                {voiceDrafts.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={handleOpenCatalogClick}
             className="px-3 py-1.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer"
           >
@@ -657,6 +911,30 @@ export function OdontogramView({
           </div>
         </div>
       </div>
+
+      {/* Barra de Ditado por Voz (Dentística / Odontograma) */}
+      {showVoiceBar && (
+        <OdontogramVoiceBar
+          catalog={activeCatalog}
+          patientInsurance={patientInsurance}
+          drafts={voiceDrafts}
+          autoSave={voiceAutoSave}
+          isSaving={saveBatchProceduresMutation.isPending}
+          lastHeardText={lastVoiceText}
+          onAutoSaveChange={setVoiceAutoSave}
+          onVoiceTranscript={handleVoiceTranscript}
+          onUpdateDraft={handleUpdateVoiceDraft}
+          onToggleDraftSurface={handleToggleVoiceDraftSurface}
+          onRemoveDraft={(id) => setVoiceDrafts((prev) => prev.filter((d) => d.id !== id))}
+          onClearDrafts={() => setVoiceDrafts([])}
+          onSaveAllDrafts={() => saveBatchProceduresMutation.mutate(voiceDrafts)}
+          onFocusTooth={(toothNumber) => {
+            setSelectedTooth(toothNumber);
+            setSelectedSurfaces([]);
+          }}
+          onClose={() => setShowVoiceBar(false)}
+        />
+      )}
 
       {/* Grade Responsiva da Arcada Dentária + Regiões Gerais */}
       <div className="p-4 sm:p-6 rounded-3xl bg-card border border-border shadow-petal space-y-5">
@@ -767,6 +1045,12 @@ export function OdontogramView({
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Face Selecionada
           </span>
+          {voiceDrafts.length > 0 && (
+            <span className="flex items-center gap-1.5 text-primary font-semibold">
+              <span className="w-2.5 h-2.5 rounded-full bg-primary/75 ring-2 ring-primary/35" />{" "}
+              Ditado (pendente salvar)
+            </span>
+          )}
         </div>
       </div>
 
