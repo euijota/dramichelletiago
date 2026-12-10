@@ -1,6 +1,6 @@
 # EGM — Etapa 9: prontidão de implementação
 
-**Alvo:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md). Escopo original: linhas 293–446.
+**Alvo:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md). Escopo original: linhas 293–446.
 
 ## Rodada 1
 

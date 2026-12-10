@@ -1,6 +1,6 @@
 # EGM — Etapa 7: revisão crítica da especificação
 
-**Alvo:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md), linhas 1–292. Implementação detalhada disponível como referência, sem exigir seus detalhes na especificação.
+**Alvo:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md), linhas 1–292. Implementação detalhada disponível como referência, sem exigir seus detalhes na especificação.
 
 ## Rodada 1
 

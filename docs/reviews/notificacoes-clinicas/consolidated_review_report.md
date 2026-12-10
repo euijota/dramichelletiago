@@ -1,7 +1,7 @@
 # Revisão EGM — sistema de notificações clínicas
 
 - **Data:** 2026-11-09
-- **Documento:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md)
+- **Documento:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md)
 - **Resultado:** revisão documental concluída, com correções incorporadas e nenhum achado aberto nos escopos revisados
 - **Próximo trabalho:** implementação; os alertas ainda não foram implementados ou ativados
 
@@ -38,7 +38,7 @@ As classificações e resoluções estão em [goldfish_review_report.md](goldfis
 
 ## O que foi verificado
 
-Inspeção estática do design e dos consumidores pertinentes nas fontes, busca de reutilização, comparação com contratos e documentação primária capturada, estrutura Markdown e links locais dos artefatos. As [referências](docs/reviews/notificacoes-clinicas/references/README.md) e o [contexto de leitura](docs/reviews/notificacoes-clinicas/reviewer-context.md) foram preservados.
+Inspeção estática do design e dos consumidores pertinentes nas fontes, busca de reutilização, comparação com contratos e documentação primária capturada, estrutura Markdown e links locais dos artefatos. As [referências](../../../docs/reviews/notificacoes-clinicas/references/README.md) e o [contexto de leitura](../../../docs/reviews/notificacoes-clinicas/reviewer-context.md) foram preservados.
 
 Os grafos consultados não possuíam índice utilizável deste projeto; foi usado fallback de busca e leitura direta, sem alegação de auditoria estrutural completa. O isolamento de histórico foi solicitado com `fork_turns: none`; o filesystem é compartilhado e a exclusão de instruções globais pelo host não foi testada.
 

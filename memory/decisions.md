@@ -202,3 +202,10 @@
   - `anamnesis_intake_link(intake, paciente?)`: grava a anamnese no prontuário com `is_verified`, `verified_by` e `intake_id`. Sem paciente, cria o cadastro.
   - `anamnesis_intake_discard`: apaga dados pessoais e respostas e mantém só o registro do descarte.
 - Os 16 cadastros antigos da anamnese web continuam no cadastro. Arquivar ou mesclar é tarefa manual da equipe.
+
+## 2026-12-10 — Ajustes de segurança e limpeza da raiz
+- `dompurify` atualizado de 3.4.17 para 3.5.1 (dependência do jsPDF; alerta alto do `npm audit`). `npm audit` sem vulnerabilidades.
+- Regras de acesso das 14 políticas admin reescritas com `(SELECT has_role((SELECT auth.uid()), ...))`. Mesma regra, avaliada uma vez por consulta e não por linha (aviso `auth_rls_initplan` do Supabase).
+- Relatórios da revisão do sistema de notificações saíram da raiz para `docs/reviews/notificacoes-clinicas/`, e a imagem original do Canva foi para `docs/assets/`. Links ajustados.
+- Ficaram como estão: `bun.lock` e `bunfig.toml`, porque a decisão registrada no design de notificações é usar npm e preservar o `bun.lock`. Pendente: confirmar no log da Vercel se o deploy instala com npm ou bun.
+- CSP não mudou. `unsafe-eval` e `https:` amplos exigem testar todas as telas, PDFs incluídos, antes de restringir.

@@ -3,7 +3,7 @@
 - **Autoria:** ij
 - **Data:** 2026-11-09
 - **Situação:** Design revisado; implementação e ativação não realizadas
-- **Elaboração:** [Rascunho aprovado](../../design_draft.md)
+- **Elaboração:** [Rascunho aprovado](../reviews/notificacoes-clinicas/design_draft.md)
 
 ## Visão geral
 
@@ -535,6 +535,6 @@ Na etapa 5, o autor delegou seguir as opções recomendadas. Foram incorporadas 
 
 ## Próxima etapa
 
-Revisão independente EGM concluída: especificação convergiu em duas rodadas e implementação detalhada em quatro, com as duas últimas limpas. Resultados e correções estão no [relatório final](../../consolidated_review_report.md). A próxima etapa é implementar o plano e executar suas verificações em ambiente isolado. Aprovação do documento não é autorização para enviar mensagens, contratar serviços ou ativar recursos em produção.
+Revisão independente EGM concluída: especificação convergiu em duas rodadas e implementação detalhada em quatro, com as duas últimas limpas. Resultados e correções estão no [relatório final](../reviews/notificacoes-clinicas/consolidated_review_report.md). A próxima etapa é implementar o plano e executar suas verificações em ambiente isolado. Aprovação do documento não é autorização para enviar mensagens, contratar serviços ou ativar recursos em produção.
 
 _Rascunho elaborado com EGM._
