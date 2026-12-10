@@ -33,10 +33,21 @@ export function buildConfirmationLinks(
 }
 
 /**
+ * Remove "(Plano: )" vazio que pode existir em registros antigos de agendamento
+ */
+export function formatServiceNameForMessage(serviceName: string): string {
+  return serviceName
+    .replace(/\s*\(\s*Plano:\s*\)\s*/gi, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * Builds WhatsApp reminder message (24h before appointment) with a SINGLE confirmation link
  */
 export function buildWhatsAppReminderMessage(data: ReminderData): string {
   const dateFormatted = formatBrazilianDate(data.appointmentDate);
+  const serviceName = formatServiceNameForMessage(data.serviceName);
   const confirmUrl =
     data.confirmUrl ||
     buildConfirmationLinks(data.appointmentId, data.confirmationToken, data.cancellationToken)
@@ -48,7 +59,7 @@ export function buildWhatsAppReminderMessage(data: ReminderData): string {
     `Passando para lembrar da sua consulta agendada:\n\n` +
     `📅 *Data:* ${dateFormatted}\n` +
     `⏰ *Horário:* ${data.appointmentTime}\n` +
-    `🩺 *Atendimento:* ${data.serviceName}\n` +
+    `🩺 *Atendimento:* ${serviceName}\n` +
     `📍 *Local:* Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
     `👉 *Toque no link abaixo para Confirmar, Reagendar ou Cancelar:*\n` +
     `${confirmUrl}\n\n` +
@@ -61,6 +72,7 @@ export function buildWhatsAppReminderMessage(data: ReminderData): string {
  */
 export function buildEmailReminderMessage(data: ReminderData): string {
   const dateFormatted = formatBrazilianDate(data.appointmentDate);
+  const serviceName = formatServiceNameForMessage(data.serviceName);
 
   return (
     `🦷 LEMBRETE DE CONSULTA\n\n` +
@@ -68,7 +80,7 @@ export function buildEmailReminderMessage(data: ReminderData): string {
     `Este é um lembrete de que você tem uma consulta agendada para amanhã:\n\n` +
     `📅 Data: ${dateFormatted}\n` +
     `⏰ Horário: ${data.appointmentTime}\n` +
-    `🩺 Serviço: ${data.serviceName}\n\n` +
+    `🩺 Serviço: ${serviceName}\n\n` +
     `🏥 Local: Consultório Dra. Michelle Barbosa Tiago\n` +
     `📍 Macapá, Amapá\n\n` +
     `⚠️ IMPORTANTE:\n` +

@@ -17,23 +17,30 @@ function isInternal(url) {
   return url.startsWith(ORIGIN);
 }
 
-// Windows tem o app WhatsApp Desktop: converte links de WhatsApp (wa.me,
-// api.whatsapp.com, web.whatsapp.com) para o esquema whatsapp:// para abrir
-// direto no app com a conversa pronta. Se o app não estiver instalado,
-// cai para o navegador com a URL original. No Mac mantemos o navegador.
+// Converte links de WhatsApp (wa.me, api.whatsapp.com, web.whatsapp.com):
+// - Windows: usa o esquema whatsapp:// para abrir direto no app WhatsApp Desktop
+//   (com fallback para o navegador se não estiver instalado).
+// - macOS: redireciona direto para https://web.whatsapp.com/send?... para abrir
+//   no WhatsApp Web do consultório no navegador, preservando os emojis UTF-8 e
+//   evitando o popup "Abrir WhatsApp?" que chamaria o app nativo (número pessoal).
 function openExternal(url) {
   const isWhatsAppLink = /^https?:\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)/.test(url);
-  if (process.platform === "win32" && isWhatsAppLink) {
+  if ((process.platform === "win32" || process.platform === "darwin") && isWhatsAppLink) {
     try {
       const u = new URL(url);
       const phone = u.searchParams.get("phone") ?? (u.pathname.match(/\d{10,15}/) ?? [null])[0];
       const text = u.searchParams.get("text");
       if (phone) {
-        const target = `whatsapp://send?phone=${phone}${text ? `&text=${encodeURIComponent(text)}` : ""}`;
-        return shell.openExternal(target).catch(() => shell.openExternal(url));
+        const query = `phone=${phone}${text ? `&text=${encodeURIComponent(text)}` : ""}`;
+        if (process.platform === "win32") {
+          return shell
+            .openExternal(`whatsapp://send?${query}`)
+            .catch(() => shell.openExternal(url));
+        }
+        return shell.openExternal(`https://web.whatsapp.com/send?${query}`);
       }
     } catch {
-      // URL inválida para o esquema: cai para o navegador abaixo.
+      // URL inválida para conversão: cai para o navegador com a URL original abaixo.
     }
   }
   return shell.openExternal(url);

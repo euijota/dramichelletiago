@@ -28,11 +28,21 @@ import {
   Ban,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { CLINIC, INSURANCE_PLANS, buildTimeSlots, trimSeconds } from "@/lib/clinic";
+import {
+  CLINIC,
+  INSURANCE_PLANS,
+  PANEL_SHIFTS,
+  buildPanelTimeSlots,
+  buildTimeSlots,
+  defaultPanelShiftForWeekday,
+  trimSeconds,
+  type PanelShiftId,
+} from "@/lib/clinic";
 import { holidayFor, HOLIDAY_KIND_LABELS } from "@/lib/holidays";
 import { getRecesses } from "@/lib/recesses-server";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { generateBookingProtocol } from "@/lib/booking";
+import { buildWhatsAppUniversalUrl } from "@/lib/crc";
 import { toast } from "sonner";
 
 interface PatientSummary {
@@ -96,6 +106,11 @@ export function NewAppointmentModal({
   const [blockAllShift, setBlockAllShift] = useState(false);
 
   const [date, setDate] = useState(() => defaultDate || new Date().toISOString().split("T")[0]);
+  const [selectedShift, setSelectedShift] = useState<PanelShiftId>(() =>
+    defaultPanelShiftForWeekday(
+      new Date((defaultDate || new Date().toISOString().split("T")[0]) + "T12:00:00").getDay(),
+    ),
+  );
   const [time, setTime] = useState("15:00");
   const [allowHoliday, setAllowHoliday] = useState(false);
   const [recesses, setRecesses] = useState<RecessPeriod[]>([]);
@@ -157,6 +172,10 @@ export function NewAppointmentModal({
   useEffect(() => {
     if (!open || !date) return;
     let active = true;
+    const dayWeekday = new Date(date + "T12:00:00").getDay();
+    const defaultShift = defaultPanelShiftForWeekday(dayWeekday);
+    setSelectedShift(defaultShift);
+
     supabase
       .from("appointments")
       .select("appointment_time")
@@ -166,13 +185,13 @@ export function NewAppointmentModal({
         if (!active) return;
         const times = (rows || []).map((r) => trimSeconds(r.appointment_time));
         setOccupiedTimes(times);
-        const weekdaySlots = buildTimeSlots(new Date(date + "T12:00:00").getDay());
-        const firstFree = weekdaySlots.find((s) => !times.includes(s));
-        if (firstFree) {
-          setTime(firstFree);
-        } else {
-          setTime("");
-        }
+        const weekdaySlots = buildTimeSlots(dayWeekday);
+        const shiftSlots = buildPanelTimeSlots({ shift: defaultShift });
+        const firstFree =
+          weekdaySlots.find((s) => !times.includes(s)) ??
+          shiftSlots.find((s) => !times.includes(s)) ??
+          "";
+        setTime(firstFree);
       });
     return () => {
       active = false;
@@ -230,8 +249,9 @@ export function NewAppointmentModal({
   ];
   const dayName = dayNames[weekday] || "";
 
-  // Available slots for Dra. Michelle
+  // Horários do expediente padrão (usados apenas na opção "Bloquear turno inteiro")
   const recommendedSlots = buildTimeSlots(weekday);
+  const visibleSlots = buildPanelTimeSlots({ shift: selectedShift });
 
   // Reset form
   function handleClose() {
@@ -345,9 +365,11 @@ export function NewAppointmentModal({
 
     setIsSubmitting(true);
     const protocol = generateBookingProtocol();
-    const finalInsurance = insurance === "Outro" ? customInsurance : insurance;
+    const finalInsurance = (insurance === "Outro" ? customInsurance : insurance).trim();
     const finalServiceName =
-      finalInsurance !== "Particular" ? `${service} (Plano: ${finalInsurance})` : service;
+      finalInsurance && finalInsurance !== "Particular"
+        ? `${service} (Plano: ${finalInsurance})`
+        : service;
 
     try {
       let patientId = selectedPatient?.id || null;
@@ -360,7 +382,7 @@ export function NewAppointmentModal({
             name: patientName.trim(),
             phone: patientPhone.trim() || null,
             email: patientEmail?.trim() || null,
-            insurance: finalInsurance,
+            insurance: finalInsurance || "Particular",
             origin: "Painel Clínico",
             notes: notes.trim() || null,
           })
@@ -427,23 +449,20 @@ export function NewAppointmentModal({
     const [y, m, d] = confirmedData.date.split("-");
     const dateFormatted = `${d}/${m}/${y}`;
 
-    const text = encodeURIComponent(
+    const message =
       `Olá, ${confirmedData.patientName}! 😊\n\n` +
-        `Passando para confirmar seu agendamento no consultório da *Dra. Michelle Tiago*:\n\n` +
-        `📅 *Data:* ${dateFormatted} (${dayName})\n` +
-        `⏰ *Horário:* ${confirmedData.time}\n` +
-        `🩺 *Procedimento:* ${confirmedData.service}\n` +
-        `📌 *Protocolo:* ${confirmedData.protocol}\n` +
-        `📍 *Endereço:* ${CLINIC.address}\n\n` +
-        `Por favor, nos confirme sua presença respondendo a esta mensagem. Caso precise remarcar, nos avise com antecedência!\n\n` +
-        `Atenciosamente,\n` +
-        `*Dra. Michelle Barbosa Tiago*\n` +
-        `Cirurgiã-Dentista · CRO-AP 596`,
-    );
+      `Passando para confirmar seu agendamento no consultório da *Dra. Michelle Tiago*:\n\n` +
+      `📅 *Data:* ${dateFormatted} (${dayName})\n` +
+      `⏰ *Horário:* ${confirmedData.time}\n` +
+      `🩺 *Procedimento:* ${confirmedData.service}\n` +
+      `📌 *Protocolo:* ${confirmedData.protocol}\n` +
+      `📍 *Endereço:* ${CLINIC.address}\n\n` +
+      `Por favor, nos confirme sua presença respondendo a esta mensagem. Caso precise remarcar, nos avise com antecedência!\n\n` +
+      `Atenciosamente,\n` +
+      `*Dra. Michelle Barbosa Tiago*\n` +
+      `Cirurgiã-Dentista · CRO-AP 596`;
 
-    const cleanPhone = confirmedData.patientPhone.replace(/\D/g, "");
-    const fullPhone = cleanPhone.length > 11 ? cleanPhone : `55${cleanPhone}`;
-    return `https://wa.me/${fullPhone}?text=${text}`;
+    return buildWhatsAppUniversalUrl(confirmedData.patientPhone, message);
   }
 
   return (
@@ -716,20 +735,22 @@ export function NewAppointmentModal({
                     className="rounded-2xl"
                   />
                 </div>
-                <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={blockAllShift}
-                    onChange={(e) => setBlockAllShift(e.target.checked)}
-                    className="rounded border-border text-primary focus:ring-primary h-4 w-4"
-                  />
-                  <span>Bloquear o turno inteiro deste dia ({recommendedSlots.join(", ")})</span>
-                </label>
+                {recommendedSlots.length > 0 && (
+                  <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={blockAllShift}
+                      onChange={(e) => setBlockAllShift(e.target.checked)}
+                      className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                    />
+                    <span>Bloquear o turno inteiro deste dia ({recommendedSlots.join(", ")})</span>
+                  </label>
+                )}
               </div>
             )}
 
             {/* Date and Time Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-border/60 pt-4">
+            <div className="space-y-4 border-t border-border/60 pt-4">
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
                   <CalendarIcon className="w-3.5 h-3.5 text-primary" /> Data *
@@ -742,7 +763,7 @@ export function NewAppointmentModal({
                     setDate(e.target.value);
                     setAllowHoliday(false);
                   }}
-                  className="rounded-2xl"
+                  className="rounded-2xl max-w-xs"
                 />
                 {recess ? (
                   <div className="space-y-1.5">
@@ -779,17 +800,19 @@ export function NewAppointmentModal({
                     )}
                   </div>
                 ) : (
-                  <div className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1">
                     <span className="font-semibold text-foreground">{dayName}</span>
                     {weekday === 0 ? (
-                      <span className="text-amber-600 font-semibold">(Domingo Fechado)</span>
+                      <span className="text-amber-600 font-semibold">
+                        (Online fechado · livre no painel)
+                      </span>
                     ) : [1, 2, 4].includes(weekday) ? (
                       <span className="text-emerald-700 font-medium">
-                        · Turno Tarde (15h às 18h)
+                        · Padrão online: Tarde (15h às 18h) · livre no painel
                       </span>
                     ) : (
                       <span className="text-emerald-700 font-medium">
-                        · Turno Manhã (09h às 12h)
+                        · Padrão online: Manhã (09h às 12h) · livre no painel
                       </span>
                     )}
                   </div>
@@ -797,62 +820,72 @@ export function NewAppointmentModal({
               </div>
 
               {!blockAllShift && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-primary" /> Horário *
-                  </Label>
-                  {recommendedSlots.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {recommendedSlots.map((slot) => {
-                        const isOccupied = occupiedTimes.includes(slot);
-                        return (
-                          <button
-                            key={slot}
-                            type="button"
-                            disabled={isOccupied}
-                            onClick={() => {
-                              if (!isOccupied) setTime(slot);
-                            }}
-                            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1 ${
-                              isOccupied
-                                ? "bg-rose-500/10 text-rose-700/60 dark:text-rose-300/60 line-through border border-rose-500/25 cursor-not-allowed"
-                                : time === slot
-                                  ? "bg-primary text-primary-foreground shadow-sm cursor-pointer"
-                                  : "bg-muted text-foreground hover:bg-accent border border-border cursor-pointer"
-                            }`}
-                            title={
-                              isOccupied
-                                ? `Horário ${slot} já ocupado por outro agendamento`
-                                : `Selecionar horário livre ${slot}`
-                            }
-                          >
-                            <span>{slot}</span>
-                            {isOccupied && (
-                              <span className="text-[11px] no-underline font-normal">
-                                (Ocupado)
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                      <div className="w-24">
-                        <Input
-                          type="time"
-                          value={time}
-                          onChange={(e) => setTime(e.target.value)}
-                          className="rounded-xl text-xs h-8"
-                        />
-                      </div>
-                    </div>
-                  ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-semibold flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-primary" /> Horário *
+                    </Label>
                     <Input
                       type="time"
                       required
                       value={time}
                       onChange={(e) => setTime(e.target.value)}
-                      className="rounded-2xl"
+                      aria-label="Horário personalizado"
+                      className="w-28 rounded-xl text-xs h-8"
                     />
-                  )}
+                  </div>
+
+                  {/* Seletor rápido de turno para inverter ou encaixar no painel */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {PANEL_SHIFTS.map((shift) => (
+                      <button
+                        key={shift.id}
+                        type="button"
+                        onClick={() => setSelectedShift(shift.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                          selectedShift === shift.id
+                            ? "bg-primary/15 text-primary border border-primary/30"
+                            : "bg-muted/70 text-muted-foreground hover:text-foreground border border-transparent"
+                        }`}
+                      >
+                        {shift.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                    {visibleSlots.map((slot) => {
+                      const isOccupied = occupiedTimes.includes(slot);
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          disabled={isOccupied}
+                          onClick={() => {
+                            if (!isOccupied) setTime(slot);
+                          }}
+                          className={`px-2 py-2 rounded-xl text-xs font-semibold transition-all text-center ${
+                            isOccupied
+                              ? "bg-rose-500/10 text-rose-700/60 dark:text-rose-300/60 line-through border border-rose-500/25 cursor-not-allowed"
+                              : time === slot
+                                ? "bg-primary text-primary-foreground shadow-sm cursor-pointer"
+                                : "bg-muted text-foreground hover:bg-accent border border-border cursor-pointer"
+                          }`}
+                          title={
+                            isOccupied
+                              ? `Horário ${slot} já ocupado por outro agendamento`
+                              : `Selecionar horário livre ${slot}`
+                          }
+                        >
+                          {slot}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Horários de 15 em 15 min liberados para todos os turnos somente no painel (não
+                    altera a agenda online).
+                  </p>
                 </div>
               )}
             </div>

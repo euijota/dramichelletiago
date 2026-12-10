@@ -14,9 +14,10 @@ import { NewAppointmentModal } from "@/components/clinical/NewAppointmentModal";
 import {
   CLINIC,
   NO_SHOW_REASON,
+  PANEL_SHIFTS,
   appointmentStatusLabel,
   addDays,
-  buildTimeSlots,
+  buildPanelTimeSlots,
   formatLongDate,
   formatShortDate,
   startOfWeek,
@@ -24,7 +25,7 @@ import {
   toISODate,
   trimSeconds,
 } from "@/lib/clinic";
-import { buildWhatsAppReminderUrl } from "@/lib/reminders";
+import { buildWhatsAppReminderUrl, formatServiceNameForMessage } from "@/lib/reminders";
 import { getSingleAppointmentTokens } from "@/lib/cancellation";
 import { holidayFor, HOLIDAY_KIND_LABELS } from "@/lib/holidays";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
@@ -2114,7 +2115,8 @@ function buildReminderLink(appointment: Appointment, token?: string) {
 }
 
 function buildWhatsAppLink(appointment: Appointment) {
-  const message = `Olá, ${appointment.patient_name}! Aqui é do consultório da ${CLINIC.shortName}. Sua consulta de ${appointment.service_name} está agendada para ${formatLongDate(appointment.appointment_date)} às ${trimSeconds(appointment.appointment_time)}. Nosso endereço: ${CLINIC.address}. Até lá!`;
+  const serviceName = formatServiceNameForMessage(appointment.service_name);
+  const message = `Olá, ${appointment.patient_name}! Aqui é do consultório da ${CLINIC.shortName}. Sua consulta de ${serviceName} está agendada para ${formatLongDate(appointment.appointment_date)} às ${trimSeconds(appointment.appointment_time)}. Nosso endereço: ${CLINIC.address}. Até lá!`;
   return buildWhatsAppWebUrl(appointment.patient_phone, message);
 }
 
@@ -2177,8 +2179,33 @@ function AppointmentSheet({
   const [phone, setPhone] = useState(appointment.patient_phone);
   const phoneChanged = phone.trim() !== appointment.patient_phone;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const slots = buildTimeSlots(weekdayOf(date));
+  const [occupiedTimes, setOccupiedTimes] = useState<string[]>([]);
   const isBlock = appointment.service_name === "Bloqueio de Agenda";
+
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("appointments")
+      .select("id, appointment_time")
+      .eq("appointment_date", date)
+      .neq("status", "cancelled")
+      .then(({ data: rows }) => {
+        if (!active) return;
+        const times = (rows ?? [])
+          .filter((r) => r.id !== appointment.id)
+          .map((r) => trimSeconds(r.appointment_time));
+        setOccupiedTimes(times);
+      });
+    return () => {
+      active = false;
+    };
+  }, [date, appointment.id]);
+
+  const shiftGroups = PANEL_SHIFTS.map((shift) => ({
+    ...shift,
+    slots: buildPanelTimeSlots({ shift: shift.id, includeTime: time }),
+  }));
+  const hasTimeInShifts = shiftGroups.some((g) => g.slots.includes(time));
 
   function save(extra: Partial<Appointment> = {}) {
     const digits = phone.replace(/\D/g, "");
@@ -2188,7 +2215,7 @@ function AppointmentSheet({
     }
     onSave(appointment.id, {
       appointment_date: date,
-      appointment_time: time,
+      appointment_time: time.length === 5 ? `${time}:00` : time,
       ...(phoneChanged && !isBlock ? { patient_phone: phone.trim() } : {}),
       ...extra,
     });
@@ -2282,13 +2309,29 @@ function AppointmentSheet({
               aria-label="Novo horário"
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
             >
-              {slots.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
+              {!hasTimeInShifts && /^\d{2}:\d{2}$/.test(time) && (
+                <optgroup label="Horário atual">
+                  <option value={time}>{time}</option>
+                </optgroup>
+              )}
+              {shiftGroups.map((group) => (
+                <optgroup key={group.id} label={group.label}>
+                  {group.slots.map((slot) => {
+                    const isOccupied = occupiedTimes.includes(slot) && slot !== time;
+                    return (
+                      <option key={slot} value={slot} disabled={isOccupied}>
+                        {isOccupied ? `${slot} (Ocupado)` : slot}
+                      </option>
+                    );
+                  })}
+                </optgroup>
               ))}
             </select>
           </div>
+          <p className="text-xs text-muted-foreground">
+            No painel, todos os turnos ficam liberados de 15 em 15 min (a agenda online não é
+            alterada).
+          </p>
         </div>
 
         {!isBlock && appointment.patient_phone && appointment.patient_phone !== "Não informado" && (

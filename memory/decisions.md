@@ -172,3 +172,15 @@
   - **LGPD:** o nome do paciente nunca é ditado (o prontuário já está aberto na ficha).
   - **Anti-falso-positivo pt-BR:** preposições como `"do dente 16"` são ignoradas antes do dente, enquanto `"dente 16 2 faces DO"` / `"de o"` / `"distal e oclusal"` mapeiam para `["D", "O"]` e selecionam `Restauração em Resina Composta (2 Faces)` com preço Particular ou Convênio sugerido pela tabela.
   - **Conferência visual antes de gravar:** por padrão os itens ditados entram em fila de rascunho destacando dentes e faces na arcada (com opção "Salvar automático" quando sem avisos) e fallback por campo de comando rápido para navegadores sem suporte a Web Speech API.
+
+## 2026-12-10 — Links WhatsApp no app macOS (v1.0.3) e higienização de `(Plano: )` vazio
+
+- **Wrapper desktop macOS (`desktop/main.js`, `v1.0.3`):** no macOS (`darwin`), `openExternal` redireciona links `wa.me`, `api.whatsapp.com` e `web.whatsapp.com` diretamente para `https://web.whatsapp.com/send?...`, mantendo o WhatsApp Business do consultório isolado no navegador enquanto o app nativo do Mac permanece no número pessoal (evitando o popup "Abrir WhatsApp?" da página intermediária da Meta no Chrome e preservando emojis UTF-8); no Windows (`win32`), segue abrindo via `whatsapp://` com fallback para o navegador.
+- **Higienização de `(Plano: )` vazio:**
+  - `NewAppointmentModal.tsx` e `BookingModal.tsx` agora fazem `.trim()` do convênio e só anexam `(Plano: ...)` quando houver nome de plano válido, gravando `"Particular"` como fallback no cadastro de paciente; `NewAppointmentModal.tsx` passa a usar `buildWhatsAppUniversalUrl`.
+  - `formatServiceNameForMessage` em `src/lib/reminders.ts` remove `(Plano: )` vazio de registros já salvos ao montar mensagens de lembrete (WhatsApp/e-mail) e na função `buildWhatsAppLink` de `painel.tsx`.
+
+## 2026-12-10 — Turnos livres e intervalos de 15 em 15 min exclusivamente no painel
+
+- **O quê:** adicionados `PANEL_SHIFTS`, `defaultPanelShiftForWeekday` e `buildPanelTimeSlots` em `src/lib/clinic.ts` (faixas Manhã 07h–11h45, Tarde 12h–17h45 e Noite 18h–21h em passos de 15 min). Aplicados no `NewAppointmentModal` (com seletor rápido de turno + grade de 15 min + campo de horário manual) e no `AppointmentModal` de `painel.tsx` (grupos por turno de 15 min no `<select>` e marcação de horários ocupados no dia).
+- **Por quê:** permitir à Dra. Michelle inverter turnos pontualmente ou encaixar pacientes no painel administrativo sem alterar `buildTimeSlots` nem a agenda online pública (`BookingModal`). `blockAllShift` continua usando `buildTimeSlots` para não gerar dezenas de registros de bloqueio.

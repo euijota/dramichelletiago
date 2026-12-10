@@ -411,10 +411,13 @@ export function BookingModal({
 
     setIsSubmitting(true);
     const protocol = generateBookingProtocol();
+    const trimmedPlan = healthPlan.trim();
     const serviceName =
       defaultService ||
       (attendanceType === "convenio"
-        ? `Plano: ${healthPlan}`
+        ? trimmedPlan
+          ? `Plano: ${trimmedPlan}`
+          : "Consulta Odontológica (Convênio)"
         : "Consulta Odontológica (Particular)");
 
     const formattedTime = selectedSlot.length === 5 ? `${selectedSlot}:00` : selectedSlot;

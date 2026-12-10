@@ -5,6 +5,7 @@ import {
   buildEmailReminderMessage,
   buildWhatsAppReminderUrl,
   formatBrazilianDate,
+  formatServiceNameForMessage,
   shouldSendReminder,
 } from "./reminders";
 
@@ -66,6 +67,27 @@ describe("Reminder Templates", () => {
     expect(message).toContain(
       "https://dramichelletiago.com.br/confirmar/v2.550e8400-e29b-41d4-a716-446655440000.confirm.12345.nonce.sig",
     );
+  });
+
+  it("should strip empty '(Plano: )' suffix while preserving filled plan names", () => {
+    expect(formatServiceNameForMessage("Profilaxia & Limpeza Dental (Plano: )")).toBe(
+      "Profilaxia & Limpeza Dental",
+    );
+    expect(formatServiceNameForMessage("Profilaxia & Limpeza Dental (Plano: Unimed)")).toBe(
+      "Profilaxia & Limpeza Dental (Plano: Unimed)",
+    );
+
+    const withEmptyPlan = {
+      ...mockData,
+      serviceName: "Profilaxia & Limpeza Dental (Plano: )",
+    };
+    const waMessage = buildWhatsAppReminderMessage(withEmptyPlan);
+    const emailMessage = buildEmailReminderMessage(withEmptyPlan);
+
+    expect(waMessage).toContain("*Atendimento:* Profilaxia & Limpeza Dental\n");
+    expect(waMessage).not.toContain("(Plano:");
+    expect(emailMessage).toContain("Serviço: Profilaxia & Limpeza Dental\n");
+    expect(emailMessage).not.toContain("(Plano:");
   });
 });
 

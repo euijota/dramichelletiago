@@ -6,6 +6,8 @@ import {
   insuranceFilterValues,
   parseICSFeed,
   buildTimeSlots,
+  buildPanelTimeSlots,
+  defaultPanelShiftForWeekday,
   weekdayOf,
   formatLongDate,
   formatShortDate,
@@ -148,6 +150,56 @@ describe("buildTimeSlots", () => {
     const slots = buildTimeSlots(undefined);
 
     expect(slots).toEqual(["09:00", "10:00", "11:00", "15:00", "16:00", "17:00"]);
+  });
+});
+
+describe("buildPanelTimeSlots & defaultPanelShiftForWeekday", () => {
+  it("should generate 15-minute slots from 07:00 to 21:00 when shift is omitted", () => {
+    const slots = buildPanelTimeSlots();
+
+    expect(slots[0]).toBe("07:00");
+    expect(slots.slice(0, 5)).toEqual(["07:00", "07:15", "07:30", "07:45", "08:00"]);
+    expect(slots[slots.length - 1]).toBe("21:00");
+    expect(slots).toHaveLength(57);
+  });
+
+  it("should generate 15-minute slots per shift", () => {
+    const manha = buildPanelTimeSlots({ shift: "manha" });
+    const tarde = buildPanelTimeSlots({ shift: "tarde" });
+    const noite = buildPanelTimeSlots({ shift: "noite" });
+
+    expect(manha[0]).toBe("07:00");
+    expect(manha[manha.length - 1]).toBe("11:45");
+    expect(manha).toHaveLength(20);
+
+    expect(tarde[0]).toBe("12:00");
+    expect(tarde[tarde.length - 1]).toBe("17:45");
+    expect(tarde).toHaveLength(24);
+
+    expect(noite[0]).toBe("18:00");
+    expect(noite[noite.length - 1]).toBe("21:00");
+    expect(noite).toHaveLength(13);
+  });
+
+  it("should include existing off-grid appointment time in chronological order within its shift", () => {
+    const manha = buildPanelTimeSlots({ shift: "manha", includeTime: "09:10:00" });
+
+    expect(manha).toContain("09:10");
+    const idx900 = manha.indexOf("09:00");
+    const idx910 = manha.indexOf("09:10");
+    const idx915 = manha.indexOf("09:15");
+    expect(idx910).toBe(idx900 + 1);
+    expect(idx915).toBe(idx910 + 1);
+  });
+
+  it("should suggest default panel shift according to weekday", () => {
+    expect(defaultPanelShiftForWeekday(1)).toBe("tarde");
+    expect(defaultPanelShiftForWeekday(2)).toBe("tarde");
+    expect(defaultPanelShiftForWeekday(4)).toBe("tarde");
+    expect(defaultPanelShiftForWeekday(0)).toBe("manha");
+    expect(defaultPanelShiftForWeekday(3)).toBe("manha");
+    expect(defaultPanelShiftForWeekday(5)).toBe("manha");
+    expect(defaultPanelShiftForWeekday(6)).toBe("manha");
   });
 });
 

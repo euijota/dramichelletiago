@@ -39,6 +39,10 @@ Os binários não são assinados (uso interno, sem certificado pago):
 
 ### Nota de versões
 
+- **1.0.3**: no macOS, converte links `wa.me` / `api.whatsapp.com` direto para
+  `https://web.whatsapp.com/send?...`, abrindo no WhatsApp Web do consultório no
+  navegador sem acionar o popup "Abrir WhatsApp?" (que abriria o app pessoal no
+  Mac) e preservando os emojis na mensagem.
 - **1.0.2**: corrige o bug da 1.0.1 — o Setup do Windows saía ARM64 (herdava
   a arquitetura do Mac de build) e não rodava em Windows Intel/AMD. Agora é
   x64 explícito (`win.target.arch: [x64]`). WhatsApp Desktop no Windows
@@ -55,7 +59,9 @@ Code Signing) e configurando `mac.identity` / `win.certificateFile` no
 - Links externos (WhatsApp `wa.me`, Google Calendar) abrem no navegador do
   sistema, nunca dentro do app. No Windows, links de WhatsApp abrem direto
   no app WhatsApp Desktop (protocolo `whatsapp://`), com fallback para o
-  navegador se ele não estiver instalado; no Mac abrem no navegador.
+  navegador se ele não estiver instalado; no macOS, convertem direto para
+  `https://web.whatsapp.com/send?...` para manter o WhatsApp Business isolado
+  no navegador sem chamar o app nativo.
 - Instância única (segundo clique traz a janela existente à frente).
 - Seguro por padrão: `contextIsolation`, `sandbox`, `nodeIntegration: false`.
 

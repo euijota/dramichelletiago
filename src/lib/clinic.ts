@@ -163,6 +163,82 @@ export function buildTimeSlots(weekday?: number): string[] {
   return slots;
 }
 
+export type PanelShiftId = "manha" | "tarde" | "noite";
+
+export interface PanelShiftConfig {
+  id: PanelShiftId;
+  label: string;
+  shortLabel: string;
+  startMinutes: number;
+  endMinutes: number;
+}
+
+/** Faixas de turno liberadas exclusivamente no painel administrativo (de 15 em 15 min). */
+export const PANEL_SHIFTS: readonly PanelShiftConfig[] = [
+  {
+    id: "manha",
+    label: "Manhã (07h–11h45)",
+    shortLabel: "Manhã",
+    startMinutes: 7 * 60,
+    endMinutes: 11 * 60 + 45,
+  },
+  {
+    id: "tarde",
+    label: "Tarde (12h–17h45)",
+    shortLabel: "Tarde",
+    startMinutes: 12 * 60,
+    endMinutes: 17 * 60 + 45,
+  },
+  {
+    id: "noite",
+    label: "Noite (18h–21h)",
+    shortLabel: "Noite",
+    startMinutes: 18 * 60,
+    endMinutes: 21 * 60,
+  },
+] as const;
+
+/** Turno inicial sugerido para o painel conforme o dia da semana (Seg/Ter/Qui = tarde; demais = manhã). */
+export function defaultPanelShiftForWeekday(weekday: number): PanelShiftId {
+  return weekday === 1 || weekday === 2 || weekday === 4 ? "tarde" : "manha";
+}
+
+/**
+ * Horários de 15 em 15 minutos disponíveis exclusivamente no painel administrativo
+ * para permitir inversão de turnos e encaixes sem alterar a agenda online pública.
+ */
+export function buildPanelTimeSlots(options?: {
+  shift?: PanelShiftId;
+  stepMinutes?: number;
+  includeTime?: string;
+}): string[] {
+  const step = options?.stepMinutes && options.stepMinutes > 0 ? options.stepMinutes : 15;
+  const shiftConfig = options?.shift
+    ? PANEL_SHIFTS.find((item) => item.id === options.shift)
+    : undefined;
+  const startMinutes = shiftConfig ? shiftConfig.startMinutes : 7 * 60;
+  const endMinutes = shiftConfig ? shiftConfig.endMinutes : 21 * 60;
+
+  const slots: string[] = [];
+  for (let minutes = startMinutes; minutes <= endMinutes; minutes += step) {
+    const h = String(Math.floor(minutes / 60)).padStart(2, "0");
+    const m = String(minutes % 60).padStart(2, "0");
+    slots.push(`${h}:${m}`);
+  }
+
+  const rawInclude = options?.includeTime ? trimSeconds(options.includeTime.trim()) : "";
+  if (/^\d{2}:\d{2}$/.test(rawInclude) && !slots.includes(rawInclude)) {
+    const [ih, im] = rawInclude.split(":").map(Number);
+    const total = ih * 60 + im;
+    if (!shiftConfig || (total >= startMinutes && total <= endMinutes)) {
+      slots.push(rawInclude);
+      slots.sort();
+    }
+  }
+
+  return slots;
+}
+
 /** Weekday index (0 = domingo) for an ISO date string, timezone-safe. */
 export function weekdayOf(isoDate: string): number {
   const [y, m, d] = isoDate.split("-").map(Number);
