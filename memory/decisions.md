@@ -195,3 +195,10 @@
 - Em produção, os privilégios padrão do Supabase tinham dado DELETE/TRUNCATE e UPDATE em todas as colunas de `financial_transactions` ao `authenticated`, apesar da migração original. Agora: sem DELETE/TRUNCATE; o painel só faz UPDATE de `status`, `paid_on`, `paid_at` e `updated_at` (baixar/cancelar). Valor, descrição e vínculos só mudam pelas RPCs, que apenas inserem.
 - Gatilho `financial_audit_row` grava em `clinical_audit_log` a criação ("entrada/despesa (status)") e as mudanças de status ("status: pending → paid"), sem valores. Atualizações só de data não entram. Aparece na aba Histórico de Acesso como "lançamento financeiro".
 - Avisos do Supabase resolvidos junto: `sync_archived_clinical_record_finance` sem EXECUTE para anon/authenticated (é gatilho) e `clinical_audit_immutable` com `search_path` fixo.
+
+## 2026-12-10 — Fila de entrada da anamnese web
+- O formulário público (`submitPatientAnamnesis`) não cria mais paciente nem registro clínico: grava em `anamnesis_intakes` (só o servidor insere). Antes, cada envio virava um cadastro "Anamnese Web". Eram 16, 9 com o telefone de um paciente real.
+- Botão **Anamneses a revisar** na lista de pacientes (`AnamnesisInbox.tsx`). Sugere o paciente do agendamento e os de mesmo telefone, e tem busca por nome. Ações por RPC:
+  - `anamnesis_intake_link(intake, paciente?)`: grava a anamnese no prontuário com `is_verified`, `verified_by` e `intake_id`. Sem paciente, cria o cadastro.
+  - `anamnesis_intake_discard`: apaga dados pessoais e respostas e mantém só o registro do descarte.
+- Os 16 cadastros antigos da anamnese web continuam no cadastro. Arquivar ou mesclar é tarefa manual da equipe.

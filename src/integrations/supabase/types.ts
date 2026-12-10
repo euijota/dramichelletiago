@@ -981,6 +981,49 @@ export type Database = {
           },
         ];
       };
+      anamnesis_intakes: {
+        Row: {
+          answers: Json | null;
+          appointment_id: string | null;
+          clinical_record_id: string | null;
+          content: string | null;
+          created_at: string;
+          id: string;
+          patient_email: string | null;
+          patient_id: string | null;
+          patient_name: string | null;
+          patient_phone: string | null;
+          protocol: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          source: string;
+          status: string;
+          warnings_count: number;
+        };
+        Insert: {
+          answers?: Json | null;
+          appointment_id?: string | null;
+          clinical_record_id?: string | null;
+          content?: string | null;
+          created_at?: string;
+          id?: string;
+          patient_email?: string | null;
+          patient_id?: string | null;
+          patient_name?: string | null;
+          patient_phone?: string | null;
+          protocol?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          source: string;
+          status?: string;
+          warnings_count?: number;
+        };
+        Update: {
+          answers?: Json | null;
+          status?: string;
+        };
+        Relationships: [];
+      };
       crm_followups: {
         Row: {
           contacted_at: string;
@@ -1714,6 +1757,14 @@ export type Database = {
       };
       clinical_log_access: {
         Args: { p_action: string; p_detail?: string; p_patient_id: string | null };
+        Returns: undefined;
+      };
+      anamnesis_intake_link: {
+        Args: { p_intake_id: string; p_patient_id?: string | null };
+        Returns: string;
+      };
+      anamnesis_intake_discard: {
+        Args: { p_intake_id: string };
         Returns: undefined;
       };
       clinical_patient_audit: {

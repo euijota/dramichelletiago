@@ -99,6 +99,7 @@ import {
 import { cn } from "@/lib/utils";
 import { archiveClinical, logClinicalAccess } from "@/lib/clinical-archive";
 import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
+import { AnamnesisInbox } from "@/components/clinical/AnamnesisInbox";
 import { AccessHistory } from "@/components/clinical/AccessHistory";
 
 export interface Patient {
@@ -5997,6 +5998,7 @@ export function PatientsManager({
               </button>
             )}
 
+            <AnamnesisInbox />
             <ArchivedPatients />
 
             <button
