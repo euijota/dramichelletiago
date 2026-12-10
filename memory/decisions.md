@@ -184,3 +184,9 @@
 
 - **O quê:** adicionados `PANEL_SHIFTS`, `defaultPanelShiftForWeekday` e `buildPanelTimeSlots` em `src/lib/clinic.ts` (faixas Manhã 07h–11h45, Tarde 12h–17h45 e Noite 18h–21h em passos de 15 min). Aplicados no `NewAppointmentModal` (com seletor rápido de turno + grade de 15 min + campo de horário manual) e no `AppointmentModal` de `painel.tsx` (grupos por turno de 15 min no `<select>` e marcação de horários ocupados no dia).
 - **Por quê:** permitir à Dra. Michelle inverter turnos pontualmente ou encaixar pacientes no painel administrativo sem alterar `buildTimeSlots` nem a agenda online pública (`BookingModal`). `blockAllShift` continua usando `buildTimeSlots` para não gerar dezenas de registros de bloqueio.
+
+## 2026-12-10 — Paginação das consultas grandes e CI
+- A API do Supabase corta cada resposta (padrão: 1000 linhas). `fetchAll` (`src/lib/fetch-all.ts`) pagina com ordem estável e para na página vazia, então funciona com qualquer limite.
+- Exportação da agenda: a consulta "todos os agendamentos" (3297 linhas) trazia no máximo 1000 e rodava a cada 30 s com o painel aberto. Agora só busca ao abrir a exportação, paginada.
+- Follow-up: as consultas concluídas em 12 meses (752 hoje) também passam a paginar, antes de chegar a 1000.
+- CI no GitHub Actions (`.github/workflows/ci.yml`): lint, tipos, testes e build em todo PR e push na main. Os e2e (Playwright) ainda não entram, porque precisam do app rodando.

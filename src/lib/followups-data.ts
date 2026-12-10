@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, toISODate } from "@/lib/clinic";
+import { fetchAll } from "@/lib/fetch-all";
 import { parseOrcamentoInfo } from "@/lib/crc";
 import { type FollowUpInput, type FollowUpItem, buildFollowUps } from "@/lib/followups";
 
@@ -31,13 +32,17 @@ export async function loadFollowUps(): Promise<FollowUpItem[]> {
       .select("odontograms(patient_id)")
       .eq("status", "planned")
       .range(0, MAX),
-    supabase
-      .from("appointments")
-      .select("patient_id")
-      .eq("status", "completed")
-      .gte("appointment_date", ago(365))
-      .not("patient_id", "is", null)
-      .range(0, MAX),
+    // Passa de 1000 linhas em um ano de agenda cheia: precisa paginar.
+    fetchAll<{ patient_id: string | null }>((from, to) =>
+      supabase
+        .from("appointments")
+        .select("patient_id")
+        .eq("status", "completed")
+        .gte("appointment_date", ago(365))
+        .not("patient_id", "is", null)
+        .order("id")
+        .range(from, to),
+    ),
     supabase
       .from("clinical_records")
       .select("patient_id, record_date, title, content")
@@ -55,12 +60,12 @@ export async function loadFollowUps(): Promise<FollowUpItem[]> {
       .gte("contacted_at", ago(90))
       .range(0, MAX),
   ]);
-  for (const r of [future, cancelled, planned, recentVisits, budgets, returns, contacts]) {
+  for (const r of [future, cancelled, planned, budgets, returns, contacts]) {
     if (r.error) throw new Error(r.error.message);
   }
 
   // Tratamento parado: procedimento planejado e paciente atendido no último ano.
-  const visited = new Set((recentVisits.data ?? []).map((r) => r.patient_id));
+  const visited = new Set(recentVisits.map((r) => r.patient_id));
   const plannedPatientIds = [
     ...new Set(
       (planned.data ?? [])
