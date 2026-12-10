@@ -32,6 +32,7 @@ import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { cn } from "@/lib/utils";
 import type { AppointmentExport } from "@/lib/export";
 import { archiveClinical } from "@/lib/clinical-archive";
+import { fetchAll } from "@/lib/fetch-all";
 import { AgendaReport } from "@/components/clinical/AgendaReport";
 import {
   listMessageTemplates,
@@ -328,18 +329,19 @@ function Painel() {
     },
   });
 
+  // Só a exportação usa o histórico inteiro: busca ao abrir o modal, paginada.
   const { data: allAppointments } = useQuery({
     queryKey: ["appointments", "all"],
-    enabled: isAdmin,
-    refetchInterval: 30_000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("appointments")
-        .select(`${APPOINTMENT_FIELDS}, created_at`)
-        .order("appointment_date", { ascending: false });
-      if (error) throw error;
-      return data as AppointmentExport[];
-    },
+    enabled: isAdmin && showExportModal,
+    queryFn: () =>
+      fetchAll<AppointmentExport>((from, to) =>
+        supabase
+          .from("appointments")
+          .select(`${APPOINTMENT_FIELDS}, created_at`)
+          .order("appointment_date", { ascending: false })
+          .order("id")
+          .range(from, to),
+      ),
   });
 
   // A emissão acontece no clique; consultas do painel não revogam links enviados.
