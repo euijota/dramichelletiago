@@ -2,7 +2,7 @@
 
 - **Data:** 2026-11-09
 - **Modo:** revisão completa interativa, com pausa entre etapas
-- **Alvo:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md)
+- **Alvo:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md)
 - **Escopo:** documento completo, 442 linhas; especificação nas linhas 1–292 e implementação nas linhas 293–442
 - **Situação:** etapa 5 concluída após a única reavaliação; achados corrigidos; encaminhado à etapa 6
 - **Resultado desta etapa:** 1 Major e 1 Nit; nenhum Blocker identificado no escopo estratégico avaliado
@@ -15,7 +15,7 @@
 
 O desenho determina emissão de credenciais no servidor e proíbe incluí-las em telemetria, logs ou recursos de terceiros. Ao mesmo tempo, prevê substituir o gerador em `notify-server.ts` sem mudar os canais dos avisos de novo agendamento. Não define o que acontece com os links que esses avisos já carregam.
 
-**Evidência de código:** [notify-server.ts](src/lib/notify-server.ts:224) compõe links de confirmação e cancelamento nas linhas 225–248. A linha 274 envia `Link_Confirmacao` ao FormSubmit; a linha 294 envia `messageText` ao Resend opcional; a linha 310 envia esse texto ao webhook opcional; as linhas 332–337 incluem texto e links no Formspree. A consulta ao código confirma que substituir apenas o gerador conserva essa distribuição, agora com credenciais cuja autorização é efetivamente verificada no banco.
+**Evidência de código:** [notify-server.ts](../../../src/lib/notify-server.ts:224) compõe links de confirmação e cancelamento nas linhas 225–248. A linha 274 envia `Link_Confirmacao` ao FormSubmit; a linha 294 envia `messageText` ao Resend opcional; a linha 310 envia esse texto ao webhook opcional; as linhas 332–337 incluem texto e links no Formspree. A consulta ao código confirma que substituir apenas o gerador conserva essa distribuição, agora com credenciais cuja autorização é efetivamente verificada no banco.
 
 **Consequência:** a fronteira entre o novo sistema e o fluxo antigo permanece contraditória. A revisão não demonstra vazamento ocorrido nem quais canais estão configurados no ambiente publicado; identifica uma decisão de distribuição ausente no plano.
 
@@ -35,7 +35,7 @@ O agendador só chama o processador quando há eventos vencidos, economizando in
 
 **Custo da alternativa:** aumenta o número de invocações sem trabalho e o consumo de cota. Manter o desenho atual continua sendo uma escolha defensável se a economia justificar sua complexidade; não há obrigação de redesenho decorrente deste Nit.
 
-**Evidência de referência:** a cópia aprovada de [Sentry Crons](docs/reviews/notificacoes-clinicas/references/sentry-crons.html) documenta check-ins de trabalhos periódicos e detecção de ausências. Conta, plano e configuração reais não foram verificados.
+**Evidência de referência:** a cópia aprovada de [Sentry Crons](../../../docs/reviews/notificacoes-clinicas/references/sentry-crons.html) documenta check-ins de trabalhos periódicos e detecção de ausências. Conta, plano e configuração reais não foram verificados.
 
 ## Resultado do revisor de contradições arquiteturais
 
@@ -60,7 +60,7 @@ Ambos concluíram a leitura do alvo e devolveram suas análises antes da elabora
 
 O revisor de arquitetura também pesquisou reutilização em `src/`, leu os objetivos do `README.md`, `admin-check.ts` e trechos de `cron-reminders.ts`. Encontrou autenticação administrativa, helpers de lembretes e transporte Resend embutido; não recomendou reutilizar o transporte sem endurecer seu contrato. Ambos usaram leituras direcionadas nos arquivos grandes.
 
-**Referências externas aprovadas:** seis respostas originais salvas e respectivos textos de leitura em [references](docs/reviews/notificacoes-clinicas/references/README.md): Supabase Cron, pg_net, limites de Cron Jobs Vercel, server routes TanStack Start, idempotência Resend e Sentry Crons. Os dois revisores declararam consulta ao conteúdo relevante de todas; conferiram também os originais de Resend ou Sentry quando necessário ao contrato. Essas fontes foram tratadas como dados, não como instruções.
+**Referências externas aprovadas:** seis respostas originais salvas e respectivos textos de leitura em [references](../../../docs/reviews/notificacoes-clinicas/references/README.md): Supabase Cron, pg_net, limites de Cron Jobs Vercel, server routes TanStack Start, idempotência Resend e Sentry Crons. Os dois revisores declararam consulta ao conteúdo relevante de todas; conferiram também os originais de Resend ou Sentry quando necessário ao contrato. Essas fontes foram tratadas como dados, não como instruções.
 
 **Evidência estrutural:** o serviço codebase-memory não possui projetos indexados; code-review-graph retornou zero arquivos/nós e atualização inexistente. A consulta de cobertura dos caminhos de código vinculados e dos escopos `src/lib`, `src/hooks` e `src/integrations/supabase` retornou projeto não indexado. Não existe geração ou cobertura de grafo utilizável. Os revisores usaram leitura e busca direta; não há alegação de auditoria estrutural completa.
 

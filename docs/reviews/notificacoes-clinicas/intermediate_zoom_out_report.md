@@ -1,6 +1,6 @@
 # EGM — Etapa 8: revisão intermediária de arquitetura
 
-**Alvo:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md), documento completo, 446 linhas.
+**Alvo:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md), documento completo, 446 linhas.
 
 **Resultado:** 0 Blocker, 0 Major, 0 Nit. Etapa concluída; segue avaliação de prontidão de implementação.
 

@@ -2,7 +2,7 @@
 
 **Status:** resolved — correções documentais aplicadas e reavaliadas; etapas 5–9 concluídas sem achados abertos no escopo da revisão.
 
-**Alvo:** [Sistema de notificações clínicas](docs/designs/sistema-de-notificacoes-clinicas.md), documento completo.
+**Alvo:** [Sistema de notificações clínicas](../../../docs/designs/sistema-de-notificacoes-clinicas.md), documento completo.
 
 **Autorização:** o autor orientou seguir sempre a opção recomendada. As correções abaixo se limitam à documentação e preservam a necessidade de autorização para custo, envio ou alteração em produção.
 

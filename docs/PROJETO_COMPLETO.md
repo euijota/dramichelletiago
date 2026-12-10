@@ -181,4 +181,4 @@ O [guia de operação](NOTIFICATION_OPERATIONS.md) detalha fila, recuperação e
 - [Mapa do site](designs/SITEMAP.md)
 - [Operação de notificações](NOTIFICATION_OPERATIONS.md)
 - [Design de notificações](designs/sistema-de-notificacoes-clinicas.md)
-- [Relatório de revisão e execução](../goldfish_review_report.md)
+- [Relatório de revisão e execução](reviews/notificacoes-clinicas/goldfish_review_report.md)
