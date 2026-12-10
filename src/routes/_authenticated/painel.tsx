@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import type { AppointmentExport } from "@/lib/export";
 import { archiveClinical } from "@/lib/clinical-archive";
 import { fetchAll } from "@/lib/fetch-all";
+import { TwoFactorSettings } from "@/components/clinical/TwoFactorSettings";
 import { AgendaReport } from "@/components/clinical/AgendaReport";
 import {
   listMessageTemplates,
@@ -1004,6 +1005,8 @@ function Painel() {
                 <div className="text-[11px] text-white/75">Cirurgiã-Dentista</div>
               </div>
             </div>
+
+            <TwoFactorSettings />
 
             <button
               onClick={handleSignOut}

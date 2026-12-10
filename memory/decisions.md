@@ -209,3 +209,11 @@
 - Relatórios da revisão do sistema de notificações saíram da raiz para `docs/reviews/notificacoes-clinicas/`, e a imagem original do Canva foi para `docs/assets/`. Links ajustados.
 - Ficaram como estão: `bun.lock` e `bunfig.toml`, porque a decisão registrada no design de notificações é usar npm e preservar o `bun.lock`. Pendente: confirmar no log da Vercel se o deploy instala com npm ou bun.
 - CSP não mudou. `unsafe-eval` e `https:` amplos exigem testar todas as telas, PDFs incluídos, antes de restringir.
+
+## 2026-12-10 — Verificação em duas etapas (app autenticador)
+- A proteção contra senhas vazadas do Supabase exige o plano Pro. No lugar dela: TOTP (Supabase MFA, plano gratuito).
+- **Ativação por conta:** ícone de escudo no cabeçalho do painel (`TwoFactorSettings.tsx`). Mostra QR code e chave manual, confirma com o código e permite desativar. O ponto amarelo indica que a conta ainda não ativou.
+- **Login:** depois da senha, se a conta tem fator verificado, pede o código (`/auth`, passo "code"). A guarda de `/_authenticated` manda de volta ao código se a sessão estiver só com senha (aal1).
+- **Banco e servidor:** `has_role` só confirma admin na sessão aal2 para quem tem fator verificado, e só quando `_user_id` é o próprio usuário. Assim todas as regras de acesso e RPCs exigem o código, e a senha vazada não abre a API. `requireAdmin` passou a usar `rpc("has_role")` com o token da sessão; o caminho alternativo com service role foi removido.
+- **Recuperação (sem códigos reserva):** se perder o celular, o suporte remove o fator em Supabase Dashboard → Authentication → Users → usuário → MFA. Recomendação: cadastrar o mesmo QR em dois aparelhos.
+- Por enquanto é opcional por conta. Tornar obrigatório para todos fica para depois, quando as 2 contas já tiverem ativado.
