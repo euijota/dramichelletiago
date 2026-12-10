@@ -190,3 +190,8 @@
 - Exportação da agenda: a consulta "todos os agendamentos" (3297 linhas) trazia no máximo 1000 e rodava a cada 30 s com o painel aberto. Agora só busca ao abrir a exportação, paginada.
 - Follow-up: as consultas concluídas em 12 meses (752 hoje) também passam a paginar, antes de chegar a 1000.
 - CI no GitHub Actions (`.github/workflows/ci.yml`): lint, tipos, testes e build em todo PR e push na main. Os e2e (Playwright) ainda não entram, porque precisam do app rodando.
+
+## 2026-12-10 — Financeiro sem exclusão e com auditoria
+- Em produção, os privilégios padrão do Supabase tinham dado DELETE/TRUNCATE e UPDATE em todas as colunas de `financial_transactions` ao `authenticated`, apesar da migração original. Agora: sem DELETE/TRUNCATE; o painel só faz UPDATE de `status`, `paid_on`, `paid_at` e `updated_at` (baixar/cancelar). Valor, descrição e vínculos só mudam pelas RPCs, que apenas inserem.
+- Gatilho `financial_audit_row` grava em `clinical_audit_log` a criação ("entrada/despesa (status)") e as mudanças de status ("status: pending → paid"), sem valores. Atualizações só de data não entram. Aparece na aba Histórico de Acesso como "lançamento financeiro".
+- Avisos do Supabase resolvidos junto: `sync_archived_clinical_record_finance` sem EXECUTE para anon/authenticated (é gatilho) e `clinical_audit_immutable` com `search_path` fixo.
