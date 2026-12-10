@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
+import { needsMfaCode, verifyMfaCode } from "@/lib/mfa";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -33,12 +34,42 @@ function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<"password" | "code">("password");
+  const [code, setCode] = useState("");
+
+  // Já logado: vai ao painel, ou pede o código se a conta usa verificação em duas etapas.
+  async function continueSignedIn() {
+    if (await needsMfaCode()) setStep("code");
+    else navigate({ to: "/painel", replace: true });
+  }
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/painel", replace: true });
+      if (data.session) void continueSignedIn();
     });
-  }, [navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleCode(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await verifyMfaCode(code);
+      navigate({ to: "/painel", replace: true });
+    } catch (e) {
+      toast.error((e as Error).message);
+      setCode("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelCode() {
+    await supabase.auth.signOut();
+    setCode("");
+    setPassword("");
+    setStep("password");
+  }
 
   async function handleEmailAuth(event: React.FormEvent) {
     event.preventDefault();
@@ -50,7 +81,7 @@ function Auth() {
       toast.error("E-mail ou senha incorretos.");
       return;
     }
-    navigate({ to: "/painel", replace: true });
+    await continueSignedIn();
   }
 
   return (
@@ -70,37 +101,79 @@ function Auth() {
             Gestão integrada de agenda, prontuário odontológico, odontograma e financeiro.
           </p>
 
-          <form onSubmit={handleEmailAuth} className="mt-9 space-y-4">
-            <input
-              required
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="E-mail"
-              aria-label="E-mail"
-              className={fieldClass}
-            />
-            <input
-              required
-              type="password"
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Senha"
-              aria-label="Senha"
-              className={fieldClass}
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className={cn(
-                "w-full rounded-full bg-primary px-6 py-3.5 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep cursor-pointer",
-                busy && "opacity-60",
-              )}
-            >
-              {busy ? "Aguarde…" : "Entrar"}
-            </button>
-          </form>
+          {step === "code" ? (
+            <form onSubmit={handleCode} className="mt-9 space-y-4">
+              <label htmlFor="mfa-code" className="block text-sm font-semibold text-foreground">
+                Código do app autenticador
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Abra o app autenticador no celular e digite os 6 números de &quot;Dra. Michelle
+                Tiago&quot;.
+              </p>
+              <input
+                id="mfa-code"
+                required
+                autoFocus
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                placeholder="000000"
+                className={cn(fieldClass, "text-center text-2xl tracking-[0.5em] font-mono")}
+              />
+              <button
+                type="submit"
+                disabled={busy || code.length !== 6}
+                className={cn(
+                  "w-full rounded-full bg-primary px-6 py-3.5 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep cursor-pointer",
+                  (busy || code.length !== 6) && "opacity-60",
+                )}
+              >
+                {busy ? "Conferindo…" : "Confirmar"}
+              </button>
+              <button
+                type="button"
+                onClick={cancelCode}
+                className="w-full text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Sair e entrar com outra conta
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleEmailAuth} className="mt-9 space-y-4">
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="E-mail"
+                aria-label="E-mail"
+                className={fieldClass}
+              />
+              <input
+                required
+                type="password"
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Senha"
+                aria-label="Senha"
+                className={fieldClass}
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className={cn(
+                  "w-full rounded-full bg-primary px-6 py-3.5 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep cursor-pointer",
+                  busy && "opacity-60",
+                )}
+              >
+                {busy ? "Aguarde…" : "Entrar"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>
