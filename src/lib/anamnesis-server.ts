@@ -9,7 +9,6 @@ import {
   maskEmail,
   type AnamnesisAnswers,
 } from "@/lib/anamnesis";
-import { toISODate } from "@/lib/clinic";
 import type { Json } from "@/integrations/supabase/types";
 
 function getAnamnesisSecret(): string {
@@ -192,52 +191,26 @@ export const submitPatientAnamnesis = createServerFn({ method: "POST" })
       throw new Error("Link de anamnese inválido ou expirado. Acesse pelo protocolo.");
     }
 
-    // Intake público isolado. A equipe verifica identidade e vincula o prontuário.
-    const { data: intake, error: intakeError } = await supabaseAdmin
-      .from("patients")
-      .insert({
-        name: data.patientName?.trim() || "Paciente Não Identificado (Web)",
-        phone: data.patientPhone?.trim() || null,
-        email: data.patientEmail?.trim() || null,
-        origin: "Anamnese Web (Pendente de Verificação)",
-        notes: "Conferir identidade e vincular o formulário ao prontuário no atendimento.",
-      })
-      .select("id")
-      .single();
-    if (intakeError || !intake)
-      throw new Error("Falha ao registrar formulário de pré-atendimento.");
-
+    // Fila de entrada: nada vai para o cadastro nem para o prontuário até a equipe
+    // conferir a identidade e vincular (ou descartar) no painel.
     const answers = data.answers as AnamnesisAnswers;
     const warnings = extractClinicalWarnings(answers);
-    const content = formatAnamnesisContent(answers);
-    const today = toISODate(new Date());
-
-    // 3. Salva o registro clínico no prontuário (clinical_records)
-    const { error: recordError } = await supabaseAdmin.from("clinical_records").insert({
-      patient_id: intake.id,
-      record_type: "formulario",
-      record_date: today,
-      title: "Anamnese Pré-Atendimento Online (Pendente de Verificação)",
-      content,
-      metadata: {
-        submitted_at: new Date().toISOString(),
-        is_verified: false,
-        protocol: verified?.protocol ?? null,
-        appointment_id: verified?.appointmentId ?? null,
-        answers: answers as unknown as Record<string, unknown>,
-        source: verified ? "agendamento_autenticado" : "formulario_publico_avulso",
-      } as unknown as Json,
+    const clip = (v: string | null | undefined, max: number) => v?.trim().slice(0, max) || null;
+    const { error } = await supabaseAdmin.from("anamnesis_intakes").insert({
+      patient_name: clip(data.patientName, 120),
+      patient_phone: clip(data.patientPhone, 30),
+      patient_email: clip(data.patientEmail, 160),
+      protocol: verified?.protocol ?? null,
+      appointment_id: verified?.appointmentId ?? null,
+      source: verified ? "agendamento_autenticado" : "formulario_publico_avulso",
+      content: formatAnamnesisContent(answers).slice(0, 20000),
+      answers: answers as unknown as Json,
+      warnings_count: warnings.length,
     });
-
-    if (recordError) {
-      const cleanup = await supabaseAdmin.from("patients").delete().eq("id", intake.id);
-      if (cleanup.error) console.warn("Falha ao limpar cadastro de anamnese incompleto.");
-      throw new Error("Não foi possível salvar a anamnese. Tente novamente.");
-    }
+    if (error) throw new Error("Não foi possível salvar a anamnese. Tente novamente.");
 
     return {
       success: true,
-      patientId: intake.id,
       isVerified: false,
       warningsCount: warnings.length,
       protocol: verified?.protocol ?? null,
