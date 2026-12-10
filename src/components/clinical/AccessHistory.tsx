@@ -14,6 +14,7 @@ const ACTIONS: Record<string, string> = {
 const TABLES: Record<string, string> = {
   patients: "cadastro",
   clinical_records: "registro do prontuário",
+  financial_transactions: "lançamento financeiro",
   odontogram_procedures: "procedimento do odontograma",
 };
 
