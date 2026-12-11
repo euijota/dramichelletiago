@@ -45,10 +45,19 @@ import {
   Users,
   Baby,
   FileSignature,
+  Mic,
 } from "lucide-react";
 import { syncUpcomingAppointmentPhone } from "@/lib/appointment-phone";
 import { buildPatientRecordPdf } from "@/lib/patient-record-pdf";
 import { OdontogramView } from "./OdontogramView";
+import { OdontogramVoiceBar } from "./OdontogramVoiceBar";
+import {
+  isRestorativeCatalogItem,
+  parseOdontogramVoiceInput,
+  selectRestorativeProcedureByFaceCount,
+  type ParsedOdontogramDraft,
+  type SurfaceCode,
+} from "@/lib/odontogram-voice";
 import { DocumentGenerator } from "./DocumentGenerator";
 import { PatientSignatures, type SignaturePrefill } from "./PatientSignatures";
 import { NewAppointmentModal } from "./NewAppointmentModal";
@@ -404,6 +413,10 @@ export function PatientsManager({
   const [quickPlanSurfaces, setQuickPlanSurfaces] = useState<string[]>([]);
   const [quickPlanCost, setQuickPlanCost] = useState<string>("");
   const [quickPlanNotes, setQuickPlanNotes] = useState<string>("");
+  const [showPlanVoiceBar, setShowPlanVoiceBar] = useState(false);
+  const [planVoiceDrafts, setPlanVoiceDrafts] = useState<ParsedOdontogramDraft[]>([]);
+  const [planVoiceAutoSave, setPlanVoiceAutoSave] = useState(false);
+  const [planLastVoiceText, setPlanLastVoiceText] = useState<string | null>(null);
 
   const [executingProc, setExecutingProc] = useState<ToothProcedureRecord | null>(null);
   const [evolutionCategoryFilter, setEvolutionCategoryFilter] = useState("Todas");
@@ -525,6 +538,9 @@ export function PatientsManager({
     setEvolutionCost("");
     setEvolutionSurfaces([]);
     setShowQuickAddPlanProc(false);
+    setShowPlanVoiceBar(false);
+    setPlanVoiceDrafts([]);
+    setPlanLastVoiceText(null);
   }, [selectedPatient?.id]);
 
   // Sincronizar tabela de preços padrão com o convênio do paciente
@@ -1396,6 +1412,198 @@ export function PatientsManager({
       toast.error(`Erro ao adicionar ao plano: ${err.message}`);
     },
   });
+
+  // Salvar lote de procedimentos ditados por voz no Plano de Tratamento
+  const savePlanVoiceBatchMutation = useMutation({
+    mutationFn: async (entriesToSave: ParsedOdontogramDraft[]) => {
+      if (!selectedPatient || entriesToSave.length === 0) return [];
+      const odontogramId = await ensurePatientOdontogramId(selectedPatient.id);
+      const rows = entriesToSave.map((entry) => ({
+        odontogram_id: odontogramId,
+        tooth_number: entry.toothNumber,
+        surfaces: isToothNumber(entry.toothNumber) ? entry.surfaces : [],
+        procedure_name: entry.procedureName,
+        status: entry.status,
+        cost: entry.cost > 0 ? entry.cost : null,
+        notes: entry.notes.trim() || null,
+      }));
+      const { error } = await supabase.from("odontogram_procedures").insert(rows);
+      if (error) throw error;
+
+      const completedEntries = entriesToSave.filter((e) => e.status === "completed");
+      if (completedEntries.length > 0) {
+        const evolutionRows = completedEntries.map((entry) => {
+          const catalogMatch =
+            procedureCatalog.find((c) => c.id === entry.catalogItemId) ||
+            procedureCatalog.find((c) => c.name === entry.procedureName) ||
+            null;
+          const targetLabel = formatProcedureTarget(entry.toothNumber, entry.surfaces);
+          const costVal = entry.cost > 0 ? entry.cost : null;
+          return {
+            patient_id: selectedPatient.id,
+            record_type: "evolucao",
+            record_date: new Date().toISOString(),
+            title: `${entry.procedureName} · ${targetLabel}`,
+            content: buildProcedureEvolutionText({
+              procedureName: entry.procedureName,
+              catalogItem: catalogMatch,
+              toothNumber: entry.toothNumber,
+              surfaces: entry.surfaces,
+              notes: entry.notes.trim() || undefined,
+              cost: costVal,
+            }),
+          };
+        });
+        await supabase.from("clinical_records").insert(evolutionRows);
+      }
+
+      return entriesToSave;
+    },
+    onSuccess: (saved) => {
+      const count = saved?.length ?? 0;
+      if (count === 0) return;
+      const savedIds = new Set((saved || []).map((s) => s.id));
+      setPlanVoiceDrafts((prev) => prev.filter((d) => !savedIds.has(d.id)));
+      toast.success(
+        count === 1
+          ? `Procedimento incluído no Plano (${formatProcedureTarget(saved![0].toothNumber, saved![0].surfaces)})!`
+          : `${count} procedimentos incluídos no Plano de Tratamento!`,
+      );
+      queryClient.invalidateQueries({ queryKey: ["odontogram", selectedPatient?.id] });
+      queryClient.invalidateQueries({ queryKey: ["odontogram_procedures"] });
+      queryClient.invalidateQueries({ queryKey: ["clinical_records", selectedPatient?.id] });
+    },
+    onError: (err: Error) => {
+      toast.error(`Erro ao salvar ditado no plano: ${err.message}`);
+    },
+  });
+
+  const handleUpdatePlanVoiceDraft = (id: string, patch: Partial<ParsedOdontogramDraft>) => {
+    setPlanVoiceDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  };
+
+  const handleTogglePlanVoiceDraftSurface = (id: string, surface: SurfaceCode) => {
+    setPlanVoiceDrafts((prev) =>
+      prev.map((d) => {
+        if (d.id !== id) return d;
+        const exists = d.surfaces.includes(surface);
+        const nextSurfaces = exists
+          ? d.surfaces.filter((s) => s !== surface)
+          : [...d.surfaces, surface];
+
+        let nextPatch: Partial<ParsedOdontogramDraft> = {
+          surfaces: nextSurfaces,
+        };
+
+        if (isRestorativeCatalogItem(d.catalogItemId || d.procedureName)) {
+          const { item, cost } = selectRestorativeProcedureByFaceCount(
+            procedureCatalog,
+            Math.max(1, nextSurfaces.length),
+            selectedPatient?.insurance,
+          );
+          if (item) {
+            nextPatch = {
+              ...nextPatch,
+              catalogItemId: item.id,
+              procedureName: item.name,
+              cost,
+              warning:
+                nextSurfaces.length === 0
+                  ? "Nenhuma face selecionada. Marque ao menos uma face."
+                  : undefined,
+            };
+          }
+        } else if (nextSurfaces.length > 0 && d.warning) {
+          nextPatch.warning = undefined;
+        }
+
+        return { ...d, ...nextPatch };
+      }),
+    );
+  };
+
+  const handlePlanVoiceTranscript = (text: string, alternatives: string[] = []): void | "stop" => {
+    setPlanLastVoiceText(text);
+    const candidates = [text, ...alternatives];
+    let parsed = parseOdontogramVoiceInput(text, {
+      catalog: procedureCatalog,
+      patientInsurance: selectedPatient?.insurance,
+      defaultStatusOverride: "planned",
+    });
+
+    if (parsed.kind === "unrecognized" && alternatives.length > 0) {
+      for (const alt of candidates.slice(1)) {
+        const altParsed = parseOdontogramVoiceInput(alt, {
+          catalog: procedureCatalog,
+          patientInsurance: selectedPatient?.insurance,
+          defaultStatusOverride: "planned",
+        });
+        if (altParsed.kind !== "unrecognized") {
+          parsed = altParsed;
+          setPlanLastVoiceText(alt);
+          break;
+        }
+      }
+    }
+
+    if (parsed.kind === "control") {
+      if (parsed.action === "undo") {
+        setPlanVoiceDrafts((prev) => {
+          if (prev.length === 0) {
+            toast.info("Fila de ditado já está vazia.");
+            return prev;
+          }
+          const removed = prev[prev.length - 1];
+          toast.info(`Removido ${formatProcedureTarget(removed.toothNumber)} da fila.`);
+          return prev.slice(0, -1);
+        });
+        return;
+      }
+      if (parsed.action === "clear") {
+        setPlanVoiceDrafts([]);
+        toast.info("Fila de ditado limpa.");
+        return;
+      }
+      if (parsed.action === "save_all") {
+        if (planVoiceDrafts.length === 0) {
+          toast.info("Nenhum procedimento na fila para incluir no plano.");
+          return;
+        }
+        savePlanVoiceBatchMutation.mutate(planVoiceDrafts);
+        return;
+      }
+      if (parsed.action === "stop") {
+        toast.info("Ditado pausado.");
+        return "stop";
+      }
+      return;
+    }
+
+    if (parsed.kind !== "entries") {
+      if (parsed.kind === "unrecognized") {
+        toast.warning(parsed.reason);
+      }
+      return;
+    }
+
+    const hasAnyWarning = parsed.entries.some((e) => Boolean(e.warning));
+    if (planVoiceAutoSave && !hasAnyWarning) {
+      savePlanVoiceBatchMutation.mutate(parsed.entries);
+    } else {
+      setPlanVoiceDrafts((prev) => [...prev, ...parsed.entries]);
+      const summary = parsed.entries
+        .map((e) => formatProcedureTarget(e.toothNumber, e.surfaces))
+        .join(", ");
+      toast.success(`Adicionado à fila do plano: ${summary}`);
+      if (planVoiceAutoSave && hasAnyWarning) {
+        toast.warning("Item adicionado à fila para conferência antes de incluir no plano.");
+      }
+    }
+
+    if (parsed.ignoredSegments.length > 0) {
+      toast.warning(`Trecho ignorado: ${parsed.ignoredSegments[0]}`);
+    }
+  };
 
   // Atualizar status de um procedimento do plano (Iniciar ou Concluir 1-Clique)
   const updatePlanProcedureStatusMutation = useMutation({
@@ -3460,6 +3668,24 @@ export function PatientsManager({
                   </button>
                   <button
                     type="button"
+                    onClick={() => setShowPlanVoiceBar((v) => !v)}
+                    aria-pressed={showPlanVoiceBar}
+                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      showPlanVoiceBar
+                        ? "bg-accent text-accent-foreground border-primary/40"
+                        : "bg-background hover:bg-muted text-foreground border-border"
+                    }`}
+                  >
+                    <Mic className="h-3.5 w-3.5 text-primary" />
+                    <span>Ditar (Voz)</span>
+                    {planVoiceDrafts.length > 0 && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-primary text-primary-foreground text-[10px] font-bold">
+                        {planVoiceDrafts.length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setCatalogSelectTarget("evolucao");
                       setShowProcedureCatalogModal(true);
@@ -3480,6 +3706,32 @@ export function PatientsManager({
                     style={{ width: `${treatmentPlanSummary.completionPercent}%` }}
                   />
                 </div>
+              )}
+
+              {/* Ditado por Voz direto no Plano de Tratamento */}
+              {showPlanVoiceBar && (
+                <OdontogramVoiceBar
+                  catalog={procedureCatalog}
+                  patientInsurance={selectedPatient.insurance}
+                  drafts={planVoiceDrafts}
+                  autoSave={planVoiceAutoSave}
+                  isSaving={savePlanVoiceBatchMutation.isPending}
+                  lastHeardText={planLastVoiceText}
+                  title="Ditado por Voz · Plano de Tratamento"
+                  saveButtonLabel={(count) =>
+                    count === 1 ? "Incluir 1 no Plano" : `Incluir ${count} no Plano`
+                  }
+                  onAutoSaveChange={setPlanVoiceAutoSave}
+                  onVoiceTranscript={handlePlanVoiceTranscript}
+                  onUpdateDraft={handleUpdatePlanVoiceDraft}
+                  onToggleDraftSurface={handleTogglePlanVoiceDraftSurface}
+                  onRemoveDraft={(id) =>
+                    setPlanVoiceDrafts((prev) => prev.filter((d) => d.id !== id))
+                  }
+                  onClearDrafts={() => setPlanVoiceDrafts([])}
+                  onSaveAllDrafts={() => savePlanVoiceBatchMutation.mutate(planVoiceDrafts)}
+                  onClose={() => setShowPlanVoiceBar(false)}
+                />
               )}
 
               {/* Formulário Rápido: Adicionar Procedimento ao Plano */}

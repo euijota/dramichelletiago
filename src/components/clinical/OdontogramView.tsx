@@ -499,7 +499,7 @@ export function OdontogramView({
             return prev;
           }
           const removed = prev[prev.length - 1];
-          toast.info(`Removido dente ${removed.toothNumber} da fila.`);
+          toast.info(`Removido ${formatProcedureTarget(removed.toothNumber)} da fila.`);
           return prev.slice(0, -1);
         });
         return;
@@ -546,7 +546,7 @@ export function OdontogramView({
         .join(", ");
       toast.success(`Adicionado à fila: ${summary}`);
       if (voiceAutoSave && hasAnyWarning) {
-        toast.warning("Item adicionado à fila para conferência das faces antes de salvar.");
+        toast.warning("Item adicionado à fila para conferência antes de salvar.");
       }
     }
 
@@ -947,6 +947,7 @@ export function OdontogramView({
           <div className="flex flex-wrap items-center gap-1.5">
             {REGION_OPTIONS.map((reg) => {
               const count = (toothMap.get(reg.code) || []).length;
+              const hasDraft = draftToothMap.has(reg.code);
               const active = selectedTooth === reg.code;
               return (
                 <button
@@ -960,9 +961,11 @@ export function OdontogramView({
                     "px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5",
                     active
                       ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                      : count > 0
-                        ? "bg-primary/8 text-foreground border-primary/35 hover:border-primary"
-                        : "bg-background text-muted-foreground border-border hover:text-foreground hover:bg-muted/50",
+                      : hasDraft
+                        ? "bg-accent text-accent-foreground border-primary ring-1 ring-primary/40"
+                        : count > 0
+                          ? "bg-primary/8 text-foreground border-primary/35 hover:border-primary"
+                          : "bg-background text-muted-foreground border-border hover:text-foreground hover:bg-muted/50",
                   )}
                 >
                   <span>{reg.label}</span>

@@ -243,3 +243,12 @@
 - **Correções técnicas e banco Supabase:**
   - `renderTemplate` unifica `confirmation_link` e `confirm_url`, direciona `[form::ckrmwdthrkctpid::]` / `[form::ckrmwdtcssmtpid::]` para `/anamnese` e avalia `{{#if ...}}` antes das variáveis eliminando quebras triplas quando links opcionais estão vazios.
   - `initializeDefaultTemplates` ("Restaurar padrões" no painel) passa a atualizar registros `is_default = true` já existentes no banco, e os 9 templates legados do Consultório.me em `public.message_templates` no Supabase foram atualizados e complementados com os demais tipos padrão + pós-falta + remarcação pela Dra. Michelle (14 templates no total).
+
+## 2026-12-11 — Ditado por Voz para toda a Tabela de Procedimentos e no Plano de Tratamento
+
+- **O quê:** expandido `src/lib/odontogram-voice.ts`, atualizado `OdontogramVoiceBar.tsx` e `OdontogramView.tsx`, e integrado o ditado por voz diretamente na aba **Plano de Tratamento Ativo** (`PatientsManager.tsx`).
+- **Por quê:** a versão inicial do ditado cobria apenas Dentística/Endo/Exo/Coroa/Faceta/Selante/Curativo e exigia número de dente FDI, impedindo ditar procedimentos como raspagem supragengival/subgengival, profilaxia, clareamento, próteses, alinhadores, HOF, laserterapia ou itens customizados da tabela — especialmente no Plano de Tratamento.
+- **Como funciona:**
+  - `parseOdontogramVoiceInput` agora reconhece todos os 30 procedimentos padrão e qualquer item customizado da tabela (por nome, código ou tokens clínicos), aceita procedimentos de região geral (`Boca Toda`, `Arcadas`, `Face / HOF`, `Sextantes`) sem número de dente, segmenta misturas de região + dente na mesma fala e ignora quantidades clínicas (ex.: `"botox 50 unidades"`).
+  - `OdontogramVoiceBar` passou a permitir editar o dente/região diretamente no rascunho e ocultar o seletor de faces quando o procedimento não exige faces.
+  - No Plano de Tratamento Ativo (`PatientsManager.tsx`), o botão `Ditar (Voz)` grava diretamente em `odontogram_procedures` com `defaultStatusOverride: "planned"` (e gera evolução em `clinical_records` caso o item seja ditado como concluído).

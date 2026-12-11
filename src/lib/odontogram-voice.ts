@@ -2,6 +2,8 @@ import {
   DECIDUOUS_TOOTH_NUMBERS,
   PERMANENT_TOOTH_NUMBERS,
   getSuggestedProcedurePrice,
+  isToothNumber,
+  targetTypeToDefaultToothNumber,
   type ClinicalProcedureCatalogItem,
 } from "@/lib/procedures";
 
@@ -12,7 +14,7 @@ export type VoiceControlAction = "undo" | "clear" | "save_all" | "stop";
 export interface ParsedOdontogramDraft {
   id: string;
   rawSegment: string;
-  toothNumber: number;
+  toothNumber: number; // 0..4 para regiões gerais ou 11..48 / 51..85 para dentes FDI
   surfaces: SurfaceCode[];
   declaredFaceCount: number | null;
   catalogItemId: string;
@@ -145,6 +147,108 @@ const PREPOSITION_FOLLOWERS = new Set([
   "meio",
 ]);
 
+/** Palavras genéricas demais para casar um procedimento da tabela isoladamente. */
+const GENERIC_CATALOG_STOPWORDS = new Set([
+  "de",
+  "da",
+  "do",
+  "das",
+  "dos",
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "com",
+  "sem",
+  "para",
+  "por",
+  "pelo",
+  "pela",
+  "uma",
+  "uns",
+  "umas",
+  "que",
+  "mais",
+  "ou",
+  "ao",
+  "aos",
+  "dente",
+  "elemento",
+  "face",
+  "faces",
+  "regiao",
+  "boca",
+  "toda",
+  "geral",
+  "arcada",
+  "superior",
+  "inferior",
+  "sextante",
+  "sextantes",
+  "consulta",
+  "tratamento",
+  "procedimento",
+  "atendimento",
+  "clinica",
+  "clinico",
+  "dental",
+  "odontologico",
+  "odontologica",
+  "sessao",
+  "simples",
+  "total",
+  "parcial",
+  "direta",
+  "composta",
+  "preventivo",
+  "preventiva",
+  "terapeutica",
+  "mensal",
+  "inicial",
+  "registro",
+  "odontograma",
+  "concluido",
+  "concluida",
+  "realizado",
+  "realizada",
+  "feito",
+  "feita",
+  "planejado",
+  "planejada",
+  "andamento",
+  "iniciado",
+  "iniciada",
+  "estetica",
+  "estetico",
+  "infantil",
+  "permanente",
+  "adicional",
+  "plano",
+  "oclusal",
+  "oclusais",
+  "mesial",
+  "distal",
+  "vestibular",
+  "vestibulares",
+  "lingual",
+  "linguais",
+  "palatina",
+  "palatino",
+  "palatal",
+  "palatinas",
+  "incisal",
+  "incisais",
+]);
+
+/** Palavras-chave que caracterizam procedimentos de Dentística (restauração por faces). */
+const RESTORATIVE_HINT_REGEX =
+  /\b(?:carie|caries|cariado|cariada|restauracao|restaurar|resina|infiltracao|infiltrada|troca|deficiente|fratura|fraturado|fraturada|quebrado|quebrada)\b/;
+
+/** Palavras-chave de procedimentos que podem ser ditados sem número de dente (para segmentação). */
+const STANDALONE_PROC_HINT_REGEX =
+  /\b(?:raspagem|tartarectomia|tartaro|alisamento|curetagem|gengivoplastia|gengivectomia|aumento\s+de\s+coroa|profilaxia|limpeza|fluor|atf|ohb|avaliacao|planejamento|clareamento|dentflex|ppr|protese|dentadura|placa|bruxismo|alinhador(?:es)?|esthetic\s+aligner|setup|manutencao\s+ortodontica|manutencao\s+orto|aparelho|ortodontia|toxina|botox|fios?\s+pdo|pdo|bioestimulacao|preenchimento|hialuronico|odontopediatria|condicionamento|laserterapia|laser|radiografia|periapical|interproximal|raio\s*x|rx|urgencia|alivio\s+de\s+dor)\b/;
+
 let draftCounter = 0;
 
 function nextDraftId(): string {
@@ -157,7 +261,7 @@ export function normalizeVoiceText(value: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[()[\]{}]/g, " ")
+    .replace(/[()[\]{}/–—]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -179,31 +283,202 @@ function findControlAction(raw: string): VoiceControlAction | null {
   return null;
 }
 
-function splitSegments(raw: string): string[] {
-  const chunks = raw
+function extractSignificantTokens(normText: string): string[] {
+  return normText
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && !GENERIC_CATALOG_STOPWORDS.has(token));
+}
+
+function tokensMatch(spokenToken: string, catalogToken: string): number {
+  if (spokenToken === catalogToken) return 3;
+  // Plurais / gênero simples ou radical clínico (ex.: "raspagem"/"raspagens", "implante"/"implantes")
+  if (spokenToken.length >= 5 && catalogToken.length >= 5) {
+    if (spokenToken.startsWith(catalogToken) || catalogToken.startsWith(spokenToken)) {
+      return 2;
+    }
+    if (spokenToken.slice(0, 5) === catalogToken.slice(0, 5)) {
+      return 1.5;
+    }
+  }
+  return 0;
+}
+
+function matchCatalogByText(
+  normSegment: string,
+  catalog: ClinicalProcedureCatalogItem[],
+  onlyCustom = false,
+): ClinicalProcedureCatalogItem | null {
+  const candidates = onlyCustom ? catalog.filter((item) => item.isCustom) : catalog;
+  if (candidates.length === 0) return null;
+
+  // Remove prefixos de dente/região/status para pontuar o nome real do procedimento
+  const stripped = normSegment
+    .replace(/\b(?:dente|elemento|no|na|numero)\s+\d{2}\b/g, " ")
+    .replace(/\b\d+\s*(?:ou\s+mais\s*)?faces?\b/g, " ")
+    .replace(/\b(?:arcada\s+(?:superior|inferior)|boca\s+toda|sextantes?)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const spokenTokens = extractSignificantTokens(stripped);
+  const fullNormalized = stripped || normSegment;
+
+  let bestItem: ClinicalProcedureCatalogItem | null = null;
+  let bestScore = 0;
+
+  for (const item of candidates) {
+    const normCode = normalizeVoiceText(item.code || "");
+    if (normCode.length >= 4 && new RegExp(`\\b${normCode}\\b`).test(normSegment)) {
+      return item;
+    }
+
+    const normName = normalizeVoiceText(item.name);
+    let score = 0;
+
+    if (normName.length >= 4 && fullNormalized.includes(normName)) {
+      score = 100 + normName.length;
+    } else if (spokenTokens.length > 0) {
+      const nameTokens = extractSignificantTokens(normName);
+      if (nameTokens.length === 0) continue;
+
+      let matchedPoints = 0;
+      let matchedCount = 0;
+      for (const nt of nameTokens) {
+        let bestForToken = 0;
+        for (const st of spokenTokens) {
+          const pts = tokensMatch(st, nt);
+          if (pts > bestForToken) bestForToken = pts;
+        }
+        if (bestForToken > 0) {
+          matchedPoints += bestForToken;
+          matchedCount += 1;
+        }
+      }
+
+      if (matchedCount === 0) continue;
+
+      // Exige pelo menos um match exato (3 pts) ou 2+ tokens convergentes
+      const coverage = matchedCount / nameTokens.length;
+      if (matchedPoints >= 3 || (matchedCount >= 2 && coverage >= 0.5)) {
+        score = matchedPoints * 10 + coverage * 15 + (item.isCustom ? 2 : 0);
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestItem = item;
+    }
+  }
+
+  return bestScore >= 30 ? bestItem : null;
+}
+
+function looksLikeStandaloneProcedure(rawChunk: string, catalog: ClinicalProcedureCatalogItem[]) {
+  const norm = normalizeVoiceText(rawChunk);
+  if (!norm) return false;
+  if (/\b(?:dente|elemento)\b/.test(norm)) return true;
+  if (STANDALONE_PROC_HINT_REGEX.test(norm)) return true;
+  if (
+    /\b(?:extracao|exodontia|extrair|canal|endo|endodontia|pulpectomia|coroa|faceta|selante|curativo|forramento|ausente)\b/.test(
+      norm,
+    )
+  ) {
+    return true;
+  }
+  return matchCatalogByText(norm, catalog) !== null;
+}
+
+function isBareToothPrefix(rawChunk: string): boolean {
+  const prepared = convertSpokenNumbersForTooth(normalizeVoiceText(rawChunk));
+  return /^(?:no\s+|na\s+)?(?:dente|elemento)?\s*\d{2}$/.test(prepared.trim());
+}
+
+function splitSegments(raw: string, catalog: ClinicalProcedureCatalogItem[]): string[] {
+  const primaryChunks = raw
     .split(/[;\n\r]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const result: string[] = [];
-  for (const chunk of chunks) {
-    let toothMentionCount = 0;
-    const expanded = chunk.replace(
-      /(?:,\s*|\.\s+|\s+e\s+|\s+)?\b(?:dente|elemento)\b/gi,
-      (match) => {
-        toothMentionCount += 1;
-        if (toothMentionCount === 1) {
-          return match;
-        }
-        // Remove leading separator (", ", ". ", " e ", or whitespace) when starting a new tooth segment
-        const keywordOnly = match.replace(/^(?:,\s*|\.\s+|\s+e\s+|\s+)/i, "");
-        return `|${keywordOnly}`;
-      },
+  const afterToothSplit: string[] = [];
+  for (const chunk of primaryChunks) {
+    // 1. Se começar com procedimento independente seguido de "e dente XX" / ", dente XX", separa antes do 1º dente
+    const leadingProcPlusTooth = chunk.match(
+      /^(.+?)(?:,\s*|\s+e\s+)(\b(?:dente|elemento)\b[\s\S]*)$/i,
     );
+    let workingChunks: string[];
+    if (
+      leadingProcPlusTooth &&
+      !isBareToothPrefix(leadingProcPlusTooth[1]) &&
+      !RESTORATIVE_HINT_REGEX.test(normalizeVoiceText(leadingProcPlusTooth[1])) &&
+      looksLikeStandaloneProcedure(leadingProcPlusTooth[1], catalog)
+    ) {
+      workingChunks = [leadingProcPlusTooth[1].trim(), leadingProcPlusTooth[2].trim()];
+    } else {
+      workingChunks = [chunk];
+    }
 
-    for (const part of expanded.split("|")) {
-      const trimmed = part.trim().replace(/^[,.\s]+|[,.\s]+$/g, "");
-      if (trimmed) result.push(trimmed);
+    // 2. Separa múltiplas menções de "dente" / "elemento" dentro do mesmo trecho
+    for (const sub of workingChunks) {
+      let toothMentionCount = 0;
+      const expanded = sub.replace(
+        /(?:,\s*|\.\s+|\s+e\s+|\s+)?\b(?:dente|elemento)\b/gi,
+        (match) => {
+          toothMentionCount += 1;
+          if (toothMentionCount === 1) {
+            return match;
+          }
+          const keywordOnly = match.replace(/^(?:,\s*|\.\s+|\s+e\s+|\s+)/i, "");
+          return `|${keywordOnly}`;
+        },
+      );
+
+      for (const part of expanded.split("|")) {
+        const trimmed = part.trim().replace(/^[,.\s]+|[,.\s]+$/g, "");
+        if (trimmed) afterToothSplit.push(trimmed);
+      }
+    }
+  }
+
+  // 3. Separa listas separadas por vírgula entre procedimentos distintos
+  //    (ex.: "raspagem, profilaxia, clareamento" ou "dente 16 2 faces DO, raspagem"),
+  //    sem quebrar "Dente 16, 2 faces DO", "Dente 24, cárie MO", "Dente 11, faceta V" nem "raspagem, concluído".
+  const result: string[] = [];
+  for (const piece of afterToothSplit) {
+    const commaParts = piece
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    if (commaParts.length <= 1) {
+      // Também separa "<dente + faces> e <procedimento geral>" (ex.: "dente 16 DO e raspagem")
+      const toothThenGeneral = piece.match(/^(.+?)\s+e\s+(.+)$/i);
+      if (
+        toothThenGeneral &&
+        extractToothNumber(normalizeVoiceText(toothThenGeneral[1])).toothNumber !== null &&
+        !isBareToothPrefix(toothThenGeneral[1]) &&
+        STANDALONE_PROC_HINT_REGEX.test(normalizeVoiceText(toothThenGeneral[2]))
+      ) {
+        result.push(toothThenGeneral[1].trim(), toothThenGeneral[2].trim());
+      } else {
+        result.push(piece);
+      }
+      continue;
+    }
+
+    let current = commaParts[0];
+    for (let i = 1; i < commaParts.length; i++) {
+      const nextPart = commaParts[i];
+      const shouldSplit =
+        !isBareToothPrefix(current) && looksLikeStandaloneProcedure(nextPart, catalog);
+
+      if (shouldSplit) {
+        result.push(current);
+        current = nextPart;
+      } else {
+        current = `${current}, ${nextPart}`;
+      }
+    }
+    if (current.trim()) {
+      result.push(current.trim());
     }
   }
 
@@ -231,7 +506,7 @@ function convertSpokenNumbersForTooth(norm: string): string {
     }
   }
 
-  // Digit-by-digit after "dente" / "elemento" / "no" (ex: "dente um seis" -> "dente 16")
+  // Digit-by-digit after "dente" / "elemento" (ex: "dente um seis" -> "dente 16")
   const digitNames = Object.keys(UNIT_WORDS).join("|");
   const digitPairRegex = new RegExp(
     `\\b(dente|elemento)\\s+(${digitNames})\\s+(${digitNames})\\b`,
@@ -274,8 +549,12 @@ function extractToothNumber(normSegment: string): {
     return { toothNumber: null, invalidCandidate: num, afterToothText: prepared };
   }
 
-  // 2. Fallback: first 2-digit number in segment
-  const anyTwoDigit = prepared.match(/\b(\d{2})\b/);
+  // 2. Fallback: first 2-digit number not followed by clinical dosage/unit words (ex.: "50 unidades", "35 %", "15 dias")
+  const cleanedForUnits = prepared.replace(
+    /\b\d{2}\s*(?:unidades?|u\b|ml|mg|%|por\s+cento|minutos?|min\b|dias?|meses?|reais?)\b/g,
+    " ",
+  );
+  const anyTwoDigit = cleanedForUnits.match(/\b(\d{2})\b/);
   if (anyTwoDigit) {
     const num = Number(anyTwoDigit[1]);
     if (VALID_TOOTH_SET.has(num)) {
@@ -283,13 +562,33 @@ function extractToothNumber(normSegment: string): {
       return {
         toothNumber: num,
         invalidCandidate: null,
-        afterToothText: prepared.slice(idx).trim(),
+        afterToothText: cleanedForUnits.slice(idx).trim(),
       };
     }
     return { toothNumber: null, invalidCandidate: num, afterToothText: prepared };
   }
 
   return { toothNumber: null, invalidCandidate: null, afterToothText: prepared };
+}
+
+/** Detecta região geral falada explicitamente (0..4 conforme REGION_OPTIONS em procedures.ts). */
+function extractExplicitRegionCode(normSegment: string): number | null {
+  if (/\b(?:terco\s+superior|face|facial|rosto|hof|labial|labios?)\b/.test(normSegment)) {
+    return 3; // Face / HOF
+  }
+  if (/\b(?:arcada\s+superior|maxila|superior)\b/.test(normSegment)) {
+    return 1; // Arcada Superior
+  }
+  if (/\b(?:arcada\s+inferior|mandibula|inferior)\b/.test(normSegment)) {
+    return 2; // Arcada Inferior
+  }
+  if (/\b(?:sextantes?|por\s+sextante|periodontia)\b/.test(normSegment)) {
+    return 4; // Sextantes / Periodontia
+  }
+  if (/\b(?:boca\s+toda|boca\s+inteira|ambas\s+as?\s+arcadas?|geral)\b/.test(normSegment)) {
+    return 0; // Boca Toda / Geral
+  }
+  return null;
 }
 
 function extractDeclaredFaceCount(normSegment: string): number | null {
@@ -332,7 +631,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
   const matches: Array<{ index: number; codes: SurfaceCode[] }> = [];
 
   const scanFullAndCompounds = (text: string, baseOffset: number) => {
-    // 1. Compound clinical terms (e.g. "mesio-ocluso-distal", "disto-oclusal")
     for (const rule of COMPOUND_SURFACE_RULES) {
       rule.pattern.lastIndex = 0;
       let m: RegExpExecArray | null;
@@ -341,7 +639,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
       }
     }
 
-    // 2. Full surface names anywhere in segment (safe from prepositions)
     for (const rule of SINGLE_SURFACE_WORD_RULES) {
       rule.pattern.lastIndex = 0;
       let m: RegExpExecArray | null;
@@ -351,13 +648,11 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
     }
   };
 
-  // Full words before tooth (e.g. "cárie mesial oclusal no dente 16")
   const beforeToothLen = Math.max(0, fullNorm.length - afterToothText.length);
   const beforeToothText = fullNorm.slice(0, beforeToothLen);
   scanFullAndCompounds(beforeToothText, 0);
   scanFullAndCompounds(afterToothText, beforeToothLen);
 
-  // Strip already-matched full words from afterToothText to avoid double-reading
   let cleanAfter = afterToothText;
   for (const rule of COMPOUND_SURFACE_RULES) {
     cleanAfter = cleanAfter.replace(rule.pattern, (s) => " ".repeat(s.length));
@@ -366,7 +661,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
     cleanAfter = cleanAfter.replace(rule.pattern, (s) => " ".repeat(s.length));
   }
 
-  // Tokenize cleanAfter to safely detect "do", "modo", combined acronyms ("DO", "MOD"), and single letters
   const tokenRegex = /[a-z0-9]+/g;
   const tokens: Array<{ word: string; index: number }> = [];
   let tm: RegExpExecArray | null;
@@ -376,7 +670,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
 
   const consumedTokenIndices = new Set<number>();
 
-  // Handle multi-token phonetic sequences first (e.g. "de o", "d o", "m o d", "m o")
   for (let i = 0; i < tokens.length; i++) {
     const w0 = tokens[i].word;
     const w1 = tokens[i + 1]?.word;
@@ -422,7 +715,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
     const nextWord = tokens[i + 1]?.word;
     const prevWord = tokens[i - 1]?.word;
 
-    // Avoid Portuguese preposition "do <noun>"
     if (word === "do") {
       if (nextWord && PREPOSITION_FOLLOWERS.has(nextWord)) {
         continue;
@@ -432,16 +724,13 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
     }
 
     if (word === "modo") {
-      // "modo" happens frequently in pt-BR STT for "M O D"
       if (prevWord === "face" || prevWord === "faces" || !nextWord || nextWord === "carie") {
         matches.push({ index: beforeToothLen + index, codes: ["M", "O", "D"] });
       }
       continue;
     }
 
-    // Combined surface acronyms of 2 to 5 chars exclusively from [modvlpi]
     if (/^[modvlpi]{2,5}$/.test(word) && word !== "di" && word !== "vi") {
-      // Guard against common Portuguese words composed only of those letters
       const PT_NON_SURFACE_WORDS = new Set([
         "do",
         "da",
@@ -465,6 +754,7 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
         "mimo",
         "domo",
         "lodo",
+        "pdo",
       ]);
       if (!PT_NON_SURFACE_WORDS.has(word)) {
         const mapped = word
@@ -478,7 +768,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
       }
     }
 
-    // Explicit "di" or "vi" when immediately after face/faces or end of segment
     if (
       (word === "di" || word === "vi") &&
       (prevWord === "face" || prevWord === "faces" || !nextWord)
@@ -491,7 +780,6 @@ function extractSurfaces(fullNorm: string, afterToothText: string): SurfaceCode[
       continue;
     }
 
-    // Single isolated letter [modvlpi] after tooth
     if (/^[modvlpi]$/.test(word)) {
       if (word === "o" && nextWord && PREPOSITION_FOLLOWERS.has(nextWord)) {
         continue;
@@ -550,69 +838,193 @@ export function selectRestorativeProcedureByFaceCount(
   return { item, cost };
 }
 
-function selectProcedureForSegment(
+function selectSpecificProcedure(
   normSegment: string,
-  toothNumber: number,
-  surfaces: SurfaceCode[],
-  declaredFaceCount: number | null,
+  toothNumber: number | null,
   catalog: ClinicalProcedureCatalogItem[],
 ): ClinicalProcedureCatalogItem | null {
-  // 1. Dente ausente / extraído
+  // 0. Se a clínica cadastrou um procedimento customizado que casa diretamente, prioriza-o
+  const customDirectMatch = matchCatalogByText(normSegment, catalog, true);
+  if (customDirectMatch) {
+    return customDirectMatch;
+  }
+
+  // 1. Periodontia (Raspagem supra/sub, Gengivoplastia)
+  if (/\b(?:raspagem|tartarectomia|tartaro|alisamento\s+radicular|curetagem)\b/.test(normSegment)) {
+    if (/\b(?:subgengival|sub\b|alisamento|radicular|curetagem|sextante)\b/.test(normSegment)) {
+      return findCatalogItem(catalog, "proc-raspagem-sub", ["raspagem", "subgengival"]);
+    }
+    return findCatalogItem(catalog, "proc-raspagem-supra", ["raspagem", "supragengival"]);
+  }
+  if (/\b(?:gengivoplastia|gengivectomia|aumento\s+de\s+coroa)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-gengivoplastia", ["gengivoplastia"]);
+  }
+
+  // 2. Clínica Geral & Prevenção / Odontopediatria prevenção
+  if (
+    /\b(?:odontopediatria|condicionamento)\b/.test(normSegment) ||
+    (/\b(?:profilaxia|limpeza|fluor)\b/.test(normSegment) &&
+      /\b(?:infantil|crianca|pediatria|kids)\b/.test(normSegment))
+  ) {
+    return findCatalogItem(catalog, "proc-pediatria-prevencao", ["odontopediatria", "profilaxia"]);
+  }
+  if (/\b(?:profilaxia|limpeza|atf|ohb|aplicacao\s+de\s+fluor|fluor)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-profilaxia-atf", ["profilaxia"]);
+  }
+  if (
+    /\b(?:avaliacao|planejamento\s+odontologico|exame\s+clinico|consulta\s+inicial)\b/.test(
+      normSegment,
+    )
+  ) {
+    if (!/\b(?:digital|setup|3d|alinhador)\b/.test(normSegment)) {
+      return findCatalogItem(catalog, "proc-avaliacao-inicial", ["avaliacao"]);
+    }
+  }
+  if (
+    /\b(?:urgencia\s+endodontica|urgencia\s+endo|pulpectomia|medicacao\s+intracanal)\b/.test(
+      normSegment,
+    )
+  ) {
+    return findCatalogItem(catalog, "proc-urgencia-endo", ["urgencia", "endodontica"]);
+  }
+  if (/\b(?:urgencia|alivio\s+de\s+dor|emergencia)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-urgencia-alivio-dor", ["urgencia", "dor"]);
+  }
+
+  // 3. Dentística & Estética (Clareamento, Faceta, Selante, Curativo)
+  if (/\bclareamento\b/.test(normSegment)) {
+    if (
+      /\b(?:consultorio|sessao)\b/.test(normSegment) &&
+      !/\b(?:combinado|caseiro)\b/.test(normSegment)
+    ) {
+      return findCatalogItem(catalog, "proc-clareamento-consultorio", [
+        "clareamento",
+        "consultorio",
+      ]);
+    }
+    return findCatalogItem(catalog, "proc-clareamento-combinado", ["clareamento", "combinado"]);
+  }
+  if (/\bfaceta\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-faceta-resina", ["faceta", "resina"]);
+  }
+  if (/\bselante\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-selante-preventivo", ["selante"]);
+  }
+  if (/\b(?:curativo|forramento|civ|dycal|provisorio|ionomero)\b/.test(normSegment)) {
+    if (!/\bcoroa\b/.test(normSegment)) {
+      return findCatalogItem(catalog, "proc-curativo-civ", ["curativo"]);
+    }
+  }
+
+  // 4. Dente ausente / extraído
   if (/\b(?:ausente|extraido|faltando)\b/.test(normSegment)) {
     return findCatalogItem(catalog, "proc-dente-ausente", ["ausente"]);
   }
 
-  // 2. Exodontia / Extração
+  // 5. Cirurgia & Exodontia
   if (/\b(?:extracao|exodontia|extrair)\b/.test(normSegment)) {
-    if (/\b(?:siso|incluso|terceiro molar)\b/.test(normSegment)) {
+    if (/\b(?:siso|incluso|terceiro\s+molar)\b/.test(normSegment)) {
       return findCatalogItem(catalog, "proc-exodontia-siso", ["siso"]);
     }
     if (/\b(?:raiz|residual|radicular)\b/.test(normSegment)) {
       return findCatalogItem(catalog, "proc-exodontia-raiz", ["raiz", "residual"]);
     }
-    if (toothNumber >= 51 && toothNumber <= 85) {
+    if (
+      (toothNumber !== null && toothNumber >= 51 && toothNumber <= 85) ||
+      /\b(?:deciduo|leite|infantil)\b/.test(normSegment)
+    ) {
       return findCatalogItem(catalog, "proc-exodontia-deciduo", ["exodontia", "deciduo"]);
     }
     return findCatalogItem(catalog, "proc-exodontia-simples", ["exodontia", "simples"]);
   }
 
-  // 3. Endodontia / Canal
-  if (/\b(?:canal|endo|endodontia|pulpectomia)\b/.test(normSegment)) {
-    if (MOLAR_TOOTH_SET.has(toothNumber)) {
+  // 6. Endodontia / Canal
+  if (/\b(?:canal|endo|endodontia)\b/.test(normSegment)) {
+    if (
+      /\bmultirradicular\b/.test(normSegment) ||
+      (toothNumber !== null && MOLAR_TOOTH_SET.has(toothNumber))
+    ) {
       return findCatalogItem(catalog, "proc-endo-multirradicular", ["canal", "multirradicular"]);
     }
-    if (UPPER_PREMOLAR_TOOTH_SET.has(toothNumber)) {
+    if (
+      /\bbirradicular\b/.test(normSegment) ||
+      (toothNumber !== null && UPPER_PREMOLAR_TOOTH_SET.has(toothNumber))
+    ) {
       return findCatalogItem(catalog, "proc-endo-birradicular", ["canal", "birradicular"]);
     }
     return findCatalogItem(catalog, "proc-endo-unirradicular", ["canal", "unirradicular"]);
   }
 
-  // 4. Coroa
+  // 7. Prótese & Reabilitação
   if (/\bcoroa\s+provisoria\b/.test(normSegment)) {
     return findCatalogItem(catalog, "proc-coroa-provisoria", ["coroa", "provisoria"]);
   }
   if (/\bcoroa\b/.test(normSegment)) {
     return findCatalogItem(catalog, "proc-coroa-total", ["coroa", "total"]);
   }
-
-  // 5. Faceta
-  if (/\bfaceta\b/.test(normSegment)) {
-    return findCatalogItem(catalog, "proc-faceta-resina", ["faceta", "resina"]);
+  if (
+    /\b(?:dentflex|protese\s+(?:parcial\s+)?(?:removivel\s+)?flexivel|ppr\s+flexivel|flexivel)\b/.test(
+      normSegment,
+    )
+  ) {
+    return findCatalogItem(catalog, "proc-protese-dentflex", ["dentflex"]);
+  }
+  if (/\b(?:ppr|protese\s+parcial|estrutura\s+metalica|roach)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-protese-ppr", ["ppr"]);
+  }
+  if (/\b(?:protese\s+total|dentadura|pt\s+(?:superior|inferior))\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-protese-total", ["protese", "total"]);
+  }
+  if (
+    /\b(?:placa\s+miorrelaxante|placa\s+(?:de\s+)?bruxismo|placa\s+oclusal|placa\s+atm|miorrelaxante|bruxismo|placa)\b/.test(
+      normSegment,
+    )
+  ) {
+    if (!/\b(?:toxina|botox|alinhador)\b/.test(normSegment)) {
+      return findCatalogItem(catalog, "proc-placa-miorrelaxante", ["placa", "miorrelaxante"]);
+    }
   }
 
-  // 6. Selante
-  if (/\bselante\b/.test(normSegment)) {
-    return findCatalogItem(catalog, "proc-selante-preventivo", ["selante"]);
+  // 8. Ortodontia & Alinhadores
+  if (/\b(?:setup|setup\s*3d|planejamento\s+digital)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-aligner-setup", ["setup"]);
+  }
+  if (/\b(?:esthetic\s+aligner|alinhador(?:es)?)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-aligner-manutencao", ["alinhadores"]);
+  }
+  if (
+    /\b(?:manutencao\s+ortodontica|manutencao\s+orto|aparelho\s+ortodontico|ortodontia)\b/.test(
+      normSegment,
+    )
+  ) {
+    return findCatalogItem(catalog, "proc-manutencao-orto", ["manutencao", "ortodontica"]);
   }
 
-  // 7. Curativo / Forramento
-  if (/\b(?:curativo|forramento|civ|dycal|provisorio)\b/.test(normSegment)) {
-    return findCatalogItem(catalog, "proc-curativo-civ", ["curativo"]);
+  // 9. Harmonização Orofacial (HOF)
+  if (/\b(?:toxina|botulinica|botox)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-hof-toxina", ["toxina"]);
+  }
+  if (/\b(?:fios?\s+(?:de\s+)?(?:sustentacao|pdo)|pdo|bioestimulacao)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-hof-fios-pdo", ["pdo"]);
+  }
+  if (/\b(?:preenchimento|acido\s+hialuronico|hialuronico)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-hof-preenchimento", ["preenchimento"]);
   }
 
-  // 8. Padrão Dentística (cárie, restauração, resina, infiltração, troca, fratura, ou dente + faces)
-  const effectiveFaceCount = surfaces.length > 0 ? surfaces.length : (declaredFaceCount ?? 1);
-  return selectRestorativeProcedureByFaceCount(catalog, effectiveFaceCount).item;
+  // 10. Radiologia & Laserterapia
+  if (/\b(?:laserterapia|laser)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-laserterapia-sessao", ["laserterapia"]);
+  }
+  if (/\b(?:radiografia|periapical|interproximal|raio\s*x|rx)\b/.test(normSegment)) {
+    return findCatalogItem(catalog, "proc-rx-periapical", ["radiografia"]);
+  }
+
+  // 11. Busca genérica por nome/código em toda a tabela (cobre novos procedimentos padrão ou editados)
+  if (!RESTORATIVE_HINT_REGEX.test(normSegment)) {
+    return matchCatalogByText(normSegment, catalog, false);
+  }
+
+  return null;
 }
 
 function extractStatus(
@@ -626,6 +1038,9 @@ function extractStatus(
   }
   if (/\b(?:em andamento|andamento|iniciado|iniciada)\b/.test(normSegment)) {
     return "in_progress";
+  }
+  if (/\b(?:planejado|planejada|a realizar|orcamento)\b/.test(normSegment)) {
+    return "planned";
   }
   return defaultStatus;
 }
@@ -657,6 +1072,8 @@ export function parseOdontogramVoiceInput(
   options: {
     catalog: ClinicalProcedureCatalogItem[];
     patientInsurance?: string | null;
+    /** Quando usado no Plano de Tratamento, permite padronizar itens novos como "planned". */
+    defaultStatusOverride?: "planned" | "completed";
   },
 ): VoiceParseResult {
   const raw = transcript.trim();
@@ -678,7 +1095,7 @@ export function parseOdontogramVoiceInput(
     };
   }
 
-  const segments = splitSegments(raw);
+  const segments = splitSegments(raw, catalog);
   const entries: ParsedOdontogramDraft[] = [];
   const ignoredSegments: string[] = [];
 
@@ -686,51 +1103,79 @@ export function parseOdontogramVoiceInput(
     const normSegment = normalizeVoiceText(segment);
     const { toothNumber, invalidCandidate, afterToothText } = extractToothNumber(normSegment);
 
-    if (!toothNumber) {
-      if (invalidCandidate !== null) {
-        ignoredSegments.push(`${segment} (dente ${invalidCandidate} inválido)`);
-      } else {
-        ignoredSegments.push(segment);
+    if (invalidCandidate !== null) {
+      ignoredSegments.push(`${segment} (dente ${invalidCandidate} inválido)`);
+      continue;
+    }
+
+    const specificItem = selectSpecificProcedure(normSegment, toothNumber, catalog);
+    let catalogItem: ClinicalProcedureCatalogItem | null = specificItem;
+    let resolvedToothNumber: number;
+    let surfaces: SurfaceCode[] = [];
+    let declaredFaceCount: number | null = null;
+    let warning: string | undefined;
+
+    if (toothNumber !== null) {
+      // Dente FDI explícito
+      resolvedToothNumber = toothNumber;
+      declaredFaceCount = extractDeclaredFaceCount(normSegment);
+      const rawSurfaces = extractSurfaces(normSegment, afterToothText);
+
+      if (!catalogItem) {
+        // Fallback Dentística (restauração em resina por quantidade de faces)
+        const effectiveFaceCount =
+          rawSurfaces.length > 0 ? rawSurfaces.length : (declaredFaceCount ?? 1);
+        catalogItem = selectRestorativeProcedureByFaceCount(catalog, effectiveFaceCount).item;
       }
-      continue;
+
+      if (!catalogItem) {
+        ignoredSegments.push(segment);
+        continue;
+      }
+
+      surfaces = catalogItem.requiresSurfaces ? rawSurfaces : [];
+      if (catalogItem.requiresSurfaces) {
+        if (
+          declaredFaceCount !== null &&
+          surfaces.length > 0 &&
+          declaredFaceCount !== surfaces.length
+        ) {
+          warning = `Você falou ${declaredFaceCount} face(s), mas foram reconhecidas ${surfaces.length} (${surfaces.join(", ")}). Confira antes de salvar.`;
+        } else if (surfaces.length === 0) {
+          warning =
+            "Nenhuma face específica reconhecida. Selecione as faces (O, M, D, V, L) antes de salvar.";
+        }
+      }
+    } else {
+      // Sem número de dente: libera qualquer procedimento reconhecido da tabela
+      if (!catalogItem) {
+        ignoredSegments.push(segment);
+        continue;
+      }
+
+      const explicitRegion = extractExplicitRegionCode(normSegment);
+      if (explicitRegion !== null) {
+        resolvedToothNumber = explicitRegion;
+      } else if (catalogItem.defaultTargetType === "tooth") {
+        resolvedToothNumber = 0; // Boca Toda / Geral até a doutora escolher o dente específico
+        warning =
+          "Procedimento dental sem número de dente informado. Selecione o dente ou região antes de salvar.";
+      } else {
+        resolvedToothNumber = targetTypeToDefaultToothNumber(catalogItem.defaultTargetType);
+      }
+
+      surfaces = [];
     }
 
-    const declaredFaceCount = extractDeclaredFaceCount(normSegment);
-    const surfaces = extractSurfaces(normSegment, afterToothText);
-
-    const catalogItem = selectProcedureForSegment(
-      normSegment,
-      toothNumber,
-      surfaces,
-      declaredFaceCount,
-      catalog,
-    );
-
-    if (!catalogItem) {
-      ignoredSegments.push(segment);
-      continue;
-    }
-
-    const status = extractStatus(normSegment, catalogItem.defaultStatus);
+    const baseDefaultStatus = options.defaultStatusOverride ?? catalogItem.defaultStatus;
+    const status = extractStatus(normSegment, baseDefaultStatus);
     const cost = getSuggestedProcedurePrice(catalogItem, options.patientInsurance);
     const notes = extractNotes(normSegment);
-
-    let warning: string | undefined;
-    if (
-      declaredFaceCount !== null &&
-      surfaces.length > 0 &&
-      declaredFaceCount !== surfaces.length
-    ) {
-      warning = `Você falou ${declaredFaceCount} face(s), mas foram reconhecidas ${surfaces.length} (${surfaces.join(", ")}). Confira antes de salvar.`;
-    } else if (catalogItem.requiresSurfaces && surfaces.length === 0) {
-      warning =
-        "Nenhuma face específica reconhecida. Selecione as faces (O, M, D, V, L) antes de salvar.";
-    }
 
     entries.push({
       id: nextDraftId(),
       rawSegment: segment,
-      toothNumber,
+      toothNumber: isToothNumber(resolvedToothNumber) ? resolvedToothNumber : resolvedToothNumber,
       surfaces,
       declaredFaceCount,
       catalogItemId: catalogItem.id,
@@ -747,8 +1192,8 @@ export function parseOdontogramVoiceInput(
       kind: "unrecognized",
       reason:
         ignoredSegments.length > 0
-          ? `Não identifiquei um dente FDI válido em: "${ignoredSegments[0]}". Ex.: "dente 16 2 faces DO".`
-          : 'Não identifiquei dente ou faces. Tente dizer: "dente 16 2 faces DO".',
+          ? `Não identifiquei procedimento ou dente válido em: "${ignoredSegments[0]}". Ex.: "raspagem", "profilaxia" ou "dente 16 2 faces DO".`
+          : 'Não identifiquei procedimento ou dente. Tente dizer: "raspagem", "profilaxia" ou "dente 16 2 faces DO".',
       raw,
     };
   }

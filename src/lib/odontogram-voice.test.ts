@@ -309,4 +309,223 @@ describe("odontogram-voice — Ditado pt-BR para Dentística", () => {
     const helper = selectRestorativeProcedureByFaceCount(customCatalog, 2, "CONVENIO");
     expect(helper.cost).toBe(195);
   });
+
+  it("reconhece raspagem supragengival, subgengival e com região ou dente explícito", () => {
+    for (const phrase of ["raspagem", "raspagem supragengival", "tartarectomia"]) {
+      const res = parseOdontogramVoiceInput(phrase, { catalog: DEFAULT_PROCEDURE_CATALOG });
+      expect(res.kind, phrase).toBe("entries");
+      if (res.kind !== "entries") continue;
+      expect(res.entries[0]).toMatchObject({
+        catalogItemId: "proc-raspagem-supra",
+        toothNumber: 0,
+        surfaces: [],
+        cost: 260,
+      });
+      expect(res.entries[0].warning).toBeUndefined();
+    }
+
+    for (const phrase of ["raspagem subgengival", "alisamento radicular"]) {
+      const res = parseOdontogramVoiceInput(phrase, { catalog: DEFAULT_PROCEDURE_CATALOG });
+      expect(res.kind, phrase).toBe("entries");
+      if (res.kind !== "entries") continue;
+      expect(res.entries[0]).toMatchObject({
+        catalogItemId: "proc-raspagem-sub",
+        toothNumber: 4,
+        surfaces: [],
+        cost: 320,
+      });
+      expect(res.entries[0].warning).toBeUndefined();
+    }
+
+    const arcadaInf = parseOdontogramVoiceInput("raspagem arcada inferior", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+    });
+    expect(arcadaInf.kind === "entries" && arcadaInf.entries[0]).toMatchObject({
+      catalogItemId: "proc-raspagem-supra",
+      toothNumber: 2,
+      surfaces: [],
+    });
+
+    const dente31 = parseOdontogramVoiceInput("raspagem dente 31", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+    });
+    expect(dente31.kind === "entries" && dente31.entries[0]).toMatchObject({
+      catalogItemId: "proc-raspagem-supra",
+      toothNumber: 31,
+      surfaces: [],
+    });
+  });
+
+  it("reconhece todas as categorias da tabela sem exigir número de dente", () => {
+    const expectations: Array<{ phrase: string; id: string; toothNumber: number }> = [
+      { phrase: "profilaxia", id: "proc-profilaxia-atf", toothNumber: 0 },
+      { phrase: "limpeza", id: "proc-profilaxia-atf", toothNumber: 0 },
+      { phrase: "avaliação clínica", id: "proc-avaliacao-inicial", toothNumber: 0 },
+      { phrase: "clareamento", id: "proc-clareamento-combinado", toothNumber: 0 },
+      { phrase: "clareamento de consultório", id: "proc-clareamento-consultorio", toothNumber: 0 },
+      { phrase: "gengivoplastia", id: "proc-gengivoplastia", toothNumber: 1 },
+      { phrase: "prótese total inferior", id: "proc-protese-total", toothNumber: 2 },
+      { phrase: "dentflex", id: "proc-protese-dentflex", toothNumber: 1 },
+      { phrase: "ppr", id: "proc-protese-ppr", toothNumber: 2 },
+      { phrase: "placa miorrelaxante", id: "proc-placa-miorrelaxante", toothNumber: 1 },
+      { phrase: "esthetic aligner", id: "proc-aligner-manutencao", toothNumber: 0 },
+      { phrase: "setup 3d", id: "proc-aligner-setup", toothNumber: 0 },
+      { phrase: "manutenção ortodôntica", id: "proc-manutencao-orto", toothNumber: 0 },
+      { phrase: "botox", id: "proc-hof-toxina", toothNumber: 3 },
+      { phrase: "toxina botulínica", id: "proc-hof-toxina", toothNumber: 3 },
+      { phrase: "fios pdo", id: "proc-hof-fios-pdo", toothNumber: 3 },
+      { phrase: "preenchimento ácido hialurônico", id: "proc-hof-preenchimento", toothNumber: 3 },
+      { phrase: "odontopediatria", id: "proc-pediatria-prevencao", toothNumber: 0 },
+      { phrase: "profilaxia infantil", id: "proc-pediatria-prevencao", toothNumber: 0 },
+      { phrase: "laserterapia", id: "proc-laserterapia-sessao", toothNumber: 0 },
+      { phrase: "radiografia periapical dente 16", id: "proc-rx-periapical", toothNumber: 16 },
+    ];
+
+    for (const { phrase, id, toothNumber } of expectations) {
+      const res = parseOdontogramVoiceInput(phrase, { catalog: DEFAULT_PROCEDURE_CATALOG });
+      expect(res.kind, `Falha para: ${phrase}`).toBe("entries");
+      if (res.kind !== "entries") continue;
+      expect(res.entries[0].catalogItemId, phrase).toBe(id);
+      expect(res.entries[0].toothNumber, phrase).toBe(toothNumber);
+      expect(res.entries[0].surfaces, phrase).toEqual([]);
+      expect(res.entries[0].warning, phrase).toBeUndefined();
+    }
+  });
+
+  it("reconhece procedimentos customizados adicionados na tabela pela clínica", () => {
+    const customCatalog: ClinicalProcedureCatalogItem[] = [
+      {
+        id: "proc-custom-bichectomia",
+        code: "CUST-01",
+        name: "Bichectomia Bilateral",
+        category: "Cirurgia & Exodontia",
+        defaultTargetType: "face",
+        requiresSurfaces: false,
+        defaultPriceParticular: 2200,
+        defaultPriceConvenio: 1800,
+        defaultStatus: "planned",
+        evolutionTemplate: "Bichectomia realizada.",
+        isCustom: true,
+      },
+      {
+        id: "proc-custom-pino",
+        code: "CUST-02",
+        name: "Pino de Fibra de Vidro",
+        category: "Prótese & Reabilitação",
+        defaultTargetType: "tooth",
+        requiresSurfaces: false,
+        defaultPriceParticular: 450,
+        defaultPriceConvenio: 280,
+        defaultStatus: "planned",
+        evolutionTemplate: "Cimentação de pino de fibra de vidro.",
+        isCustom: true,
+      },
+      {
+        id: "proc-custom-ultrassom",
+        code: "CUST-03",
+        name: "Raspagem com Ultrassom",
+        category: "Periodontia",
+        defaultTargetType: "mouth",
+        requiresSurfaces: false,
+        defaultPriceParticular: 310,
+        defaultPriceConvenio: 170,
+        defaultStatus: "planned",
+        evolutionTemplate: "Raspagem ultrassônica.",
+        isCustom: true,
+      },
+      ...DEFAULT_PROCEDURE_CATALOG,
+    ];
+
+    const bichec = parseOdontogramVoiceInput("bichectomia", { catalog: customCatalog });
+    expect(bichec.kind === "entries" && bichec.entries[0]).toMatchObject({
+      catalogItemId: "proc-custom-bichectomia",
+      toothNumber: 3,
+      cost: 2200,
+    });
+
+    const pino = parseOdontogramVoiceInput("dente 21 pino de fibra de vidro", {
+      catalog: customCatalog,
+    });
+    expect(pino.kind === "entries" && pino.entries[0]).toMatchObject({
+      catalogItemId: "proc-custom-pino",
+      toothNumber: 21,
+      cost: 450,
+    });
+
+    const raspUltra = parseOdontogramVoiceInput("raspagem com ultrassom", {
+      catalog: customCatalog,
+    });
+    expect(raspUltra.kind === "entries" && raspUltra.entries[0]).toMatchObject({
+      catalogItemId: "proc-custom-ultrassom",
+      toothNumber: 0,
+      cost: 310,
+    });
+  });
+
+  it("segmenta múltiplos procedimentos mistos na mesma fala (região + dente)", () => {
+    const res1 = parseOdontogramVoiceInput(
+      "raspagem supragengival, dente 16 2 faces DO, clareamento",
+      {
+        catalog: DEFAULT_PROCEDURE_CATALOG,
+      },
+    );
+    expect(res1.kind).toBe("entries");
+    if (res1.kind === "entries") {
+      expect(res1.entries.map((e) => [e.catalogItemId, e.toothNumber, e.surfaces])).toEqual([
+        ["proc-raspagem-supra", 0, []],
+        ["proc-restauracao-resina-2f", 16, ["D", "O"]],
+        ["proc-clareamento-combinado", 0, []],
+      ]);
+    }
+
+    const res2 = parseOdontogramVoiceInput("profilaxia e dente 24 cárie MO", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+    });
+    expect(res2.kind).toBe("entries");
+    if (res2.kind === "entries") {
+      expect(res2.entries.map((e) => [e.catalogItemId, e.toothNumber, e.surfaces])).toEqual([
+        ["proc-profilaxia-atf", 0, []],
+        ["proc-restauracao-resina-2f", 24, ["M", "O"]],
+      ]);
+    }
+
+    const res3 = parseOdontogramVoiceInput("dente 16 DO e raspagem", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+    });
+    expect(res3.kind).toBe("entries");
+    if (res3.kind === "entries") {
+      expect(res3.entries.map((e) => [e.catalogItemId, e.toothNumber, e.surfaces])).toEqual([
+        ["proc-restauracao-resina-2f", 16, ["D", "O"]],
+        ["proc-raspagem-supra", 0, []],
+      ]);
+    }
+  });
+
+  it('suporta defaultStatusOverride "planned" no Plano de Tratamento respeitando "concluído"', () => {
+    const planned = parseOdontogramVoiceInput("raspagem", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+      defaultStatusOverride: "planned",
+    });
+    expect(planned.kind === "entries" && planned.entries[0].status).toBe("planned");
+
+    const completed = parseOdontogramVoiceInput("raspagem concluída", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+      defaultStatusOverride: "planned",
+    });
+    expect(completed.kind === "entries" && completed.entries[0].status).toBe("completed");
+  });
+
+  it("ignora dosagens clínicas como '50 unidades' sem confundir com dente inválido", () => {
+    const botox = parseOdontogramVoiceInput("botox 50 unidades", {
+      catalog: DEFAULT_PROCEDURE_CATALOG,
+    });
+    expect(botox.kind).toBe("entries");
+    if (botox.kind !== "entries") return;
+    expect(botox.entries[0]).toMatchObject({
+      catalogItemId: "proc-hof-toxina",
+      toothNumber: 3,
+      surfaces: [],
+    });
+    expect(botox.ignoredSegments).toEqual([]);
+  });
 });
