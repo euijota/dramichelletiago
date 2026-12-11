@@ -54,16 +54,14 @@ export function buildWhatsAppReminderMessage(data: ReminderData): string {
       .confirmUrl;
 
   return (
-    `🦷 *Confirmação de Consulta — Dra. Michelle Barbosa Tiago*\n\n` +
-    `Olá, *${data.patientName}*!\n\n` +
-    `Passando para lembrar da sua consulta agendada:\n\n` +
-    `📅 *Data:* ${dateFormatted}\n` +
-    `⏰ *Horário:* ${data.appointmentTime}\n` +
-    `🩺 *Atendimento:* ${serviceName}\n` +
-    `📍 *Local:* Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
-    `👉 *Toque no link abaixo para Confirmar, Reagendar ou Cancelar:*\n` +
-    `${confirmUrl}\n\n` +
-    `Aguardamos você! 😊`
+    // Protocolo de confirmação: é pergunta, não lembrete — o paciente precisa responder.
+    `Oi, *${data.patientName}*! Aqui é da equipe da Dra. Michelle Barbosa Tiago. 🦷\n\n` +
+    `Sua consulta está reservada para:\n` +
+    `📅 *${dateFormatted}*, às *${data.appointmentTime}*\n` +
+    `🩺 ${serviceName}\n` +
+    `📍 Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
+    `*Posso confirmar sua presença?* É só responder aqui ou tocar no link:\n` +
+    `${confirmUrl}`
   );
 }
 

@@ -7,6 +7,7 @@ import { formatLongDate } from "@/lib/clinic";
 import { buildWhatsAppUniversalUrl } from "@/lib/crc";
 import { cn } from "@/lib/utils";
 import { loadFollowUps } from "@/lib/followups-data";
+import { loadNextAvailableSlot } from "@/lib/next-slot-data";
 import {
   type FollowUpItem,
   type FollowUpOutcome,
@@ -41,6 +42,13 @@ export function FollowUpQueue({
   } = useQuery({
     queryKey: ["crm_followups_queue"],
     queryFn: loadFollowUps,
+  });
+
+  // Para quem desmarcou: a mensagem já oferece o próximo horário livre.
+  const { data: nextSlot = null } = useQuery({
+    queryKey: ["next_available_slot"],
+    queryFn: loadNextAvailableSlot,
+    staleTime: 5 * 60_000,
   });
 
   const record = useMutation({
@@ -138,7 +146,7 @@ export function FollowUpQueue({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {item.phone && (
                   <a
-                    href={buildWhatsAppUniversalUrl(item.phone, followUpMessage(item))}
+                    href={buildWhatsAppUniversalUrl(item.phone, followUpMessage(item, nextSlot))}
                     target="_blank"
                     rel="noreferrer"
                     className="min-h-10 px-4 py-2 rounded-full bg-emerald-600 text-white font-semibold hover:bg-emerald-700 flex items-center gap-1.5"

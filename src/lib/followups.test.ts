@@ -86,7 +86,9 @@ describe("fila de follow-up", () => {
 
   it("mensagem usa o primeiro nome e muda conforme o motivo", () => {
     const [item] = buildFollowUps(base({ cancelled: [falta("p1")] }));
-    expect(followUpMessage(item)).toMatch(/^Olá, Ana!.*falta/);
+    expect(followUpMessage(item, null, "2026-12-06")).toMatch(
+      /^Oi, Ana!.*Sentimos sua falta ontem/,
+    );
     expect(phoneKey("12")).toBeNull();
   });
 });
