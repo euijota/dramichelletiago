@@ -182,6 +182,7 @@ export const initializeDefaultTemplates = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .handler(async () => {
     const { DEFAULT_TEMPLATES } = await import("@/lib/message-templates");
+    const nowIso = new Date().toISOString();
 
     for (const tmpl of DEFAULT_TEMPLATES) {
       const { data: existing } = await supabaseAdmin
@@ -191,7 +192,20 @@ export const initializeDefaultTemplates = createServerFn({ method: "POST" })
         .eq("is_default", true)
         .maybeSingle();
 
-      if (!existing) {
+      if (existing) {
+        await supabaseAdmin
+          .from("message_templates")
+          .update({
+            name: tmpl.name,
+            channel: tmpl.channel,
+            subject: tmpl.subject ?? null,
+            body: tmpl.body,
+            is_active: tmpl.is_active,
+            is_default: true,
+            updated_at: nowIso,
+          })
+          .eq("id", existing.id);
+      } else {
         await supabaseAdmin.from("message_templates").insert({
           ...tmpl,
           is_default: true,

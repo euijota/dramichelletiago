@@ -42,7 +42,12 @@ import {
   deleteMessageTemplate,
   initializeDefaultTemplates,
 } from "@/lib/message-templates-server";
-import type { MessageTemplate, TemplateType } from "@/lib/message-templates";
+import {
+  QUICK_WHATSAPP_TEMPLATES,
+  firstNameOf,
+  type MessageTemplate,
+  type TemplateType,
+} from "@/lib/message-templates";
 import {
   MessageSquare,
   Plus,
@@ -2069,11 +2074,11 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
                       onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
                       rows={6}
                       className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary font-mono text-xs"
-                      placeholder="Use variáveis: {{patient_name}}, {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{notes}}"
+                      placeholder="Use variáveis: {{patient_first_name}} ou {{patient_name}} (primeiro nome), {{patient_full_name}} (nome completo), {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{anamnesis_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{clinic_whatsapp_link}}, {{notes}}"
                     />
                     <p className="text-xs text-muted-foreground">
                       {
-                        "Variáveis: {{patient_name}}, {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{notes}}"
+                        "Variáveis: {{patient_first_name}} / {{patient_name}} (primeiro nome), {{patient_full_name}} (nome completo), {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{anamnesis_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{clinic_whatsapp_link}}, {{notes}}"
                       }
                     </p>
                   </div>
@@ -2120,49 +2125,24 @@ function buildReminderLink(appointment: Appointment, token?: string) {
 }
 
 function buildWhatsAppLink(appointment: Appointment) {
+  const first = firstNameOf(appointment.patient_name, appointment.patient_name);
   const serviceName = formatServiceNameForMessage(appointment.service_name);
-  const message = `Olá, ${appointment.patient_name}! Aqui é do consultório da ${CLINIC.shortName}. Sua consulta de ${serviceName} está agendada para ${formatLongDate(appointment.appointment_date)} às ${trimSeconds(appointment.appointment_time)}. Nosso endereço: ${CLINIC.address}. Até lá!`;
+  const dateLong = formatLongDate(appointment.appointment_date);
+  const timeShort = trimSeconds(appointment.appointment_time);
+
+  let message: string;
+  if (appointment.status === "cancelled" && appointment.cancellation_reason === NO_SHOW_REASON) {
+    message = `Olá, *${first}*! Sentimos a sua falta na consulta de *${dateLong} às ${timeShort}*. Está tudo bem com você? 🤍 Quando quiser, me avise qual dia e turno ficam melhores para separarmos um novo horário exclusivo com a *${CLINIC.shortName}*.`;
+  } else if (appointment.status === "cancelled") {
+    message = `Olá, *${first}*! Entendemos perfeitamente, imprevistos acontecem. Para você não ficar sem o seu acompanhamento com a *${CLINIC.shortName}*, qual dia e turno ficam melhores para reservarmos um novo horário?`;
+  } else if (appointment.status === "confirmed") {
+    message = `Olá, *${first}*! Tudo certo por aqui ✅ Seu horário para *${serviceName}* com a *${CLINIC.shortName}* está confirmado e reservado exclusivamente para *${dateLong} às ${timeShort}*. Se algo mudar, pode nos avisar com antecedência? Estamos te aguardando em ${CLINIC.address}!`;
+  } else {
+    message = `Olá, *${first}*! 😊 Sua consulta de *${serviceName}* com a *${CLINIC.shortName}* está reservada para *${dateLong} às ${timeShort}*. Esse horário é exclusivo seu — posso confirmar sua presença? (Endereço: ${CLINIC.address})`;
+  }
+
   return buildWhatsAppWebUrl(appointment.patient_phone, message);
 }
-
-const CONSULTORIO_ME_QUICK_TEMPLATES = [
-  {
-    id: "lembrete_adulto",
-    label: "Lembrete Adulto",
-    build: (name: string, dateStr: string, timeStr: string) =>
-      `Olá *${name}*, passando para lembrar da sua consulta, ${dateStr} às ${timeStr}.\n\n*OBSERVAÇÕES IMPORTANTES*\n• É importante que vocês cheguem no seu horário agendado.⏰\n• Caso não puder comparecer avisar com pelo menos 3h de antecedência.\n\nNosso endereço: ${CLINIC.name} — ${CLINIC.addressLine}, ${CLINIC.cityState}.`,
-  },
-  {
-    id: "lembrete_kids",
-    label: "Lembrete Kids",
-    build: (name: string, dateStr: string, timeStr: string) =>
-      `Olá, passando para lembrar da consulta do(a) *${name}*, ${dateStr} às ${timeStr}.\n\n*OBSERVAÇÕES IMPORTANTES*\n• É importante que vocês cheguem no seu horário agendado.⏰\n• Caso não puder comparecer avisar com pelo menos 3h de antecedência.\n\nNosso endereço: ${CLINIC.name} — ${CLINIC.addressLine}, ${CLINIC.cityState}.`,
-  },
-  {
-    id: "consulta_okay",
-    label: "Consulta Okay",
-    build: (name: string, dateStr: string, timeStr: string) =>
-      `Olá, a consulta do(a) *${name}* foi agendada com sucesso, será no *${dateStr} às ${timeStr}* !!\n\nNão se esqueça de chegar com _*alguns minutos de antecedência do horário agendado*_\n\nCaso não puder comparecer ou precisar reagendar a consulta, por favor entre em contato o mais breve possível.\n\nDesde já agradecemos por sua confiança no nosso serviço!!\n\n*${CLINIC.shortName}*`,
-  },
-  {
-    id: "retorno",
-    label: "Retorno",
-    build: (name: string, dateStr: string, timeStr: string) =>
-      `Olá, a consulta do(a) *${name}* foi agendada com sucesso, será *${dateStr}* às *${timeStr}* !!\n\nCaso não puder comparecer ou precisar reagendar a consulta, por favor entre em contato o mais breve possível.\n\nDesde já agradecemos por sua confiança no nosso serviço!!\n\n*${CLINIC.shortName}*`,
-  },
-  {
-    id: "remarcar_18",
-    label: "Remarcar pós 18h",
-    build: (name: string, dateStr: string, timeStr: string) =>
-      `Olá, tudo bem?☺️\n\nPassando para informá-lo(a) que a nossa clínica precisou alterar os protocolos referente ao seu horário de funcionamento. Por questões de segurança as atividades estarão sendo encerradas às 18h00.\n\nEntão diante do informado a consulta do(a) *${name}* será remarcada para *${dateStr}* às *${timeStr}*.\n\nAguardaremos a sua confirmação.😉✅\n\nObrigado pela sua compreensão.`,
-  },
-  {
-    id: "cancelamento_manutencao",
-    label: "Cancelamento (Manutenção)",
-    build: (name: string) =>
-      `Olá, a consulta do(a) *${name}* infelizmente será desmarcada, a clínica irá fazer manutenção dos equipamentos externos (compressores, bombas de sucção e troca de mangueiras de ar).\n\nEntraremos em contato em breve informando a nova data da consulta.\n\nDesde já agradecemos por sua compreensão.\n\n*${CLINIC.shortName}*`,
-  },
-];
 
 function AppointmentSheet({
   appointment,
@@ -2390,7 +2370,7 @@ function AppointmentSheet({
 
             <p className="text-kicker text-primary-soft pt-1">Mensagens Rápidas WhatsApp</p>
             <div className="flex flex-wrap gap-2">
-              {CONSULTORIO_ME_QUICK_TEMPLATES.map((tpl) => {
+              {QUICK_WHATSAPP_TEMPLATES.map((tpl) => {
                 const dateFormatted = new Date(date + "T12:00:00").toLocaleDateString("pt-BR");
                 const msg = tpl.build(appointment.patient_name, dateFormatted, time);
                 const url = buildWhatsAppWebUrl(phone, msg);

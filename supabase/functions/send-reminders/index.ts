@@ -180,40 +180,51 @@ async function sendEmailReminder(apt: Appointment): Promise<boolean> {
   }
 }
 
+function firstNameOf(fullName: string): string {
+  const token = (fullName ?? "").trim().split(/\s+/)[0] || "tudo bem";
+  if (token === token.toUpperCase() || token === token.toLowerCase()) {
+    return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+  }
+  return token;
+}
+
 function buildWhatsAppMessage(apt: Appointment): string {
+  const firstName = firstNameOf(apt.patient_name);
   const dateFormatted = formatBrazilianDate(apt.appointment_date);
+  const timeFormatted = apt.appointment_time.slice(0, 5);
 
   return (
-    `🦷 *Lembrete de Consulta*\n\n` +
-    `Olá, ${apt.patient_name}!\n\n` +
-    `Este é um lembrete de que você tem uma consulta agendada:\n\n` +
+    `🦷 *Confirmação de Consulta — Dra. Michelle Barbosa Tiago*\n\n` +
+    `Olá, *${firstName}*!\n\n` +
+    `Sua consulta está reservada para *${dateFormatted} às ${timeFormatted}*:\n\n` +
     `📅 *Data:* ${dateFormatted}\n` +
-    `⏰ *Horário:* ${apt.appointment_time}\n` +
-    `🩺 *Serviço:* ${apt.service_name}\n\n` +
-    `🏥 *Local:* Consultório Dra. Michelle Barbosa Tiago\n` +
-    `📍 Macapá, AP\n\n` +
-    `⚠️ Caso não possa comparecer, por favor nos avise com antecedência.\n\n` +
-    `Nos vemos amanhã! 😊`
+    `⏰ *Horário:* ${timeFormatted}\n` +
+    `🩺 *Atendimento:* ${apt.service_name}\n` +
+    `📍 *Local:* Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
+    `Esse horário foi reservado exclusivamente para você. Posso confirmar sua presença? Se algo mudar, pode nos avisar com antecedência?\n\n` +
+    `Estamos te aguardando! 😊`
   );
 }
 
 function buildEmailMessage(apt: Appointment): string {
+  const firstName = firstNameOf(apt.patient_name);
   const dateFormatted = formatBrazilianDate(apt.appointment_date);
+  const timeFormatted = apt.appointment_time.slice(0, 5);
 
   return (
-    `🦷 LEMBRETE DE CONSULTA\n\n` +
-    `Olá, ${apt.patient_name}!\n\n` +
-    `Este é um lembrete de que você tem uma consulta agendada para amanhã:\n\n` +
+    `🦷 CONFIRMAÇÃO DE CONSULTA\n\n` +
+    `Olá, ${firstName}!\n\n` +
+    `Sua consulta está reservada exclusivamente para amanhã — estamos preparando tudo para receber você:\n\n` +
     `📅 Data: ${dateFormatted}\n` +
-    `⏰ Horário: ${apt.appointment_time}\n` +
+    `⏰ Horário: ${timeFormatted}\n` +
     `🩺 Serviço: ${apt.service_name}\n\n` +
     `🏥 Local: Consultório Dra. Michelle Barbosa Tiago\n` +
-    `📍 Macapá, Amapá\n\n` +
+    `📍 Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
     `⚠️ IMPORTANTE:\n` +
-    `- Chegue com 10 minutos de antecedência\n` +
+    `- Recomendamos chegar com 10 minutos de antecedência\n` +
     `- Traga seus documentos e carteirinha do convênio (se aplicável)\n` +
-    `- Caso não possa comparecer, por favor nos avise o quanto antes\n\n` +
-    `Qualquer dúvida, entre em contato conosco.\n\n` +
+    `- Esse horário é exclusivo seu: se algum imprevisto acontecer, por favor nos avise com antecedência para reagendarmos\n\n` +
+    `Estamos te aguardando! Qualquer dúvida, fale conosco.\n\n` +
     `Atenciosamente,\n` +
     `Dra. Michelle Barbosa Tiago\n` +
     `Cirurgiã-Dentista`

@@ -17,10 +17,11 @@ describe("Reminder Templates", () => {
     serviceName: "Limpeza e Avaliação",
   };
 
-  it("should build WhatsApp reminder message", () => {
+  it("should build WhatsApp reminder message using only first name", () => {
     const message = buildWhatsAppReminderMessage(mockData);
 
-    expect(message).toContain("João Silva");
+    expect(message).toContain("*João*");
+    expect(message).not.toContain("João Silva");
     expect(message).toContain("15/08/2026");
     expect(message).toContain("14:30");
     expect(message).toContain("Limpeza e Avaliação");
@@ -28,10 +29,11 @@ describe("Reminder Templates", () => {
     expect(message).toContain("Dra. Michelle Barbosa Tiago");
   });
 
-  it("should build email reminder message", () => {
+  it("should build email reminder message using only first name", () => {
     const message = buildEmailReminderMessage(mockData);
 
-    expect(message).toContain("João Silva");
+    expect(message).toContain("Olá, João!");
+    expect(message).not.toContain("João Silva");
     expect(message).toContain("15/08/2026");
     expect(message).toContain("14:30");
     expect(message).toContain("Limpeza e Avaliação");
@@ -45,7 +47,8 @@ describe("Reminder Templates", () => {
     expect(url).toContain("https://api.whatsapp.com/send?phone=55");
     expect(url).toContain("96987654321");
     expect(url).toContain("text=");
-    expect(decodeURIComponent(url)).toContain("João Silva");
+    expect(decodeURIComponent(url)).toContain("*João*");
+    expect(decodeURIComponent(url)).not.toContain("João Silva");
   });
 
   it("should handle different phone formats", () => {

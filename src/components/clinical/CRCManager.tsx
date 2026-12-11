@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { CLINIC, formatLongDate, trimSeconds, toISODate, addDays } from "@/lib/clinic";
 import { buildWhatsAppReminderUrl } from "@/lib/reminders";
+import { firstNameOf } from "@/lib/message-templates";
 import { getSingleAppointmentTokens } from "@/lib/cancellation";
 import { cn } from "@/lib/utils";
 import { FollowUpQueue } from "@/components/clinical/FollowUpQueue";
@@ -734,7 +735,8 @@ export function CRCManager({
                   ? `${String(parsed.day).padStart(2, "0")}/${String(parsed.month).padStart(2, "0")}/${parsed.year}`
                   : "Data não informada";
 
-                const message = `Olá, ${patient.name}! Aqui é do consultório da Dra. Michelle Tiago. Está chegando o período do seu retorno odontológico preventivo (${patient.return_alert_notes || "avaliação periódica"}). Gostaria de verificar os horários desta semana para agendarmos seu atendimento?`;
+                const firstName = firstNameOf(patient.name, patient.name);
+                const message = `Olá, *${firstName}*! 😊 Aqui é da equipe da *Dra. Michelle Barbosa Tiago*. Chegou o período do seu retorno preventivo (${patient.return_alert_notes || "avaliação periódica"}) e queremos separar um horário exclusivo para cuidar de você. Qual dia e turno desta semana ficam melhores?`;
 
                 return (
                   <div
@@ -904,8 +906,9 @@ export function CRCManager({
             ) : (
               activeOrcamentoList.map((item) => {
                 const patientName = item.patients?.name || "Paciente";
+                const firstName = firstNameOf(patientName, patientName);
                 const patientPhone = item.patients?.phone;
-                const followUpMessage = `Olá, ${patientName}! Tudo bem? Aqui é da equipe da Dra. Michelle Barbosa Tiago. Gostaria de saber se você ficou com alguma dúvida sobre a proposta de tratamento odontológico que conversamos (${item.title || "orçamento"}). Estamos à disposição para tirar qualquer dúvida e ajudar você a iniciar seu tratamento!`;
+                const followUpMessage = `Olá, *${firstName}*! 😊 Aqui é da equipe da *Dra. Michelle Barbosa Tiago*. Como você está? Ficou alguma dúvida sobre o plano de tratamento que preparamos para você (${item.title || "seu planejamento"})? Se quiser iniciar, qual dia e turno ficam melhores para reservarmos seu horário?`;
 
                 return (
                   <div
@@ -1069,7 +1072,8 @@ export function CRCManager({
                 const isSent = wishesSentIds.includes(patient.id);
                 const isToday = patient.isToday;
 
-                const birthdayGreeting = `Olá, ${patient.name}! 🎉 A Dra. Michelle Barbosa Tiago e toda a equipe do consultório desejam a você um feliz aniversário! Que seu novo ciclo seja repleto de saúde, alegrias e muitos motivos para sorrir! Parabéns pelo seu dia! 🎂✨`;
+                const firstName = firstNameOf(patient.name, patient.name);
+                const birthdayGreeting = `Olá, *${firstName}*! 🎉 A *Dra. Michelle Barbosa Tiago* e toda a equipe do consultório desejam a você um feliz aniversário! Que seu novo ciclo seja repleto de saúde, alegrias e muitos motivos para sorrir! Parabéns pelo seu dia! 🎂✨`;
 
                 return (
                   <div
