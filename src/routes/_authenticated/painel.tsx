@@ -2372,7 +2372,14 @@ function AppointmentSheet({
             <div className="flex flex-wrap gap-2">
               {QUICK_WHATSAPP_TEMPLATES.map((tpl) => {
                 const dateFormatted = new Date(date + "T12:00:00").toLocaleDateString("pt-BR");
-                const msg = tpl.build(appointment.patient_name, dateFormatted, time);
+                const originalDateFormatted = new Date(
+                  appointment.appointment_date + "T12:00:00",
+                ).toLocaleDateString("pt-BR");
+                const originalTime = trimSeconds(appointment.appointment_time);
+                const msg = tpl.build(appointment.patient_name, dateFormatted, time, {
+                  originalDateStr: originalDateFormatted,
+                  originalTimeStr: originalTime,
+                });
                 const url = buildWhatsAppWebUrl(phone, msg);
                 return (
                   <a
