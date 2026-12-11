@@ -3,6 +3,8 @@
  * Templates and helpers for appointment reminders
  */
 
+import { firstNameOf } from "@/lib/message-templates";
+
 export interface ReminderData {
   patientName: string;
   appointmentDate: string;
@@ -46,6 +48,7 @@ export function formatServiceNameForMessage(serviceName: string): string {
  * Builds WhatsApp reminder message (24h before appointment) with a SINGLE confirmation link
  */
 export function buildWhatsAppReminderMessage(data: ReminderData): string {
+  const firstName = firstNameOf(data.patientName, data.patientName);
   const dateFormatted = formatBrazilianDate(data.appointmentDate);
   const serviceName = formatServiceNameForMessage(data.serviceName);
   const confirmUrl =
@@ -55,12 +58,12 @@ export function buildWhatsAppReminderMessage(data: ReminderData): string {
 
   return (
     // Protocolo de confirmação: é pergunta, não lembrete — o paciente precisa responder.
-    `Oi, *${data.patientName}*! Aqui é da equipe da Dra. Michelle Barbosa Tiago. 🦷\n\n` +
+    `Oi, *${firstName}*! Aqui é da equipe da Dra. Michelle Barbosa Tiago. 🦷\n\n` +
     `Sua consulta está reservada para:\n` +
     `📅 *${dateFormatted}*, às *${data.appointmentTime}*\n` +
     `🩺 ${serviceName}\n` +
     `📍 Travessa Joaquim Pinheiro Borges, 964 — Alvorada, Macapá/AP\n\n` +
-    `*Posso confirmar sua presença?* É só responder aqui ou tocar no link:\n` +
+    `Esse horário é exclusivo seu. *Posso confirmar sua presença?* É só responder aqui ou tocar no link:\n` +
     `${confirmUrl}`
   );
 }
@@ -69,23 +72,24 @@ export function buildWhatsAppReminderMessage(data: ReminderData): string {
  * Builds email reminder message (24h before appointment)
  */
 export function buildEmailReminderMessage(data: ReminderData): string {
+  const firstName = firstNameOf(data.patientName, data.patientName);
   const dateFormatted = formatBrazilianDate(data.appointmentDate);
   const serviceName = formatServiceNameForMessage(data.serviceName);
 
   return (
     `🦷 LEMBRETE DE CONSULTA\n\n` +
-    `Olá, ${data.patientName}!\n\n` +
-    `Este é um lembrete de que você tem uma consulta agendada para amanhã:\n\n` +
+    `Olá, ${firstName}!\n\n` +
+    `Sua consulta está reservada exclusivamente para amanhã — estamos preparando tudo para receber você:\n\n` +
     `📅 Data: ${dateFormatted}\n` +
     `⏰ Horário: ${data.appointmentTime}\n` +
     `🩺 Serviço: ${serviceName}\n\n` +
     `🏥 Local: Consultório Dra. Michelle Barbosa Tiago\n` +
     `📍 Macapá, Amapá\n\n` +
     `⚠️ IMPORTANTE:\n` +
-    `- Chegue com 10 minutos de antecedência\n` +
+    `- Recomendamos chegar com 10 minutos de antecedência\n` +
     `- Traga seus documentos e carteirinha do convênio (se aplicável)\n` +
-    `- Caso não possa comparecer, por favor nos avise o quanto antes\n\n` +
-    `Qualquer dúvida, entre em contato conosco.\n\n` +
+    `- Esse horário é exclusivo seu: se algum imprevisto acontecer, por favor nos avise com antecedência para reagendarmos\n\n` +
+    `Estamos te aguardando! Qualquer dúvida, fale conosco.\n\n` +
     `Atenciosamente,\n` +
     `Dra. Michelle Barbosa Tiago\n` +
     `Cirurgiã-Dentista`

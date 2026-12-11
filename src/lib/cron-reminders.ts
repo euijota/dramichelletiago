@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireAdmin } from "@/integrations/supabase/auth-middleware";
-import { buildWhatsAppReminderMessage, formatBrazilianDate } from "@/lib/reminders";
+import {
+  buildWhatsAppReminderMessage,
+  formatBrazilianDate,
+  formatServiceNameForMessage,
+} from "@/lib/reminders";
 import { issueRevocableAppointmentLink } from "@/lib/appointment-links.server";
 import { renderTemplate } from "@/lib/message-templates";
 import { getMessageTemplate } from "@/lib/message-templates-server";
@@ -135,28 +139,31 @@ export async function executeConfirmationReminders(now: Date = new Date()) {
         : "https://dramichelletiago.com.br/agendar";
 
       let message: string;
+      const timeFormatted = current.appointment_time.slice(0, 5);
+      const cleanServiceName = formatServiceNameForMessage(apt.service_name);
       if (customTemplate) {
         const vars = {
           patient_name: current.patient_name,
           patient_phone: current.patient_phone,
           appointment_date: current.appointment_date,
-          appointment_time: current.appointment_time,
+          appointment_time: timeFormatted,
           appointment_date_formatted: formatBrazilianDate(current.appointment_date),
-          service_name: apt.service_name,
+          service_name: cleanServiceName,
           clinic_name: CLINIC.name,
           clinic_short_name: CLINIC.shortName,
           clinic_address: CLINIC.address,
           clinic_phone: CLINIC.phone,
           clinic_whatsapp: CLINIC.whatsapp,
           confirm_url: confirmUrl,
+          confirmation_link: confirmUrl,
         };
         message = renderTemplate(customTemplate.body, vars);
       } else {
         message = buildWhatsAppReminderMessage({
           patientName: current.patient_name,
           appointmentDate: current.appointment_date,
-          appointmentTime: current.appointment_time,
-          serviceName: apt.service_name,
+          appointmentTime: timeFormatted,
+          serviceName: cleanServiceName,
           confirmationToken: confirmToken,
         });
       }
@@ -268,13 +275,32 @@ export const testReminder = createServerFn({ method: "POST" })
     const current = { ...apt, ...link.snapshot, patient_phone: link.snapshot.patient_phone || "" };
     const confirmUrl = `https://dramichelletiago.com.br/confirmar/${confirmToken}`;
 
-    const message = buildWhatsAppReminderMessage({
-      patientName: current.patient_name,
-      appointmentDate: current.appointment_date,
-      appointmentTime: current.appointment_time,
-      serviceName: apt.service_name,
-      confirmationToken: confirmToken,
-    });
+    const customTemplate = await getMessageTemplate("reminder_24h");
+    const timeFormatted = current.appointment_time.slice(0, 5);
+    const cleanServiceName = formatServiceNameForMessage(apt.service_name);
+    const message = customTemplate
+      ? renderTemplate(customTemplate.body, {
+          patient_name: current.patient_name,
+          patient_phone: current.patient_phone,
+          appointment_date: current.appointment_date,
+          appointment_time: timeFormatted,
+          appointment_date_formatted: formatBrazilianDate(current.appointment_date),
+          service_name: cleanServiceName,
+          clinic_name: CLINIC.name,
+          clinic_short_name: CLINIC.shortName,
+          clinic_address: CLINIC.address,
+          clinic_phone: CLINIC.phone,
+          clinic_whatsapp: CLINIC.whatsapp,
+          confirm_url: confirmUrl,
+          confirmation_link: confirmUrl,
+        })
+      : buildWhatsAppReminderMessage({
+          patientName: current.patient_name,
+          appointmentDate: current.appointment_date,
+          appointmentTime: timeFormatted,
+          serviceName: cleanServiceName,
+          confirmationToken: confirmToken,
+        });
 
     const cleanPhone = current.patient_phone.replace(/\D/g, "");
     const fullPhone = cleanPhone.length > 11 ? cleanPhone : `55${cleanPhone}`;

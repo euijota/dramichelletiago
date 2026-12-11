@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { CLINIC } from "@/lib/clinic";
 import { holidayFor } from "@/lib/holidays";
-import { renderTemplate } from "@/lib/message-templates";
+import { renderTemplate, firstNameOf } from "@/lib/message-templates";
 import { getMessageTemplate } from "@/lib/message-templates-server";
+import { formatServiceNameForMessage } from "@/lib/reminders";
 import { bookingSchema, type BookingPayload } from "@/lib/booking";
 import {
   buildGoogleCalendarRequest,
@@ -319,21 +320,27 @@ export async function dispatchAppointmentExternalNotifications(
       // Busca template configurado (ou usa default)
       const template = await getMessageTemplate("booking_confirmation");
 
-      // Format date for template
+      // Format date & clean fields for template
       const [year, month, day] = data.appointmentDate.split("-");
       const dateFormatted = `${day}/${month}/${year}`;
+      const timeFormatted = data.appointmentTime.slice(0, 5);
+      const cleanServiceName = formatServiceNameForMessage(data.serviceName);
+      const firstName = firstNameOf(data.patientName, data.patientName);
 
       const templateVars = {
         patient_name: data.patientName,
+        patient_first_name: firstName,
         patient_phone: data.patientPhone,
         patient_email: data.patientEmail ?? "",
         appointment_date: data.appointmentDate,
-        appointment_time: data.appointmentTime,
+        appointment_time: timeFormatted,
         appointment_date_formatted: dateFormatted,
-        service_name: data.serviceName,
+        service_name: cleanServiceName,
         protocol: data.protocol,
         confirmation_link: confirmationLink,
+        confirm_url: confirmationLink,
         cancellation_link: cancellationLink,
+        anamnesis_link: `https://dramichelletiago.com.br/anamnese?protocolo=${encodeURIComponent(data.protocol)}`,
         clinic_name: CLINIC.name,
         clinic_short_name: CLINIC.shortName,
         clinic_phone: CLINIC.phone,
@@ -343,25 +350,16 @@ export async function dispatchAppointmentExternalNotifications(
         dentist_name: CLINIC.shortName,
       };
 
+      const confirmSection = confirmationLink
+        ? `\n\nEsse horário foi reservado exclusivamente para você. Posso confirmar sua presença?\n👉 ${confirmationLink}`
+        : "";
+      const cancelSection = cancellationLink
+        ? `\n\nSe surgir algum imprevisto, avise ou remarque com antecedência:\n${cancellationLink}`
+        : "";
+
       const message = template
         ? renderTemplate(template.body, templateVars)
-        : `Olá, ${data.patientName}! 😊
-
-Recebemos sua solicitação de agendamento:
-
-📅 ${dateFormatted} às ${data.appointmentTime}
-🩺 ${data.serviceName}
-📌 Protocolo: ${data.protocol}
-
-✅ Para CONFIRMAR sua consulta:
-${confirmationLink}
-
-❌ Para CANCELAR:
-${cancellationLink}
-
-Aguardamos você! 🦷
-
-— ${CLINIC.shortName}`;
+        : `Olá, ${firstName}! 😊\n\nSua consulta com a *${CLINIC.shortName}* está reservada para *${dateFormatted} às ${timeFormatted}*:\n\n🩺 *Atendimento:* ${cleanServiceName}\n📍 *Local:* ${CLINIC.address}\n📌 *Protocolo:* ${data.protocol}${confirmSection}${cancelSection}\n\nEstamos preparando tudo para te receber! 🦷\n\n— ${CLINIC.shortName}`;
 
       const patientPhone = data.patientPhone.replace(/\D/g, "");
       const fullPhone = patientPhone.length > 11 ? patientPhone : `55${patientPhone}`;

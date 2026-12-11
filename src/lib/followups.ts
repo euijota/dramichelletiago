@@ -1,5 +1,6 @@
 import { NO_SHOW_REASON } from "@/lib/clinic";
 import { noShowMessage, rescheduleMessage } from "@/lib/confirmation-protocol";
+import { firstNameOf } from "@/lib/message-templates";
 
 export type FollowUpReason = "falta" | "desmarcou" | "tratamento" | "orcamento" | "retorno";
 export type FollowUpOutcome = "agendou" | "retornar" | "sem_resposta" | "sem_interesse";
@@ -161,7 +162,7 @@ export function followUpMessage(
   nextSlot: { date: string; time: string } | null = null,
   today = new Date().toISOString().slice(0, 10),
 ): string {
-  const first = item.name.trim().split(/\s+/)[0] || "tudo bem";
+  const first = firstNameOf(item.name, "tudo bem");
   const hello = `Olá, ${first}! Aqui é da equipe da Dra. Michelle Barbosa Tiago.`;
   switch (item.reason) {
     // Protocolo de confirmação: acolher a falta e, na desmarcação, já oferecer horário.
@@ -170,10 +171,10 @@ export function followUpMessage(
     case "desmarcou":
       return rescheduleMessage(item.name, nextSlot);
     case "tratamento":
-      return `${hello} Seu tratamento ainda tem etapas para concluir. Vamos agendar a próxima consulta?`;
+      return `${hello} Estamos acompanhando o seu tratamento e queremos deixar reservado o horário da sua próxima etapa. Qual dia e turno ficam melhores para você?`;
     case "orcamento":
-      return `${hello} Ficou alguma dúvida sobre a proposta de tratamento que conversamos? Podemos ajudar você a começar.`;
+      return `${hello} Como você está? Ficou alguma dúvida sobre o plano de tratamento que a Dra. Michelle preparou para você? Se quiser iniciar, já reservamos um horário exclusivo para o seu atendimento.`;
     case "retorno":
-      return `${hello} Já está na hora do seu retorno para manter a saúde do seu sorriso em dia. Vamos agendar?`;
+      return `${hello} Chegou o período do seu retorno preventivo para mantermos a saúde do seu sorriso em dia! Qual dia e turno ficam melhores para reservarmos seu horário?`;
   }
 }

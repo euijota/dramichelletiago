@@ -43,6 +43,8 @@ import { getRecesses } from "@/lib/recesses-server";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
 import { generateBookingProtocol } from "@/lib/booking";
 import { buildWhatsAppUniversalUrl } from "@/lib/crc";
+import { firstNameOf } from "@/lib/message-templates";
+import { formatServiceNameForMessage } from "@/lib/reminders";
 import { toast } from "sonner";
 
 interface PatientSummary {
@@ -448,19 +450,19 @@ export function NewAppointmentModal({
     if (!confirmedData) return "";
     const [y, m, d] = confirmedData.date.split("-");
     const dateFormatted = `${d}/${m}/${y}`;
+    const first = firstNameOf(confirmedData.patientName, confirmedData.patientName);
+    const serviceClean = formatServiceNameForMessage(confirmedData.service);
 
     const message =
-      `Olá, ${confirmedData.patientName}! 😊\n\n` +
-      `Passando para confirmar seu agendamento no consultório da *Dra. Michelle Tiago*:\n\n` +
+      `Olá, *${first}*! 😊\n\n` +
+      `Reservamos este horário exclusivamente para você no consultório da *Dra. Michelle Tiago*:\n\n` +
       `📅 *Data:* ${dateFormatted} (${dayName})\n` +
       `⏰ *Horário:* ${confirmedData.time}\n` +
-      `🩺 *Procedimento:* ${confirmedData.service}\n` +
+      `🩺 *Atendimento:* ${serviceClean}\n` +
       `📌 *Protocolo:* ${confirmedData.protocol}\n` +
       `📍 *Endereço:* ${CLINIC.address}\n\n` +
-      `Por favor, nos confirme sua presença respondendo a esta mensagem. Caso precise remarcar, nos avise com antecedência!\n\n` +
-      `Atenciosamente,\n` +
-      `*Dra. Michelle Barbosa Tiago*\n` +
-      `Cirurgiã-Dentista · CRO-AP 596`;
+      `Posso deixar tudo confirmado para te recebermos nesse horário? Se algo mudar, pode nos avisar com antecedência?\n\n` +
+      `— *Dra. Michelle Barbosa Tiago* · CRO-AP 596`;
 
     return buildWhatsAppUniversalUrl(confirmedData.patientPhone, message);
   }

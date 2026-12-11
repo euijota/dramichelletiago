@@ -1,5 +1,6 @@
 import { CLINIC, buildTimeSlots, formatLongDate, trimSeconds, weekdayOf } from "@/lib/clinic";
 import { holidayFor } from "@/lib/holidays";
+import { firstNameOf } from "@/lib/message-templates";
 
 /**
  * Protocolo de confirmação em 3 toques (48h, véspera e no dia), adaptado do
@@ -22,7 +23,7 @@ export interface TouchAppointment {
 }
 
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
+  return firstNameOf(name, name);
 }
 
 /** "sexta-feira, 12/12" — curto para caber bem no WhatsApp. */

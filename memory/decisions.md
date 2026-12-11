@@ -186,17 +186,20 @@
 - **Por quê:** permitir à Dra. Michelle inverter turnos pontualmente ou encaixar pacientes no painel administrativo sem alterar `buildTimeSlots` nem a agenda online pública (`BookingModal`). `blockAllShift` continua usando `buildTimeSlots` para não gerar dezenas de registros de bloqueio.
 
 ## 2026-12-10 — Paginação das consultas grandes e CI
+
 - A API do Supabase corta cada resposta (padrão: 1000 linhas). `fetchAll` (`src/lib/fetch-all.ts`) pagina com ordem estável e para na página vazia, então funciona com qualquer limite.
 - Exportação da agenda: a consulta "todos os agendamentos" (3297 linhas) trazia no máximo 1000 e rodava a cada 30 s com o painel aberto. Agora só busca ao abrir a exportação, paginada.
 - Follow-up: as consultas concluídas em 12 meses (752 hoje) também passam a paginar, antes de chegar a 1000.
 - CI no GitHub Actions (`.github/workflows/ci.yml`): lint, tipos, testes e build em todo PR e push na main. Os e2e (Playwright) ainda não entram, porque precisam do app rodando.
 
 ## 2026-12-10 — Financeiro sem exclusão e com auditoria
+
 - Em produção, os privilégios padrão do Supabase tinham dado DELETE/TRUNCATE e UPDATE em todas as colunas de `financial_transactions` ao `authenticated`, apesar da migração original. Agora: sem DELETE/TRUNCATE; o painel só faz UPDATE de `status`, `paid_on`, `paid_at` e `updated_at` (baixar/cancelar). Valor, descrição e vínculos só mudam pelas RPCs, que apenas inserem.
 - Gatilho `financial_audit_row` grava em `clinical_audit_log` a criação ("entrada/despesa (status)") e as mudanças de status ("status: pending → paid"), sem valores. Atualizações só de data não entram. Aparece na aba Histórico de Acesso como "lançamento financeiro".
 - Avisos do Supabase resolvidos junto: `sync_archived_clinical_record_finance` sem EXECUTE para anon/authenticated (é gatilho) e `clinical_audit_immutable` com `search_path` fixo.
 
 ## 2026-12-10 — Fila de entrada da anamnese web
+
 - O formulário público (`submitPatientAnamnesis`) não cria mais paciente nem registro clínico: grava em `anamnesis_intakes` (só o servidor insere). Antes, cada envio virava um cadastro "Anamnese Web". Eram 16, 9 com o telefone de um paciente real.
 - Botão **Anamneses a revisar** na lista de pacientes (`AnamnesisInbox.tsx`). Sugere o paciente do agendamento e os de mesmo telefone, e tem busca por nome. Ações por RPC:
   - `anamnesis_intake_link(intake, paciente?)`: grava a anamnese no prontuário com `is_verified`, `verified_by` e `intake_id`. Sem paciente, cria o cadastro.
@@ -204,6 +207,7 @@
 - Os 16 cadastros antigos da anamnese web continuam no cadastro. Arquivar ou mesclar é tarefa manual da equipe.
 
 ## 2026-12-10 — Ajustes de segurança e limpeza da raiz
+
 - `dompurify` atualizado de 3.4.17 para 3.5.1 (dependência do jsPDF; alerta alto do `npm audit`). `npm audit` sem vulnerabilidades.
 - Regras de acesso das 14 políticas admin reescritas com `(SELECT has_role((SELECT auth.uid()), ...))`. Mesma regra, avaliada uma vez por consulta e não por linha (aviso `auth_rls_initplan` do Supabase).
 - Relatórios da revisão do sistema de notificações saíram da raiz para `docs/reviews/notificacoes-clinicas/`, e a imagem original do Canva foi para `docs/assets/`. Links ajustados.
@@ -211,6 +215,7 @@
 - CSP não mudou. `unsafe-eval` e `https:` amplos exigem testar todas as telas, PDFs incluídos, antes de restringir.
 
 ## 2026-12-10 — Verificação em duas etapas (app autenticador)
+
 - A proteção contra senhas vazadas do Supabase exige o plano Pro. No lugar dela: TOTP (Supabase MFA, plano gratuito).
 - **Ativação por conta:** ícone de escudo no cabeçalho do painel (`TwoFactorSettings.tsx`). Mostra QR code e chave manual, confirma com o código e permite desativar. O ponto amarelo indica que a conta ainda não ativou.
 - **Login:** depois da senha, se a conta tem fator verificado, pede o código (`/auth`, passo "code"). A guarda de `/_authenticated` manda de volta ao código se a sessão estiver só com senha (aal1).
@@ -219,6 +224,7 @@
 - Por enquanto é opcional por conta. Tornar obrigatório para todos fica para depois, quando as 2 contas já tiverem ativado.
 
 ## 2026-12-11 — Confirmação em 3 toques (protocolo SouEla 48h)
+
 - A aba Confirmações do CRC virou `ConfirmationTouches.tsx`, com as mensagens em `src/lib/confirmation-protocol.ts`:
   - **Toque 1, 48h antes:** pergunta "Posso confirmar sua presença?", com link de confirmação.
   - **Toque 2, véspera:** quem confirmou recebe os detalhes (duração, exames, "horário reservado só para você", prazo para avisar mudança). Quem não respondeu: Ligar, "Não atendeu" (mensagem pós-ligação) ou "Só mensagem".
@@ -228,3 +234,12 @@
 - Assinatura "equipe da Dra. Michelle Barbosa Tiago" (decisão do usuário). Sem estacionamento na mensagem do dia.
 - O lembrete do painel e da rotina automática (`buildWhatsAppReminderMessage`) também saiu do "Passando para lembrar" e passou a perguntar se confirma.
 - Os modelos antigos do consultorio.me no banco (`message_templates`) não mudaram. Só são usados pela rotina automática, que está desligada sem webhook.
+
+## 2026-12-11 — Padrão acolhedor anti-falta nos Templates de Mensagens, Mensagens Rápidas e primeiro nome
+
+- **O quê:** reformulados `DEFAULT_TEMPLATES`, `QUICK_WHATSAPP_TEMPLATES` e `renderTemplate` em `src/lib/message-templates.ts`, além das mensagens de `src/lib/reminders.ts`, `src/lib/followups.ts`, `src/lib/confirmation-protocol.ts`, `src/lib/notify-server.ts`, `src/lib/cron-reminders.ts`, `src/lib/signature.server.ts`, `src/routes/_authenticated/painel.tsx`, `src/components/clinical/CRCManager.tsx`, `src/components/clinical/NewAppointmentModal.tsx`, `src/components/clinical/DailyXRayCard.tsx` e `supabase/functions/send-reminders/index.ts`.
+- **Estratégia:** substituídos os avisos legados do Consultório.me ("passando para lembrar", "não se esqueça", cancelamento seco, cobrança pós-falta) pelos pilares de redução de no-show: horário reservado com exclusividade + pergunta fechada de confirmação ("Posso confirmar sua presença?"), acolhimento no dia ("Estamos te aguardando hoje às..."), 2ª tentativa humanizada quando sem resposta, desmarcação acolhedora conduzindo a novo dia/turno, pós-falta empático ("Sentimos a sua falta... Está tudo bem com você?") e duas opções de remarcação por iniciativa da Dra. Michelle (com novo horário sugerido ou deixando o paciente escolher o melhor dia), mantendo os tipos `TemplateType`, canais e links assinados existentes.
+- **Primeiro nome em todas as comunicações com o paciente:** `firstNameOf` extrai o primeiro nome e normaliza cadastros em caixa alta/baixa (ex.: `"MARIA EDUARDA SILVA"` → `"Maria"`). Em `renderTemplate`, tanto `{{patient_name}}` e `{{patient_first_name}}` quanto `[paciente-nome]` e `[paciente-completo]` enviam apenas o primeiro nome (`{{patient_full_name}}` fica disponível caso algum modelo específico exija o nome completo).
+- **Correções técnicas e banco Supabase:**
+  - `renderTemplate` unifica `confirmation_link` e `confirm_url`, direciona `[form::ckrmwdthrkctpid::]` / `[form::ckrmwdtcssmtpid::]` para `/anamnese` e avalia `{{#if ...}}` antes das variáveis eliminando quebras triplas quando links opcionais estão vazios.
+  - `initializeDefaultTemplates` ("Restaurar padrões" no painel) passa a atualizar registros `is_default = true` já existentes no banco, e os 9 templates legados do Consultório.me em `public.message_templates` no Supabase foram atualizados e complementados com os demais tipos padrão + pós-falta + remarcação pela Dra. Michelle (14 templates no total).

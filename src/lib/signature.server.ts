@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { parsePatientNotes } from "@/lib/patient-guardians";
 import { maskEmail, maskPhone } from "@/lib/anamnesis";
 import { CLINIC } from "@/lib/clinic";
+import { firstNameOf } from "@/lib/message-templates";
 import { areExternalNotificationsBlocked } from "@/lib/outbound-guard";
 
 export const SIGNATURE_BASE_URL = "https://dramichelletiago.com.br";
@@ -166,7 +167,7 @@ export function documentLabel(type: string): string {
 }
 
 export function buildLinkMessage(signerName: string, documentType: string, url: string) {
-  const first = signerName.split(/\s+/)[0];
+  const first = firstNameOf(signerName, signerName);
   return {
     event: "signature_request",
     subject: `${documentLabel(documentType)} para assinar — ${CLINIC.shortName}`,

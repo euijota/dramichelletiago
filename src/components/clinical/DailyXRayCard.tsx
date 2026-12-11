@@ -20,6 +20,8 @@ import {
 } from "@/lib/finance";
 import { buildWhatsAppUniversalUrl, parseOrcamentoInfo } from "@/lib/crc";
 import { trimSeconds } from "@/lib/clinic";
+import { firstNameOf, greetingByHour } from "@/lib/message-templates";
+import { formatServiceNameForMessage } from "@/lib/reminders";
 
 export interface DailyXRayCardProps {
   onOpenFinance: () => void;
@@ -172,9 +174,11 @@ export function DailyXRayCard({ onOpenFinance, onOpenPatientChart }: DailyXRayCa
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {xray.pendingTodayAppointments.slice(0, 4).map((appt) => {
+              const firstName = firstNameOf(appt.patient_name, appt.patient_name);
+              const cleanService = formatServiceNameForMessage(appt.service_name);
               const waUrl = buildWhatsAppUniversalUrl(
                 appt.patient_phone,
-                `Olá ${appt.patient_name.split(" ")[0]}! Tudo bem? Passando para confirmar sua consulta hoje às ${trimSeconds(appt.appointment_time)} (${appt.service_name}) com a Dra. Michelle Tiago.`,
+                `${greetingByHour()}, *${firstName}*! 😊 Estamos te aguardando hoje às *${trimSeconds(appt.appointment_time)}* aqui no consultório da *Dra. Michelle Tiago* para o seu atendimento (${cleanService}). Posso confirmar sua presença?`,
               );
               return (
                 <div
