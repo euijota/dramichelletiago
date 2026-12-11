@@ -136,5 +136,24 @@ describe("Message Templates & Anti No-Show Strategy", () => {
     expect(byId.pos_falta.build("Carla Mendes", "15/08/2026", "14:00")).toContain(
       "Está tudo bem com você?",
     );
+
+    expect(
+      byId.ajuste_agenda_clinica.build("Claudio Silva", "16/12/2026", "17:00", {
+        originalDateStr: "14/12/2026",
+        originalTimeStr: "17:00",
+      }),
+    ).toBe(
+      `Olá, *Claudio*, tudo bem? 😊\n\n` +
+        `Tivemos um imprevisto na agenda da *Dra. Michelle Tiago* e vamos precisar reagendar a sua consulta que estava reservada para *14/12/2026 às 17:00*.\n\n` +
+        `Pedimos desculpas pela mudança e já separamos para você o horário de *16/12/2026 às 17:00* com a *Dra. Michelle Tiago*.\n\n` +
+        `Posso confirmar?`,
+    );
+
+    expect(
+      byId.ajuste_agenda_clinica.build("Claudio Silva", "14/12/2026", "17:00", {
+        originalDateStr: "14/12/2026",
+        originalTimeStr: "17:00",
+      }),
+    ).toContain("*[nova data] às [horário]*");
   });
 });

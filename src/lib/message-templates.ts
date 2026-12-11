@@ -234,10 +234,15 @@ Estamos te aguardando! 🦷
   },
 ];
 
+export interface QuickWhatsAppOrigin {
+  originalDateStr?: string;
+  originalTimeStr?: string;
+}
+
 export interface QuickWhatsAppTemplate {
   id: string;
   label: string;
-  build: (name: string, dateStr: string, timeStr: string) => string;
+  build: (name: string, dateStr: string, timeStr: string, origin?: QuickWhatsAppOrigin) => string;
 }
 
 /**
@@ -339,12 +344,20 @@ export const QUICK_WHATSAPP_TEMPLATES: readonly QuickWhatsAppTemplate[] = [
   {
     id: "ajuste_agenda_clinica",
     label: "Sugerir Novo Horário (Clínica)",
-    build: (name: string, dateStr: string, timeStr: string) => {
+    build: (name: string, dateStr: string, timeStr: string, origin?: QuickWhatsAppOrigin) => {
       const first = firstNameOf(name, name);
+      const origDate = origin?.originalDateStr || dateStr;
+      const origTime = origin?.originalTimeStr || timeStr;
+      const hasNewSlot =
+        Boolean(origin?.originalDateStr || origin?.originalTimeStr) &&
+        (origDate !== dateStr || origTime !== timeStr);
+      const newSlot = hasNewSlot ? `${dateStr} às ${timeStr}` : "[nova data] às [horário]";
+
       return (
         `Olá, *${first}*, tudo bem? 😊\n\n` +
-        `Precisamos fazer um ajuste pontual na agenda do consultório e já separamos para você o horário de *${dateStr} às ${timeStr}* com a *${CLINIC.shortName}*.\n\n` +
-        `Esse dia e horário ficam bons para você? Posso confirmar?`
+        `Tivemos um imprevisto na agenda da *${CLINIC.shortName}* e vamos precisar reagendar a sua consulta que estava reservada para *${origDate} às ${origTime}*.\n\n` +
+        `Pedimos desculpas pela mudança e já separamos para você o horário de *${newSlot}* com a *${CLINIC.shortName}*.\n\n` +
+        `Posso confirmar?`
       );
     },
   },
