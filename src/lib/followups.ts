@@ -1,4 +1,5 @@
 import { NO_SHOW_REASON } from "@/lib/clinic";
+import { noShowMessage, rescheduleMessage } from "@/lib/confirmation-protocol";
 
 export type FollowUpReason = "falta" | "desmarcou" | "tratamento" | "orcamento" | "retorno";
 export type FollowUpOutcome = "agendou" | "retornar" | "sem_resposta" | "sem_interesse";
@@ -155,14 +156,19 @@ export function buildFollowUps(input: FollowUpInput): FollowUpItem[] {
 }
 
 /** Mensagem pronta para o WhatsApp, conforme o motivo. */
-export function followUpMessage(item: FollowUpItem): string {
+export function followUpMessage(
+  item: FollowUpItem,
+  nextSlot: { date: string; time: string } | null = null,
+  today = new Date().toISOString().slice(0, 10),
+): string {
   const first = item.name.trim().split(/\s+/)[0] || "tudo bem";
   const hello = `Olá, ${first}! Aqui é da equipe da Dra. Michelle Barbosa Tiago.`;
   switch (item.reason) {
+    // Protocolo de confirmação: acolher a falta e, na desmarcação, já oferecer horário.
     case "falta":
-      return `${hello} Sentimos sua falta na última consulta. Quer escolher um novo horário? Estamos à disposição!`;
+      return noShowMessage(item.name, item.since, today);
     case "desmarcou":
-      return `${hello} Vimos que sua consulta foi desmarcada. Quer remarcar para um dia que fique melhor para você?`;
+      return rescheduleMessage(item.name, nextSlot);
     case "tratamento":
       return `${hello} Seu tratamento ainda tem etapas para concluir. Vamos agendar a próxima consulta?`;
     case "orcamento":

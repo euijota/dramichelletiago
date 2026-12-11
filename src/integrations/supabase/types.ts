@@ -53,6 +53,8 @@ export type Database = {
           cancellation_reason: string | null;
           privacy_notice_ack_at: string | null;
           privacy_notice_version: string | null;
+          touch_48h_at: string | null;
+          touch_day_at: string | null;
           archived_at: string | null;
           archived_by: string | null;
           calendar_revision: number;
@@ -79,6 +81,8 @@ export type Database = {
           cancellation_reason?: string | null;
           privacy_notice_ack_at?: string | null;
           privacy_notice_version?: string | null;
+          touch_48h_at?: string | null;
+          touch_day_at?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
           calendar_revision?: number;
@@ -105,6 +109,8 @@ export type Database = {
           cancellation_reason?: string | null;
           privacy_notice_ack_at?: string | null;
           privacy_notice_version?: string | null;
+          touch_48h_at?: string | null;
+          touch_day_at?: string | null;
           archived_at?: string | null;
           archived_by?: string | null;
           calendar_revision?: number;

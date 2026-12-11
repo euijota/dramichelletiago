@@ -84,7 +84,7 @@ describe("Reminder Templates", () => {
     const waMessage = buildWhatsAppReminderMessage(withEmptyPlan);
     const emailMessage = buildEmailReminderMessage(withEmptyPlan);
 
-    expect(waMessage).toContain("*Atendimento:* Profilaxia & Limpeza Dental\n");
+    expect(waMessage).toContain("🩺 Profilaxia & Limpeza Dental\n");
     expect(waMessage).not.toContain("(Plano:");
     expect(emailMessage).toContain("Serviço: Profilaxia & Limpeza Dental\n");
     expect(emailMessage).not.toContain("(Plano:");
@@ -190,5 +190,18 @@ describe("Reminder Logic", () => {
     const result = shouldSendReminder(twoDaysLaterStr, null, "pending");
 
     expect(result).toBe(false);
+  });
+});
+
+describe("Tom do protocolo de confirmação", () => {
+  it("pergunta se confirma, sem 'lembrando'", () => {
+    const m = buildWhatsAppReminderMessage({
+      patientName: "João Silva",
+      appointmentDate: "2026-08-15",
+      appointmentTime: "14:30",
+      serviceName: "Consulta",
+    });
+    expect(m).toContain("Posso confirmar sua presença?");
+    expect(m).not.toMatch(/lembr/i);
   });
 });

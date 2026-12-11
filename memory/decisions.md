@@ -217,3 +217,14 @@
 - **Banco e servidor:** `has_role` só confirma admin na sessão aal2 para quem tem fator verificado, e só quando `_user_id` é o próprio usuário. Assim todas as regras de acesso e RPCs exigem o código, e a senha vazada não abre a API. `requireAdmin` passou a usar `rpc("has_role")` com o token da sessão; o caminho alternativo com service role foi removido.
 - **Recuperação (sem códigos reserva):** se perder o celular, o suporte remove o fator em Supabase Dashboard → Authentication → Users → usuário → MFA. Recomendação: cadastrar o mesmo QR em dois aparelhos.
 - Por enquanto é opcional por conta. Tornar obrigatório para todos fica para depois, quando as 2 contas já tiverem ativado.
+
+## 2026-12-11 — Confirmação em 3 toques (protocolo SouEla 48h)
+- A aba Confirmações do CRC virou `ConfirmationTouches.tsx`, com as mensagens em `src/lib/confirmation-protocol.ts`:
+  - **Toque 1, 48h antes:** pergunta "Posso confirmar sua presença?", com link de confirmação.
+  - **Toque 2, véspera:** quem confirmou recebe os detalhes (duração, exames, "horário reservado só para você", prazo para avisar mudança). Quem não respondeu: Ligar, "Não atendeu" (mensagem pós-ligação) ou "Só mensagem".
+  - **Toque 3, no dia:** "Bom dia/Boa tarde… estamos te esperando", com o link do mapa.
+- Registro dos toques: `touch_48h_at`, `reminder_sent_at` (véspera, coluna que já existia) e `touch_day_at`. Abrir o WhatsApp já registra o toque, e há botão "Toque feito" para ligações.
+- Desmarcar pelo CRC oferece na hora o próximo horário livre (`nextAvailableSlot`: horários do expediente, sem feriados, recessos e ocupados). No follow-up, falta vira "Sentimos sua falta ontem…" e desmarcação já traz o próximo horário.
+- Assinatura "equipe da Dra. Michelle Barbosa Tiago" (decisão do usuário). Sem estacionamento na mensagem do dia.
+- O lembrete do painel e da rotina automática (`buildWhatsAppReminderMessage`) também saiu do "Passando para lembrar" e passou a perguntar se confirma.
+- Os modelos antigos do consultorio.me no banco (`message_templates`) não mudaram. Só são usados pela rotina automática, que está desligada sem webhook.
