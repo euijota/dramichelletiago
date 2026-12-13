@@ -31,7 +31,7 @@ export const Route = createFileRoute("/agendar")({
 function Agendar() {
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader />
+      <SiteHeader showBookingAction={false} />
 
       <main className="mx-auto max-w-4xl px-4 py-8 sm:py-16">
         <div className="mx-auto mb-8 max-w-2xl space-y-4">
