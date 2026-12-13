@@ -5,18 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { PatientAnamnesisForm } from "@/components/clinical/PatientAnamnesisForm";
 import { getAnamnesisInfoByToken, getAnamnesisInfoByProtocol } from "@/lib/anamnesis-server";
 import { CLINIC } from "@/lib/clinic";
-import {
-  ClipboardList,
-  CalendarCheck,
-  CheckCircle2,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Loader2,
-  Lock,
-  KeyRound,
-  ArrowRight,
-} from "lucide-react";
+import { CalendarCheck, CheckCircle2, Loader2, Lock, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/anamnese")({
@@ -171,37 +160,38 @@ function AnamnesePage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:py-16">
+      <main className="mx-auto max-w-3xl px-6 py-10 sm:py-16">
         {/* Topo / Cabeçalho */}
-        <div className="text-center space-y-3 mb-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
-            <ClipboardList className="h-3.5 w-3.5" />
-            Ficha de Pré-Atendimento Online
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl text-foreground font-normal">
-            Histórico de Saúde do Paciente
+        <div className="mb-10 space-y-4">
+          <h1 className="font-display text-4xl text-foreground sm:text-5xl">
+            Ficha de pré-atendimento
           </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm max-w-xl mx-auto">
-            Por favor, responda com atenção. Suas respostas são confidenciais e ajudam a Dra.
-            Michelle a planejar o seu atendimento.
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Histórico de saúde do paciente. Seus dados são tratados conforme a LGPD e a nossa{" "}
+            <a
+              href="/privacidade"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-4 hover:text-primary-deep"
+            >
+              Política de Privacidade
+            </a>
+            .
           </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-primary" /> Macapá - AP
-            </span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Sigilo Médico e LGPD
-            </span>
-            <span className="flex items-center gap-1">
-              <Phone className="h-3.5 w-3.5 text-primary" /> {CLINIC.phone}
-            </span>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Dúvidas ao preencher?{" "}
+            <a
+              href={`tel:${CLINIC.whatsapp}`}
+              className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:text-primary-deep"
+            >
+              {CLINIC.phone}
+            </a>
+          </p>
         </div>
 
         {/* Loading State */}
         {isLoading ? (
-          <div className="rounded-3xl border border-border bg-card p-12 text-center space-y-3 shadow-petal">
+          <div className="rounded-lg border border-border p-12 text-center space-y-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
             <p className="text-xs text-muted-foreground">
               Carregando informações do agendamento com segurança...
@@ -211,11 +201,9 @@ function AnamnesePage() {
           <div className="space-y-6">
             {/* Challenge de Verificação de Privacidade de Telefone (Anti-PII Leak) */}
             {requiresPhoneVerification && appointmentData && (
-              <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6 space-y-4">
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 space-y-4">
                 <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                    <Lock className="h-5 w-5" />
-                  </div>
+                  <Lock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div className="space-y-1">
                     <h3 className="font-display text-base font-bold text-foreground">
                       Confirmação de Segurança
@@ -247,20 +235,19 @@ function AnamnesePage() {
                           ? `4 dígitos finais (${phoneHint})`
                           : "4 dígitos finais do telefone"
                       }
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-background text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-background text-sm font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isVerifyingPhone || phoneDigitsInput.length !== 4}
-                    className="min-h-11 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary-deep transition-all cursor-pointer disabled:opacity-50"
+                    className="min-h-11 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary-deep transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isVerifyingPhone ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <>
                         <span>Desbloquear</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
                   </button>
@@ -270,7 +257,7 @@ function AnamnesePage() {
 
             {/* Card de Agendamento Verificado */}
             {appointmentData?.isVerified && appointmentData.patientName && (
-              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <CalendarCheck className="h-4 w-4 text-emerald-600" />
@@ -291,7 +278,7 @@ function AnamnesePage() {
                   )}
                 </div>
                 {appointmentData.alreadySubmitted && (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Ficha já preenchida
                   </span>
                 )}
@@ -299,7 +286,7 @@ function AnamnesePage() {
             )}
 
             {/* Formulário Principal de Anamnese */}
-            <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-petal">
+            <div className="border-t border-border pt-8">
               <PatientAnamnesisForm
                 token={verifiedToken}
                 patientId={appointmentData?.patientId || paciente || null}

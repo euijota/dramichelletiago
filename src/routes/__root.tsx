@@ -237,18 +237,21 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Outlet />
       <Toaster position="top-center" />
-      {/* Na home, os CTAs ficam só no cabeçalho, no hero e no fechamento. */}
-      {!isAdminRoute && location.pathname !== "/" && !location.pathname.startsWith("/agendar") && (
-        <>
-          <WhatsAppFloat />
-          <Link
-            to="/agendar"
-            className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center justify-center rounded-lg bg-primary px-6 py-4 text-kicker text-primary-foreground shadow-bloom transition-silk hover:bg-primary-deep md:hidden"
-          >
-            Agendar consulta
-          </Link>
-        </>
-      )}
+      {/* Na home, os CTAs ficam só no cabeçalho, no hero e no fechamento. Na ficha, cobririam as perguntas. */}
+      {!isAdminRoute &&
+        location.pathname !== "/" &&
+        !location.pathname.startsWith("/agendar") &&
+        !location.pathname.startsWith("/anamnese") && (
+          <>
+            <WhatsAppFloat />
+            <Link
+              to="/agendar"
+              className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center justify-center rounded-lg bg-primary px-6 py-4 text-kicker text-primary-foreground shadow-bloom transition-silk hover:bg-primary-deep md:hidden"
+            >
+              Agendar consulta
+            </Link>
+          </>
+        )}
     </QueryClientProvider>
   );
 }

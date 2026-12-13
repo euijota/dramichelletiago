@@ -280,3 +280,11 @@
 - **O quê:** `logo-wine`, `logo-white`, `signature-wine`, `tooth` e `tooth-wine` (em `src/assets` e `public`) foram geradas de novo a partir dos PNGs de 6000px enviados pela clínica. As versões anteriores tinham perdido os traços finos ("Barbosa" lia-se "Barbesa").
 - **Cor:** mantido o bordô que o site já usava (`#90464f`). O original colorido usa um tom mais fechado (`#772031`).
 - **Formato:** o `logo.svg` enviado só embute uma imagem, então não serve como vetor.
+
+## 2026-12-12 — Visual da ficha de pré-atendimento
+
+- **O quê:** `PatientAnamnesisForm.tsx` e `/anamnese` seguem o padrão das outras páginas: seções separadas por linha fina, cantos de 12px, texto maior e alvos de toque de 44px. O alerta vermelho de alergias foi mantido.
+- **Acessibilidade:** perguntas ligadas aos campos e botões com `aria-pressed`.
+- **Sem mudança:** as 20 perguntas, as opções e o envio são os mesmos.
+- **CTAs:** a barra de agendar e o botão do WhatsApp não aparecem na ficha, porque cobriam as perguntas no celular.
+- **Pendente:** as respostas já vêm marcadas (`DEFAULT_ANAMNESIS_ANSWERS`), inclusive "Não" para alergia. Decidir com a Dra. Michelle se o paciente deve responder uma a uma.

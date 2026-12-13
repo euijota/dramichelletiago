@@ -6,17 +6,7 @@ import {
   type AnamnesisAnswers,
 } from "@/lib/anamnesis";
 import { submitPatientAnamnesis } from "@/lib/anamnesis-server";
-import {
-  ClipboardList,
-  CheckCircle2,
-  AlertTriangle,
-  Heart,
-  Smile,
-  ShieldCheck,
-  Send,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface PatientAnamnesisFormProps {
@@ -115,7 +105,7 @@ export function PatientAnamnesisForm({
 
   if (isDone) {
     return (
-      <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-8 text-center space-y-4">
+      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-8 text-center space-y-4">
         <div className="mx-auto w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
           <CheckCircle2 className="w-10 h-10" />
         </div>
@@ -130,7 +120,7 @@ export function PatientAnamnesisForm({
           <button
             type="button"
             onClick={onCancel}
-            className="mt-4 px-6 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary-deep transition-all cursor-pointer"
+            className="mt-4 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary-deep transition-colors cursor-pointer"
           >
             Fechar
           </button>
@@ -140,49 +130,50 @@ export function PatientAnamnesisForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 text-left">
-      {/* Banner Informativo */}
-      <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 flex items-start gap-3">
-        <ClipboardList className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-        <div className="text-xs">
-          <p className="font-bold text-foreground">
-            Questionário Oficial de Pré-Atendimento (Anamnese)
-          </p>
-          <p className="text-muted-foreground mt-0.5">
-            Leva apenas 2 minutos. Suas respostas são sigilosas e fundamentais para planejar sua
-            consulta com conforto e total segurança biológica.
-          </p>
-        </div>
-      </div>
+    <form onSubmit={handleSubmit} className="space-y-8 text-left">
+      <p className="text-base leading-relaxed text-muted-foreground">
+        São 20 perguntas. Suas respostas são sigilosas e ajudam a Dra. Michelle a planejar a sua
+        consulta.
+      </p>
 
       {/* Identificação caso não venha de agendamento logado */}
       {!patientId && (
-        <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-primary" /> Seus Dados de Identificação
-          </h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div className="space-y-5">
+          <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
+            Seus Dados de Identificação
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
             <div>
-              <label className="font-semibold text-foreground block mb-1">Nome Completo *</label>
+              <label
+                htmlFor="anamnese-ContactName"
+                className="mb-2 block font-medium text-foreground"
+              >
+                Nome Completo *
+              </label>
               <input
+                id="anamnese-ContactName"
                 type="text"
                 required
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder="Seu nome"
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             <div>
-              <label className="font-semibold text-foreground block mb-1">
+              <label
+                htmlFor="anamnese-ContactPhone"
+                className="mb-2 block font-medium text-foreground"
+              >
                 WhatsApp / Telefone
               </label>
               <input
+                id="anamnese-ContactPhone"
                 type="tel"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="(96) 98140-7223"
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                placeholder="(00) 00000-0000"
+                className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
@@ -190,51 +181,64 @@ export function PatientAnamnesisForm({
       )}
 
       {/* BLOCO 1: Consulta & Sorriso */}
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-          <Smile className="h-4 w-4" /> 1. Motivo da Consulta & Histórico Odontológico
-        </h4>
+      <div className="space-y-5 border-t border-border pt-8">
+        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
+          1. Motivo da Consulta & Histórico Odontológico
+        </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label
+              htmlFor="anamnese-reasonForVisit"
+              className="mb-2 block font-medium text-foreground"
+            >
               1. Qual o motivo principal da sua consulta?
             </label>
             <input
+              id="anamnese-reasonForVisit"
               type="text"
               value={form.reasonForVisit}
               onChange={(e) => updateField("reasonForVisit", e.target.value)}
               placeholder="Ex: Avaliação, dor, limpeza, dente quebrado, estética..."
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label
+              htmlFor="anamnese-lastDentalTreatment"
+              className="mb-2 block font-medium text-foreground"
+            >
               2. Quando foi sua última consulta com dentista?
             </label>
             <input
+              id="anamnese-lastDentalTreatment"
               type="text"
               value={form.lastDentalTreatment}
               onChange={(e) => updateField("lastDentalTreatment", e.target.value)}
               placeholder="Ex: Menos de 6 meses, há 1 ano, mais de 2 anos..."
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               3. Há algo que lhe incomoda no seu sorriso?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="3. Há algo que lhe incomoda no seu sorriso?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.smileComplaint === opt}
                     onClick={() => updateField("smileComplaint", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.smileComplaint === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -249,25 +253,31 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.smileComplaintDetails}
                   onChange={(e) => updateField("smileComplaintDetails", e.target.value)}
+                  aria-label="O que você gostaria de melhorar? (Ex: Cor amarelada, espaço, formato)"
                   placeholder="O que você gostaria de melhorar? (Ex: Cor amarelada, espaço, formato)"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               4. Já realizou tratamento ortodôntico (usou aparelho)?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="4. Já realizou tratamento ortodôntico (usou aparelho)?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.previousOrthodontics === opt}
                   onClick={() => updateField("previousOrthodontics", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.previousOrthodontics === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -282,25 +292,31 @@ export function PatientAnamnesisForm({
       </div>
 
       {/* BLOCO 2: Alergias & Cuidados Especiais (Crítico) */}
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/[0.02] p-5 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4" /> 2. Alergias & Cuidados Clínicos Importantes
-        </h4>
+      <div className="space-y-5 border-t border-border pt-8">
+        <h3 className="flex items-center gap-2 font-display text-xl text-rose-700">
+          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" /> 2. Alergias & Cuidados
+          Clínicos Importantes
+        </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               5. Tem alergia a algum medicamento? *
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="5. Tem alergia a algum medicamento? *"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.drugAllergy === opt}
                     onClick={() => updateField("drugAllergy", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.drugAllergy === opt
                         ? opt === "Sim"
                           ? "bg-rose-600 text-white border-rose-600"
@@ -318,25 +334,31 @@ export function PatientAnamnesisForm({
                   required
                   value={form.drugAllergyDetails}
                   onChange={(e) => updateField("drugAllergyDetails", e.target.value)}
+                  aria-label="Qual medicamento? (Ex: Dipirona, Penicilina)"
                   placeholder="Qual medicamento? (Ex: Dipirona, Penicilina)"
-                  className="flex-1 rounded-xl border border-rose-300 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+                  className="w-full min-h-11 rounded-lg border border-rose-300 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               6. Teve alguma reação à anestesia local de dentista?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="6. Teve alguma reação à anestesia local de dentista?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.localAnesthesiaReaction === opt}
                   onClick={() => updateField("localAnesthesiaReaction", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.localAnesthesiaReaction === opt
                       ? opt === "Sim"
                         ? "bg-rose-600 text-white border-rose-600"
@@ -351,18 +373,23 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               7. Tem reação alérgica a algum alimento?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="7. Tem reação alérgica a algum alimento?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.foodAllergy === opt}
                     onClick={() => updateField("foodAllergy", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.foodAllergy === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -377,25 +404,31 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.foodAllergyDetails}
                   onChange={(e) => updateField("foodAllergyDetails", e.target.value)}
+                  aria-label="Qual alimento?"
                   placeholder="Qual alimento?"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               8. Quando você se corta, sangra muito ou demora a parar?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="8. Quando você se corta, sangra muito ou demora a parar?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.excessiveBleeding === opt}
                   onClick={() => updateField("excessiveBleeding", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.excessiveBleeding === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -408,17 +441,22 @@ export function PatientAnamnesisForm({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               9. Já teve desmaios, crises nervosas, epilepsia ou convulsão?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="9. Já teve desmaios, crises nervosas, epilepsia ou convulsão?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.faintingOrEpilepsy === opt}
                   onClick={() => updateField("faintingOrEpilepsy", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.faintingOrEpilepsy === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -433,25 +471,30 @@ export function PatientAnamnesisForm({
       </div>
 
       {/* BLOCO 3: Saúde Geral & Medicamentos */}
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-          <Heart className="h-4 w-4" /> 3. Saúde Geral & Tratamento Médico
-        </h4>
+      <div className="space-y-5 border-t border-border pt-8">
+        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
+          3. Saúde Geral & Tratamento Médico
+        </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               10. Está fazendo algum tratamento médico atualmente?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="10. Está fazendo algum tratamento médico atualmente?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.medicalTreatment === opt}
                     onClick={() => updateField("medicalTreatment", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.medicalTreatment === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -466,26 +509,32 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.medicalTreatmentDetails}
                   onChange={(e) => updateField("medicalTreatmentDetails", e.target.value)}
+                  aria-label="Qual tratamento médico?"
                   placeholder="Qual tratamento médico?"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               11. Toma algum medicamento de uso contínuo ou frequente?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="11. Toma algum medicamento de uso contínuo ou frequente?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.takingMedication === opt}
                     onClick={() => updateField("takingMedication", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.takingMedication === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -500,23 +549,29 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.continuousMeds}
                   onChange={(e) => updateField("continuousMeds", e.target.value)}
+                  aria-label="Quais remédios?"
                   placeholder="Quais remédios?"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               12. Sua pressão arterial costuma ser normal?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="12. Sua pressão arterial costuma ser normal?"
+              className="flex gap-2"
+            >
               <button
                 type="button"
+                aria-pressed={form.normalBloodPressure === "Sim"}
                 onClick={() => updateField("normalBloodPressure", "Sim")}
                 className={cn(
-                  "flex-1 py-2 rounded-xl border font-semibold transition-all cursor-pointer text-center",
+                  "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
                   form.normalBloodPressure === "Sim"
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -526,9 +581,10 @@ export function PatientAnamnesisForm({
               </button>
               <button
                 type="button"
+                aria-pressed={form.normalBloodPressure === "Não"}
                 onClick={() => updateField("normalBloodPressure", "Não")}
                 className={cn(
-                  "flex-1 py-2 rounded-xl border font-semibold transition-all cursor-pointer text-center",
+                  "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
                   form.normalBloodPressure === "Não"
                     ? "bg-rose-600 text-white border-rose-600"
                     : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -540,18 +596,23 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               13. Para mulheres: Está grávida no momento?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="13. Para mulheres: Está grávida no momento?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.pregnant === opt}
                     onClick={() => updateField("pregnant", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.pregnant === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -566,8 +627,9 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.pregnantMonth}
                   onChange={(e) => updateField("pregnantMonth", e.target.value)}
+                  aria-label="Qual mês ou trimestre?"
                   placeholder="Qual mês ou trimestre?"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
@@ -576,24 +638,29 @@ export function PatientAnamnesisForm({
       </div>
 
       {/* BLOCO 4: Saúde Bucal & Sintomas */}
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4" /> 4. Saúde Bucal, Gengiva & Hábitos
-        </h4>
+      <div className="space-y-5 border-t border-border pt-8">
+        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
+          4. Saúde Bucal, Gengiva & Hábitos
+        </h3>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               14. Sua gengiva sangra com facilidade (ao escovar ou passar fio)?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="14. Sua gengiva sangra com facilidade (ao escovar ou passar fio)?"
+              className="flex gap-2"
+            >
               {(["Não", "Às vezes", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.bleedingGums === opt}
                   onClick={() => updateField("bleedingGums", opt)}
                   className={cn(
-                    "flex-1 py-2 rounded-xl border font-semibold transition-all cursor-pointer text-center",
+                    "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
                     form.bleedingGums === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -606,17 +673,22 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               15. Sente sensibilidade nos dentes (frio, quente, doce)?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="15. Sente sensibilidade nos dentes (frio, quente, doce)?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.sensitivity === opt}
                   onClick={() => updateField("sensitivity", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.sensitivity === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -629,17 +701,22 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               16. Costuma ranger ou apertar os dentes (ao dormir ou no estresse)?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="16. Costuma ranger ou apertar os dentes (ao dormir ou no estresse)?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.bruxism === opt}
                   onClick={() => updateField("bruxism", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.bruxism === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -652,17 +729,22 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               17. Sente dores de cabeça, face, ouvido ou estalos no maxilar?
             </label>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-label="17. Sente dores de cabeça, face, ouvido ou estalos no maxilar?"
+              className="flex gap-2"
+            >
               {(["Não", "Sim"] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
+                  aria-pressed={form.facialOrTmjPain === opt}
                   onClick={() => updateField("facialOrTmjPain", opt)}
                   className={cn(
-                    "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                     form.facialOrTmjPain === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -675,18 +757,23 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               18. Tem hábito de roer unhas ou morder objetos/canetas?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="18. Tem hábito de roer unhas ou morder objetos/canetas?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.habits === opt}
                     onClick={() => updateField("habits", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.habits === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -701,26 +788,32 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.habitsDetails}
                   onChange={(e) => updateField("habitsDetails", e.target.value)}
+                  aria-label="Qual hábito?"
                   placeholder="Qual hábito?"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label className="mb-2 block font-medium text-foreground">
               19. É fumante (cigarros, palheiro, vape)?
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div
+              role="group"
+              aria-label="19. É fumante (cigarros, palheiro, vape)?"
+              className="flex flex-col gap-2"
+            >
               <div className="flex gap-2">
                 {(["Não", "Sim"] as const).map((opt) => (
                   <button
                     key={opt}
                     type="button"
+                    aria-pressed={form.smoking === opt}
                     onClick={() => updateField("smoking", opt)}
                     className={cn(
-                      "min-w-20 py-2 rounded-xl border font-semibold transition-all cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
                       form.smoking === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -735,8 +828,9 @@ export function PatientAnamnesisForm({
                   type="text"
                   value={form.smokingDetails}
                   onChange={(e) => updateField("smokingDetails", e.target.value)}
+                  aria-label="Frequência / quantidade por dia"
                   placeholder="Frequência / quantidade por dia"
-                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               )}
             </div>
@@ -745,28 +839,33 @@ export function PatientAnamnesisForm({
       </div>
 
       {/* BLOCO 5: Condições Sistêmicas & Observações */}
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
-          <Sparkles className="h-4 w-4" /> 5. Condições de Saúde & Observações Finais
-        </h4>
+      <div className="space-y-5 border-t border-border pt-8">
+        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
+          5. Condições de Saúde & Observações Finais
+        </h3>
 
-        <div className="space-y-3 text-xs">
+        <div className="space-y-6 text-sm">
           <div>
-            <label className="font-semibold text-foreground block mb-2">
+            <label className="mb-2 block font-medium text-foreground">
               20. Marque se você possui alguma das condições abaixo:
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div
+              role="group"
+              aria-label="20. Marque se você possui alguma das condições abaixo:"
+              className="flex flex-wrap gap-2"
+            >
               {SYSTEMIC_CONDITIONS_OPTIONS.map((cond) => {
                 const isSelected = form.systemicConditions.includes(cond);
                 return (
                   <button
                     key={cond}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleSystemic(cond)}
                     className={cn(
-                      "px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                      "min-h-11 px-3.5 py-2 rounded-lg border text-sm font-semibold transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-rose-500/15 border-rose-500/40 text-rose-700 shadow-xs"
+                        ? "bg-rose-500/15 border-rose-500/40 text-rose-700"
                         : "bg-background border-border text-muted-foreground hover:bg-muted/60",
                     )}
                   >
@@ -778,15 +877,16 @@ export function PatientAnamnesisForm({
           </div>
 
           <div>
-            <label className="font-semibold text-foreground block mb-1">
+            <label htmlFor="anamnese-notes" className="mb-2 block font-medium text-foreground">
               Observações ou algo importante que a Dra. Michelle precisa saber:
             </label>
             <textarea
+              id="anamnese-notes"
               rows={3}
               value={form.notes}
               onChange={(e) => updateField("notes", e.target.value)}
               placeholder="Ex: Medo de agulha, preferência de horário, histórico cirúrgico..."
-              className="w-full rounded-xl border border-border bg-background p-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full min-h-11 rounded-lg border border-border bg-background p-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
         </div>
@@ -799,7 +899,7 @@ export function PatientAnamnesisForm({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-3 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             Pular por agora
           </button>
@@ -807,7 +907,7 @@ export function PatientAnamnesisForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full sm:w-auto min-h-12 px-8 py-3 rounded-full bg-primary hover:bg-primary-deep text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto min-h-12 px-8 py-3 rounded-lg bg-primary hover:bg-primary-deep text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
         >
           {isSubmitting ? (
             <>
@@ -816,7 +916,6 @@ export function PatientAnamnesisForm({
             </>
           ) : (
             <>
-              <Send className="h-4 w-4" />
               <span>Enviar Ficha Pré-Atendimento</span>
             </>
           )}
