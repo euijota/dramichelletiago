@@ -252,3 +252,10 @@
   - `parseOdontogramVoiceInput` agora reconhece todos os 30 procedimentos padrão e qualquer item customizado da tabela (por nome, código ou tokens clínicos), aceita procedimentos de região geral (`Boca Toda`, `Arcadas`, `Face / HOF`, `Sextantes`) sem número de dente, segmenta misturas de região + dente na mesma fala e ignora quantidades clínicas (ex.: `"botox 50 unidades"`).
   - `OdontogramVoiceBar` passou a permitir editar o dente/região diretamente no rascunho e ocultar o seletor de faces quando o procedimento não exige faces.
   - No Plano de Tratamento Ativo (`PatientsManager.tsx`), o botão `Ditar (Voz)` grava diretamente em `odontogram_procedures` com `defaultStatusOverride: "planned"` (e gera evolução em `clinical_records` caso o item seja ditado como concluído).
+
+## 2026-12-12 — Passe visual "anti-IA" na home
+
+- **O quê:** cabeçalho opaco, raio de 12px (`rounded-lg`) em botões e FAQ, convênios em texto corrido, "Como atendemos" em lista 01/02/03, título do hero em uma linha, sem mancha difusa, ícones repetidos, bloco "Avaliações" vazio ou frase de efeito.
+- **Título do hero:** caiu de 72px para 46px no desktop, para o script caber na mesma linha de "Excelência em". Os h2 da home desceram um degrau e a coluna de texto do hero ficou mais larga (1.2fr/0.8fr).
+- **CTAs:** na home, agendar aparece só no cabeçalho, no hero e no fechamento. A barra fixa do celular e o botão flutuante do WhatsApp (`__root.tsx`) continuam nas demais páginas.
+- **Pendente:** novo subtítulo do hero e troca dos adjetivos vagos dependem de redação confirmada com a Dra. Michelle.

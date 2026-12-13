@@ -371,18 +371,11 @@
   transform: scale(1.035);
 }
 
-.interactive-trust,
-.interactive-pillar,
 .interactive-treatment {
   transition:
     transform 450ms var(--ease-silk),
     border-color 450ms var(--ease-silk),
     box-shadow 450ms var(--ease-silk);
-}
-
-.interactive-trust:hover,
-.interactive-pillar:hover {
-  transform: translateY(-4px);
 }
 
 .interactive-treatment:focus-visible {
@@ -395,8 +388,6 @@
   .reveal-on-scroll,
   .interactive-portrait,
   .interactive-portrait img,
-  .interactive-trust,
-  .interactive-pillar,
   .interactive-treatment {
     transform: none !important;
     transition: none !important;
