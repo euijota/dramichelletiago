@@ -5,7 +5,7 @@ import { CLINIC } from "@/lib/clinic";
 import { BookingModal } from "@/components/BookingModal";
 import { Menu, X, Phone, MessageSquare } from "lucide-react";
 
-export function SiteHeader() {
+export function SiteHeader({ showBookingAction = true }: { showBookingAction?: boolean }) {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -74,12 +74,14 @@ export function SiteHeader() {
 
           {/* CTA */}
           <div className="flex flex-1 justify-end">
-            <Link
-              to="/agendar"
-              className="inline-flex items-center min-h-[44px] rounded-lg bg-primary px-5 sm:px-6 py-2 text-xs sm:text-sm text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
-            >
-              Agendar
-            </Link>
+            {showBookingAction && (
+              <Link
+                to="/agendar"
+                className="inline-flex items-center min-h-[44px] rounded-lg bg-primary px-5 sm:px-6 py-2 text-xs sm:text-sm text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
+              >
+                Agendar
+              </Link>
+            )}
           </div>
         </div>
 
@@ -119,13 +121,15 @@ export function SiteHeader() {
                 </Link>
               </li>
               <li className="pt-4 border-t border-border/50 flex flex-col gap-3">
-                <Link
-                  to="/agendar"
-                  className="rounded-lg bg-primary px-6 py-3 text-kicker text-primary-foreground text-center transition-silk hover:bg-primary-deep"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Agendar consulta
-                </Link>
+                {showBookingAction && (
+                  <Link
+                    to="/agendar"
+                    className="rounded-lg bg-primary px-6 py-3 text-kicker text-primary-foreground text-center transition-silk hover:bg-primary-deep"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Agendar consulta
+                  </Link>
+                )}
                 <a
                   href={`tel:${CLINIC.whatsapp}`}
                   className="flex items-center justify-center gap-2 rounded-lg border border-border px-6 py-3 text-kicker text-foreground transition-silk hover:bg-accent"
