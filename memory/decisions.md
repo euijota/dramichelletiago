@@ -265,4 +265,5 @@
 - **Agendamento (`BookingModal.tsx`, usado no /agendar e no modal da home):** saíram a faixa de três blocos, os ícones de brilho, os selos, o degradê e as sombras. Cores fixas (`#90464f` e similares) viraram os tokens `primary`/`primary-deep`, e os cantos ficaram em 12px. O banner com logo aparece só no modal. A lógica de horários e o envio não mudaram.
 - **Demais páginas:** botões com 12px; /tratamentos em lista, sem o "Conheça este cuidado", que não levava a lugar nenhum; botão do WhatsApp sem pulsação; /agendar no sitemap.
 - **Texto:** a ficha não promete mais atendimento "sem riscos".
-- **Pendente:** visual da ficha de anamnese, página de Termos e foto real do consultório no lugar de `hero-clinica.jpg`.
+- **Pendente:** visual da ficha de anamnese, página de Termos.
+- **Foto do /sobre:** a imagem do consultório parecia gerada por IA e foi trocada por uma foto da Dra. Michelle enviada pela clínica, só recortada (974×1218), sem upscale por IA para não alterar o rosto.
