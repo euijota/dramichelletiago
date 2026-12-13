@@ -274,3 +274,9 @@
 - **Por quê:** a marca usa Channel e Futura. A Channel recebida é só para uso pessoal, e os arquivos da Futura vieram sem licença, então nenhuma das duas pode ser publicada. A Jost é a equivalente livre da Futura (OFL).
 - **Parisienne removida:** os destaques manuscritos dos títulos (home, /sobre e /anamnese) saíram. A logo e a assinatura são as únicas peças manuscritas.
 - **Não fazer:** colocar os arquivos da Channel ou da Futura no repositório sem licença comercial que cubra uso na web.
+
+## 2026-12-12 — Logo refeita a partir do original em alta resolução
+
+- **O quê:** `logo-wine`, `logo-white`, `signature-wine`, `tooth` e `tooth-wine` (em `src/assets` e `public`) foram geradas de novo a partir dos PNGs de 6000px enviados pela clínica. As versões anteriores tinham perdido os traços finos ("Barbosa" lia-se "Barbesa").
+- **Cor:** mantido o bordô que o site já usava (`#90464f`). O original colorido usa um tom mais fechado (`#772031`).
+- **Formato:** o `logo.svg` enviado só embute uma imagem, então não serve como vetor.
