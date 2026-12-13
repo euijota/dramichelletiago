@@ -289,6 +289,13 @@
 - **CTAs:** a barra de agendar e o botão do WhatsApp não aparecem na ficha, porque cobriam as perguntas no celular.
 - **Pendente:** as respostas já vêm marcadas (`DEFAULT_ANAMNESIS_ANSWERS`), inclusive "Não" para alergia. Decidir com a Dra. Michelle se o paciente deve responder uma a uma.
 
+## 2026-12-12 — Política de privacidade alinhada ao fluxo real da ficha
+
+- **O quê:** `/privacidade` passou a descrever a conferência da ficha antes do prontuário, o descarte, a correção por complemento, os canais e o prazo de 15 dias. O Google Fonts aparece como fornecedor só do painel, porque o site público hospeda as próprias fontes. `PRIVACY_NOTICE_VERSION` foi para `2026-12-13`.
+- **Por quê:** a fila `anamnesis_intakes` é de 10/12 e o texto era de 04/12.
+- **Ok da Dra. Michelle:** recebido em 13/12/2026, informado pelo responsável do projeto.
+- **Pendente:** validação do jurídico, prazo da fila e registro de leitura na fila.
+
 ## 2026-12-13 — Nova direção visual das páginas públicas
 
 - **O quê:** protótipo aprovado aplicado em home, /sobre, /tratamentos, /contato, /agendar e /anamnese. Estilos em `src/site.css`, dentro da classe `site` que o `__root` põe no `<html>` fora de /auth e /painel. Peças comuns em `src/components/site.tsx`, textos e links em `src/lib/site-content.ts`.
