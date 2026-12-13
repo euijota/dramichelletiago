@@ -158,7 +158,7 @@ function AnamnesePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <SiteHeader />
+      <SiteHeader showBookingAction={false} />
 
       <main className="mx-auto max-w-3xl px-6 py-10 sm:py-16">
         {/* Topo / Cabeçalho */}
