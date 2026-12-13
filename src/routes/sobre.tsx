@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BOOKING_URL, CLINIC } from "@/lib/clinic";
-import heroImage from "@/assets/hero-clinica.jpg";
+import portraitImage from "@/assets/dra-michelle-consultorio.jpg";
 
 export const Route = createFileRoute("/sobre")({
   head: () => ({
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/sobre")({
       },
       {
         property: "og:image",
-        content: "https://dramichelletiago.com.br/assets/hero-clinica.jpg",
+        content: "https://dramichelletiago.com.br/assets/dra-michelle-consultorio.jpg",
       },
     ],
     links: [{ rel: "canonical", href: "https://dramichelletiago.com.br/sobre" }],
@@ -35,13 +35,12 @@ function Sobre() {
       <SiteHeader />
 
       <section className="mx-auto grid max-w-6xl gap-16 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:py-28">
-        <div className="overflow-hidden rounded-t-[12rem] rounded-b-3xl shadow-bloom">
+        <div className="overflow-hidden rounded-t-[12rem] rounded-b-3xl shadow-bloom lg:self-start">
           <img
-            src={heroImage}
-            alt="Ambiente do consultório da Dra. Michelle Tiago"
-            width={1200}
-            height={1504}
-            loading="lazy"
+            src={portraitImage}
+            alt="Dra. Michelle Barbosa Tiago"
+            width={716}
+            height={895}
             className="h-full w-full object-cover"
           />
         </div>
