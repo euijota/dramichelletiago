@@ -21,9 +21,8 @@
   --radius-3xl: calc(var(--radius) + 20px);
   --radius-4xl: calc(var(--radius) + 32px);
 
-  --font-script: "Parisienne", cursive;
   --font-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Montserrat", "Jost", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -174,7 +173,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-weight: 300;
+    font-weight: 400;
     letter-spacing: 0.01em;
     -webkit-font-smoothing: antialiased;
   }
@@ -187,10 +186,6 @@
     font-weight: 300;
     letter-spacing: -0.015em;
   }
-}
-
-@utility font-script {
-  font-family: var(--font-script);
 }
 
 @utility bg-gradient-wine {

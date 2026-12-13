@@ -267,3 +267,10 @@
 - **Texto:** a ficha não promete mais atendimento "sem riscos".
 - **Pendente:** visual da ficha de anamnese, página de Termos.
 - **Foto do /sobre:** a imagem do consultório parecia gerada por IA e foi trocada por uma foto da Dra. Michelle enviada pela clínica, só recortada (974×1218), sem upscale por IA para não alterar o rosto.
+
+## 2026-12-12 — Tipografia: Jost nos textos do site
+
+- **O quê:** `--font-sans` passou de Montserrat para Jost (pesos 300 a 800), com peso base 400. Vale para o site e o painel e é a mesma fonte dos PDFs.
+- **Por quê:** a marca usa Channel e Futura. A Channel recebida é só para uso pessoal, e os arquivos da Futura vieram sem licença, então nenhuma das duas pode ser publicada. A Jost é a equivalente livre da Futura (OFL).
+- **Parisienne removida:** os destaques manuscritos dos títulos (home, /sobre e /anamnese) saíram. A logo e a assinatura são as únicas peças manuscritas.
+- **Não fazer:** colocar os arquivos da Channel ou da Futura no repositório sem licença comercial que cubra uso na web.
