@@ -11,7 +11,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background">
         <div className="mx-auto flex h-20 sm:h-24 max-w-6xl items-center justify-between md:justify-start px-6">
           {/* Mobile menu button */}
           <button
@@ -76,7 +76,7 @@ export function SiteHeader() {
           <div className="flex flex-1 justify-end">
             <Link
               to="/agendar"
-              className="inline-flex items-center min-h-[44px] rounded-full bg-primary px-5 sm:px-6 py-2 text-xs sm:text-sm text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
+              className="inline-flex items-center min-h-[44px] rounded-lg bg-primary px-5 sm:px-6 py-2 text-xs sm:text-sm text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
             >
               Agendar
             </Link>
@@ -87,7 +87,7 @@ export function SiteHeader() {
         {mobileMenuOpen && (
           <nav
             id="mobile-menu"
-            className="md:hidden border-t border-border/60 bg-background/95 backdrop-blur-xl px-6 pb-6 animate-slide-down"
+            className="md:hidden border-t border-border/60 bg-background px-6 pb-6 animate-slide-down"
             aria-label="Menu mobile"
           >
             <ul className="flex flex-col gap-1 pt-6">
@@ -121,14 +121,14 @@ export function SiteHeader() {
               <li className="pt-4 border-t border-border/50 flex flex-col gap-3">
                 <Link
                   to="/agendar"
-                  className="rounded-full bg-primary px-6 py-3 text-kicker text-primary-foreground text-center transition-silk hover:bg-primary-deep"
+                  className="rounded-lg bg-primary px-6 py-3 text-kicker text-primary-foreground text-center transition-silk hover:bg-primary-deep"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   Agendar consulta
                 </Link>
                 <a
                   href={`tel:${CLINIC.whatsapp}`}
-                  className="flex items-center justify-center gap-2 rounded-full border border-border px-6 py-3 text-kicker text-foreground transition-silk hover:bg-accent"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-border px-6 py-3 text-kicker text-foreground transition-silk hover:bg-accent"
                 >
                   <Phone className="h-5 w-5" />
                   Ligar: {CLINIC.phone}
@@ -137,7 +137,7 @@ export function SiteHeader() {
                   href={`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent("Oi Dra. Michelle, vim pelo site e queria agendar")}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-full bg-green-600 px-6 py-3 text-kicker text-white transition-silk hover:bg-green-700"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-6 py-3 text-kicker text-white transition-silk hover:bg-green-700"
                 >
                   <MessageSquare className="h-5 w-5" />
                   WhatsApp

@@ -237,7 +237,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Outlet />
       <Toaster position="top-center" />
-      {!isAdminRoute && !location.pathname.startsWith("/agendar") && (
+      {/* Na home, os CTAs ficam só no cabeçalho, no hero e no fechamento. */}
+      {!isAdminRoute && location.pathname !== "/" && !location.pathname.startsWith("/agendar") && (
         <>
           <WhatsAppFloat />
           <Link
