@@ -108,6 +108,7 @@ import {
 import {
   extractClinicalWarnings,
   formatAnamnesisContent,
+  mergeClinicalWarnings,
   type AnamnesisAnswers,
 } from "@/lib/anamnesis";
 import { cn } from "@/lib/utils";
@@ -4368,16 +4369,34 @@ export function PatientsManager({
                   const patientId = selectedPatient.id;
                   const warnings = extractClinicalWarnings(answers);
                   if (warnings.length > 0) {
-                    const { error } = await supabase
+                    // Lê o valor atual do banco: o da tela pode estar desatualizado.
+                    const current = await supabase
                       .from("patients")
-                      .update({ medical_warning: warnings.join(" | ") })
-                      .eq("id", patientId);
+                      .select("medical_warning")
+                      .eq("id", patientId)
+                      .single();
+                    const medical_warning = mergeClinicalWarnings(
+                      current.data?.medical_warning ?? null,
+                      warnings,
+                    );
+                    const error =
+                      current.error ??
+                      (
+                        await supabase
+                          .from("patients")
+                          .update({ medical_warning })
+                          .eq("id", patientId)
+                      ).error;
                     if (error) {
                       toast.error(
                         `Alerta clínico não salvo, anamnese não gravada: ${error.message}`,
                       );
                       return;
                     }
+                    // Sem isto, editar o cadastro em seguida regravaria o alerta antigo.
+                    setSelectedPatient((prev) =>
+                      prev?.id === patientId ? { ...prev, medical_warning } : prev,
+                    );
                   }
                   try {
                     await createClinicalRecordMutation.mutateAsync({

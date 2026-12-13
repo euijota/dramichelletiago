@@ -320,4 +320,12 @@
 - **O quê:** a ficha da equipe usa as mesmas perguntas e a mesma validação do site (`AnamnesisQuestions.tsx`), mais "retenção de alimentos" (`STAFF_ANAMNESIS_QUESTIONS`). Abre em branco e só salva completa.
 - **Erro grave corrigido:** as respostas ficavam num estado único, que não era limpo ao trocar de paciente nem ao salvar. A ficha de uma pessoa podia abrir com as respostas de outra. Agora o rascunho é guardado por paciente (`anamnesisDrafts`).
 - **Alertas:** vêm de `extractClinicalWarnings`, como no site, e passam a incluir pressão alterada. Se o alerta não salvar, a ficha não é gravada e o rascunho fica.
-- **A avaliar:** salvar uma ficha com alertas ainda substitui o alerta clínico anterior do paciente.
+- **Alertas anteriores:** deixaram de ser substituídos (entrada abaixo).
+
+## 2026-12-13 — Alertas clínicos só acumulam
+
+- **O quê:** salvar a anamnese no painel acrescenta alertas aos do paciente (`mergeClinicalWarnings`), sem repetir e sem apagar. Antes, substituía tudo, inclusive o que foi anotado à mão.
+- **Remover um alerta** é decisão da Dra. Michelle, em Editar Cadastro. Vale para "Gestante" depois do parto, por exemplo.
+- **Também corrigido:** a tela passou a mostrar o alerta novo na hora. Antes, editar o cadastro logo depois regravava o antigo.
+- **Busca em produção (só leitura, autorizada):** 18 fichas do painel, 13 pacientes, sem sinal de respostas misturadas entre pacientes.
+- **Pendente:** a ficha enviada pelo site, ao ser vinculada em "Anamneses a revisar", não gera alerta no cadastro.

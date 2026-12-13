@@ -6,6 +6,7 @@ import {
   maskPhone,
   maskEmail,
   ANAMNESIS_QUESTIONS,
+  mergeClinicalWarnings,
   missingAnamnesisAnswers,
   NO_SYSTEMIC_CONDITION,
   STAFF_ANAMNESIS_QUESTIONS,
@@ -230,5 +231,25 @@ describe("perguntas obrigatórias da ficha", () => {
     const staff: AnamnesisAnswers = { ...COMPLETE_ANSWERS, foodRetention: "Sim" };
     expect(missingAnamnesisAnswers(staff, STAFF_ANAMNESIS_QUESTIONS)).toEqual([]);
     expect(formatAnamnesisContent(staff)).toContain("retenção de alimentos entre os dentes? Sim");
+  });
+});
+
+describe("mergeClinicalWarnings", () => {
+  it("mantém o alerta anotado à mão e acrescenta os novos", () => {
+    expect(mergeClinicalWarnings("Alergia a dipirona", ["Diabetes", "Hipertenso"])).toBe(
+      "Alergia a dipirona | Diabetes | Hipertenso",
+    );
+  });
+
+  it("não repete alerta que já existe, com outra caixa ou espaços", () => {
+    expect(mergeClinicalWarnings(" diabetes |  Gestante ", ["Diabetes", "Diabetes"])).toBe(
+      "diabetes | Gestante",
+    );
+  });
+
+  it("funciona sem alerta anterior e nunca apaga quando não há novos", () => {
+    expect(mergeClinicalWarnings(null, ["Diabetes"])).toBe("Diabetes");
+    expect(mergeClinicalWarnings("Nenhuma", ["Diabetes"])).toBe("Diabetes");
+    expect(mergeClinicalWarnings("Alergia a dipirona", [])).toBe("Alergia a dipirona");
   });
 });
