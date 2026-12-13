@@ -54,12 +54,6 @@ export function SiteFooter() {
               >
                 Agendar consulta
               </Link>
-              <Link
-                to="/auth"
-                className="inline-flex items-center min-h-[44px] transition-silk hover:opacity-70"
-              >
-                Área da Dra.
-              </Link>
             </div>
           </div>
         </div>
