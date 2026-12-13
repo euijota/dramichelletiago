@@ -313,4 +313,11 @@
 - **Por quê:** a ficha abria com "Não" marcado em alergia, anestesia, gravidez e outras, e quem enviava sem responder registrava isso. Aprovado pela Dra. Michelle, informado pelo responsável do projeto.
 - **Como:** `ANAMNESIS_QUESTIONS` e `missingAnamnesisAnswers` (`src/lib/anamnesis.ts`) são a fonte única da tela e do servidor, que recusa ficha incompleta. Pergunta sem resposta sai como "Não respondida", nunca "Não".
 - **Também corrigido:** "Há retenção de alimentos?" era gravada como "Não" sem ser perguntada, e o motivo da consulta vinha preenchido com o nome do serviço.
-- **Não mudou:** a ficha que a equipe preenche no painel (`PatientsManager.tsx`) ainda abre com respostas marcadas.
+- **Painel:** a mesma regra passou a valer na ficha da equipe (entrada abaixo).
+
+## 2026-12-13 — Anamnese do painel: mesma regra, e respostas presas ao paciente
+
+- **O quê:** a ficha da equipe usa as mesmas perguntas e a mesma validação do site (`AnamnesisQuestions.tsx`), mais "retenção de alimentos" (`STAFF_ANAMNESIS_QUESTIONS`). Abre em branco e só salva completa.
+- **Erro grave corrigido:** as respostas ficavam num estado único, que não era limpo ao trocar de paciente nem ao salvar. A ficha de uma pessoa podia abrir com as respostas de outra. Agora o rascunho é guardado por paciente (`anamnesisDrafts`).
+- **Alertas:** vêm de `extractClinicalWarnings`, como no site, e passam a incluir pressão alterada. Se o alerta não salvar, a ficha não é gravada e o rascunho fica.
+- **A avaliar:** salvar uma ficha com alertas ainda substitui o alerta clínico anterior do paciente.

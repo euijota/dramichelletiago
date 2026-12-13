@@ -8,6 +8,7 @@ import {
   ANAMNESIS_QUESTIONS,
   missingAnamnesisAnswers,
   NO_SYSTEMIC_CONDITION,
+  STAFF_ANAMNESIS_QUESTIONS,
   type AnamnesisAnswers,
 } from "./anamnesis";
 import {
@@ -218,5 +219,16 @@ describe("perguntas obrigatórias da ficha", () => {
     expect(formatAnamnesisContent(COMPLETE_ANSWERS)).toContain(
       `• Condições sistêmicas: ${NO_SYSTEMIC_CONDITION}`,
     );
+  });
+
+  it("a ficha do painel cobra também a retenção de alimentos", () => {
+    expect(STAFF_ANAMNESIS_QUESTIONS).toHaveLength(21);
+    expect(missingAnamnesisAnswers({}, STAFF_ANAMNESIS_QUESTIONS)).toHaveLength(21);
+    expect(missingAnamnesisAnswers(COMPLETE_ANSWERS, STAFF_ANAMNESIS_QUESTIONS)).toEqual([
+      "foodRetention",
+    ]);
+    const staff: AnamnesisAnswers = { ...COMPLETE_ANSWERS, foodRetention: "Sim" };
+    expect(missingAnamnesisAnswers(staff, STAFF_ANAMNESIS_QUESTIONS)).toEqual([]);
+    expect(formatAnamnesisContent(staff)).toContain("retenção de alimentos entre os dentes? Sim");
   });
 });
