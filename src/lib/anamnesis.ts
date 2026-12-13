@@ -233,19 +233,38 @@ export const ANAMNESIS_QUESTIONS: readonly AnamnesisQuestion[] = [
   },
 ];
 
+/** Ficha preenchida pela equipe no painel: as mesmas perguntas, mais a retenção de alimentos. */
+export const STAFF_ANAMNESIS_QUESTIONS: readonly AnamnesisQuestion[] = ANAMNESIS_QUESTIONS.flatMap(
+  (question): AnamnesisQuestion[] =>
+    question.key === "bleedingGums"
+      ? [
+          question,
+          {
+            key: "foodRetention",
+            section: 4,
+            type: "choice",
+            label: "Há retenção de alimentos entre os dentes?",
+          },
+        ]
+      : [question],
+);
+
 /** Chaves das perguntas sem resposta, ou com "Sim" sem o detalhe pedido. Vazio = completa. */
 export function missingAnamnesisAnswers(
   answers: Partial<AnamnesisAnswers>,
+  questions: readonly AnamnesisQuestion[] = ANAMNESIS_QUESTIONS,
 ): Array<keyof AnamnesisAnswers> {
   const filled = (key: keyof AnamnesisAnswers) => {
     const value = answers[key];
     return Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
   };
-  return ANAMNESIS_QUESTIONS.filter((question) => {
-    if (!filled(question.key)) return true;
-    if (question.type !== "choice" || !question.detail) return false;
-    return answers[question.key] === "Sim" && !filled(question.detail.key);
-  }).map((question) => question.key);
+  return questions
+    .filter((question) => {
+      if (!filled(question.key)) return true;
+      if (question.type !== "choice" || !question.detail) return false;
+      return answers[question.key] === "Sim" && !filled(question.detail.key);
+    })
+    .map((question) => question.key);
 }
 
 /**
