@@ -1,6 +1,6 @@
 # Inventário de dados pessoais (registro das operações — LGPD, art. 37)
 
-> **Rascunho para validação do jurídico.** Montado a partir do que o sistema faz em 12/12/2026.
+> **Rascunho para validação do jurídico.** Montado a partir do que o sistema faz em 13/12/2026.
 > Controladora: **Dra. Michelle Barbosa Tiago, pessoa física**, CRO-AP 596. Encarregada: a própria Dra.
 
 ## 1. Operações de tratamento
@@ -27,7 +27,7 @@
 | Supabase | Banco de dados, arquivos e login | Todos os dados do sistema | Verificar a região do projeto | ☐ |
 | Vercel | Hospedagem do site e do sistema | Tráfego e registros de acesso | Sim (EUA e outras regiões) | ☐ |
 | Google (Agenda e Apps Script) | Agenda da Dra. | Primeiro nome + inicial, serviço, horário | Sim | ☐ |
-| Google Fonts | Fontes do site | IP do visitante | Sim | ☐ |
+| Google Fonts | Fontes do painel (o site público usa fontes próprias) | IP de quem usa o painel | Sim | ☐ |
 | Formspree | E-mail de aviso de agendamento | Protocolo, data e hora | Sim (EUA) | ☐ |
 | Resend (se configurado) | E-mails (código de assinatura) | E-mail do paciente e o código | Sim (EUA) | ☐ |
 | Meta (WhatsApp) | Mensagens com pacientes | Telefone e o conteúdo das mensagens enviadas | Sim | ☐ |
@@ -47,5 +47,5 @@
 3. Decidir e registrar se é necessário um Relatório de Impacto (RIPD), dado o tratamento de dados de saúde.
 4. Definir o prazo para apagar fichas de pré-atendimento não vinculadas (sugestão técnica: 90 dias, com aviso no painel) e registrar na trilha quem lê fichas na fila.
 5. Conferir quem tem conta de administrador e se todos precisam ler dados de saúde.
-6. Validar o texto da política de privacidade de 12/12/2026.
+6. Validar o texto da política de privacidade de 13/12/2026.
 7. Revisar este inventário pelo menos uma vez por ano e a cada fornecedor ou funcionalidade nova.

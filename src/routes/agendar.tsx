@@ -2,18 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { BookingModal } from "@/components/BookingModal";
-import { CLINIC } from "@/lib/clinic";
+import { SubHero } from "@/components/site";
 
 export const Route = createFileRoute("/agendar")({
   head: () => ({
     meta: [
-      { title: "Agendar Consulta — Dra. Michelle Barbosa Tiago" },
+      { title: "Agendar Consulta | Dra. Michelle Barbosa Tiago" },
       {
         name: "description",
         content:
           "Agende sua consulta odontológica online com a Dra. Michelle Barbosa Tiago em Macapá, AP. Atendimento para crianças e adultos.",
       },
-      { property: "og:title", content: "Agendar Consulta — Dra. Michelle Tiago" },
+      { property: "og:title", content: "Agendar Consulta | Dra. Michelle Tiago" },
       {
         property: "og:description",
         content: "Escolha seu horário online. Dra. Michelle Barbosa Tiago · CRO-AP 596.",
@@ -30,36 +30,64 @@ export const Route = createFileRoute("/agendar")({
 
 function Agendar() {
   return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader showBookingAction={false} />
-
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:py-16">
-        <div className="mx-auto mb-8 max-w-2xl space-y-4">
-          <h1 className="font-display text-4xl text-foreground sm:text-5xl">Agende sua consulta</h1>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Escolha o dia e o horário e deixe seus dados de contato.
+    <>
+      <SiteHeader />
+      <main>
+        <SubHero
+          eyebrow="Agendamento"
+          title={
+            <>
+              Escolha seu <em>horário</em>
+            </>
+          }
+        >
+          <p className="hero-sub">
+            Escolha o horário, preencha a ficha e receba a confirmação pelo WhatsApp.
           </p>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {CLINIC.hours}
-            <br />
-            {CLINIC.address}
-            <br />
-            <a
-              href={`tel:${CLINIC.whatsapp}`}
-              className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 hover:text-primary-deep"
-            >
-              {CLINIC.phone}
-            </a>
-          </p>
-        </div>
+        </SubHero>
 
-        {/* Embedded Interactive Booking Card */}
-        <div className="w-full">
+        <div className="form-wrap">
           <BookingModal inline />
         </div>
-      </main>
 
+        <section className="section pt-0!" aria-labelledby="passos-titulo">
+          <div className="wrap">
+            <h2 className="kicker mb-8!" id="passos-titulo">
+              Como funciona
+            </h2>
+            <div className="steps">
+              <article className="step">
+                <span className="num" aria-hidden="true">
+                  01
+                </span>
+                <h3>Escolha o horário</h3>
+                <p>
+                  Seg, ter e qui das 15h às 18h; qua, sex e sáb das 9h às 12h, sempre com hora
+                  marcada.
+                </p>
+              </article>
+              <article className="step">
+                <span className="num" aria-hidden="true">
+                  02
+                </span>
+                <h3>Preencha a ficha</h3>
+                <p>
+                  Uma ficha rápida de pré-atendimento, para a Dra. Michelle já conhecer você antes
+                  da consulta.
+                </p>
+              </article>
+              <article className="step">
+                <span className="num" aria-hidden="true">
+                  03
+                </span>
+                <h3>Receba a confirmação</h3>
+                <p>A confirmação chega pelo WhatsApp, com lembrete antes do seu horário.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }

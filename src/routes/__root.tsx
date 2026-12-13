@@ -12,11 +12,15 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import displayFont from "@/assets/fonts/CormorantGaramond.woff2?url";
+import sansFont from "@/assets/fonts/Manrope.woff2?url";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SchemaOrgJsonLd } from "@/components/SchemaOrg";
-import { WhatsAppFloat } from "@/components/WhatsAppFloat";
+
+/** Login e painel ficam fora da direção visual do site público. */
+const isAdminPath = (pathname: string) => /^\/(auth|painel)(\/|$)/.test(pathname);
 
 function NotFoundComponent() {
   return (
@@ -80,7 +84,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -89,22 +93,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "pt_BR" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#8a4a52" },
+      { name: "theme-color", content: "#772031" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "Dra. Michelle" },
       { name: "geo.region", content: "BR-AP" },
       { name: "geo.placename", content: "Macapá" },
-      { name: "ICBM", content: "0.037, -51.07" },
-      { title: "Dra. Michelle Barbosa Tiago — Odontologia estética em Macapá" },
+      { name: "ICBM", content: "0.0372592, -51.0881191" },
+      { title: "Dra. Michelle Barbosa Tiago | Odontologia estética em Macapá" },
       {
         property: "og:title",
-        content: "Dra. Michelle Barbosa Tiago — Odontologia estética em Macapá",
+        content: "Dra. Michelle Barbosa Tiago | Odontologia estética em Macapá",
       },
       {
         name: "twitter:title",
-        content: "Dra. Michelle Barbosa Tiago — Odontologia estética em Macapá",
+        content: "Dra. Michelle Barbosa Tiago | Odontologia estética em Macapá",
       },
       {
         name: "description",
@@ -131,21 +135,40 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap",
-      },
+      // O site público usa fontes próprias (src/site.css); só o painel carrega do Google.
+      ...(matches.some(({ pathname }) => isAdminPath(pathname))
+        ? [
+            { rel: "preconnect", href: "https://fonts.googleapis.com" },
+            {
+              rel: "preconnect",
+              href: "https://fonts.gstatic.com",
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "stylesheet",
+              href: "https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap",
+            },
+          ]
+        : [
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: displayFont,
+              crossOrigin: "anonymous" as const,
+            },
+            {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: sansFont,
+              crossOrigin: "anonymous" as const,
+            },
+          ]),
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "icon", href: "/favicon.png?v=2", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=2" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "canonical", href: "https://dramichelletiago.com.br" },
       { rel: "sitemap", href: "https://dramichelletiago.com.br/sitemap.xml" },
     ],
   }),
@@ -156,8 +179,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={isAdminPath(pathname) ? undefined : "site"}>
       <head>
         <HeadContent />
         <SchemaOrgJsonLd />
@@ -174,8 +198,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const location = useLocation();
-  const isAdminRoute =
-    location.pathname.startsWith("/auth") || location.pathname.startsWith("/painel");
+  const isAdminRoute = isAdminPath(location.pathname);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
@@ -237,21 +260,6 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Outlet />
       <Toaster position="top-center" />
-      {/* Na home, os CTAs ficam só no cabeçalho, no hero e no fechamento. Na ficha, cobririam as perguntas. */}
-      {!isAdminRoute &&
-        location.pathname !== "/" &&
-        !location.pathname.startsWith("/agendar") &&
-        !location.pathname.startsWith("/anamnese") && (
-          <>
-            <WhatsAppFloat />
-            <Link
-              to="/agendar"
-              className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center justify-center rounded-lg bg-primary px-6 py-4 text-kicker text-primary-foreground shadow-bloom transition-silk hover:bg-primary-deep md:hidden"
-            >
-              Agendar consulta
-            </Link>
-          </>
-        )}
     </QueryClientProvider>
   );
 }

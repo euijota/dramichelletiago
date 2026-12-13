@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Versão do aviso de privacidade mostrado no agendamento (data da política em /privacidade). */
-export const PRIVACY_NOTICE_VERSION = "2026-12-12";
+export const PRIVACY_NOTICE_VERSION = "2026-12-13";
 
 const BOOKING_PROTOCOL_PATTERN = /^AG-[0-9A-Za-z]{6,12}$/;
 

@@ -12,12 +12,13 @@ export const Route = createFileRoute("/privacidade")({
       },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "canonical", href: "https://dramichelletiago.com.br/privacidade" }],
   }),
   component: Privacidade,
 });
 
 function Privacidade() {
-  const lastUpdated = "12 de dezembro de 2026";
+  const lastUpdated = "13 de dezembro de 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -150,8 +151,8 @@ function Privacidade() {
                 assinatura), quando o paciente escolhe o e-mail
               </li>
               <li>
-                <strong>Google Fonts</strong> — fontes usadas nas páginas. Ao abrir o site, o
-                navegador baixa as fontes do Google, que recebe o endereço IP do visitante
+                <strong>Google Fonts</strong> — fontes do painel da equipe. O site público usa
+                fontes próprias, então a visita de pacientes não envia dados a esse serviço
               </li>
               <li>
                 <strong>WhatsApp (Meta)</strong> — mensagens de confirmação, lembretes e códigos

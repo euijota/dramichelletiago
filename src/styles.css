@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./site.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -21,8 +22,8 @@
   --radius-3xl: calc(var(--radius) + 20px);
   --radius-4xl: calc(var(--radius) + 32px);
 
-  --font-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--face-display);
+  --font-sans: var(--face-sans);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -64,6 +65,8 @@
 }
 
 :root {
+  --face-display: "Playfair Display", Georgia, serif;
+  --face-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
   --radius: 0.75rem;
 
   /* Warm ivory paper */

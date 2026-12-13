@@ -291,6 +291,18 @@
 
 ## 2026-12-12 — Política de privacidade alinhada ao fluxo real da ficha
 
-- **O quê:** `/privacidade` passou a descrever a conferência da ficha antes do prontuário, o descarte, a correção por complemento, os canais e o prazo de 15 dias, e o Google Fonts. `PRIVACY_NOTICE_VERSION` foi para `2026-12-12`.
+- **O quê:** `/privacidade` passou a descrever a conferência da ficha antes do prontuário, o descarte, a correção por complemento, os canais e o prazo de 15 dias. O Google Fonts aparece como fornecedor só do painel, porque o site público hospeda as próprias fontes. `PRIVACY_NOTICE_VERSION` foi para `2026-12-13`.
 - **Por quê:** a fila `anamnesis_intakes` é de 10/12 e o texto era de 04/12.
-- **Pendente:** validação da Dra. Michelle e do jurídico, prazo da fila e registro de leitura na fila.
+- **Ok da Dra. Michelle:** recebido em 13/12/2026, informado pelo responsável do projeto.
+- **Pendente:** validação do jurídico, prazo da fila e registro de leitura na fila.
+
+## 2026-12-13 — Nova direção visual das páginas públicas
+
+- **O quê:** protótipo aprovado aplicado em home, /sobre, /tratamentos, /contato, /agendar e /anamnese. Estilos em `src/site.css`, dentro da classe `site` que o `__root` põe no `<html>` fora de /auth e /painel. Peças comuns em `src/components/site.tsx`, textos e links em `src/lib/site-content.ts`.
+- **Marca:** bordô oficial `#772031` na logo, no dente e no favicon (substitui o `#90464f` da entrada de 12/12). Os timbrados em PDF não mudaram.
+- **Fontes:** Cormorant Garamond e Manrope (OFL) hospedadas no site. O painel segue com Jost e Playfair pelo Google Fonts.
+- **Agendamento:** todo botão Agendar leva a /agendar, sem botão no cabeçalho ou rodapé. Saíram o botão flutuante do WhatsApp e a barra fixa do celular. WhatsApp é só para dúvidas.
+- **Avaliações:** o link do protótipo abria outra empresa. O site usa o perfil "Dra. Michelle Barbosa Tiago" (cid 14596747757615837169). Nota, quantidade e data ficam em `GOOGLE_RATING`.
+- **Tratamentos:** os seis do protótipo têm texto próprio; os demais serviços ativos no banco aparecem em "Também no consultório".
+- **SEO:** removido o canônico da home que o `__root` repetia em todas as páginas; criado `llms.txt`; corrigidos CEP e coordenadas nos dados estruturados.
+- **Diferenças do protótipo:** cabeçalho opaco (vidro só sobre a foto), sem inclinação 3D da foto, cartão fora do rosto no celular e rótulos mais escuros para contraste AA.
