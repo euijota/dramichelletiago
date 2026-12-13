@@ -105,8 +105,8 @@ export function PatientAnamnesisForm({
 
   if (isDone) {
     return (
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-8 text-center space-y-4">
-        <div className="mx-auto w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
+      <div className="rounded-lg border border-border bg-accent/60 p-8 text-center space-y-4">
+        <div className="mx-auto w-16 h-16 bg-background text-primary rounded-full flex items-center justify-center">
           <CheckCircle2 className="w-10 h-10" />
         </div>
         <h3 className="font-display text-2xl font-bold text-foreground">
@@ -120,7 +120,7 @@ export function PatientAnamnesisForm({
           <button
             type="button"
             onClick={onCancel}
-            className="mt-4 px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary-deep transition-colors cursor-pointer"
+            className="mt-4 px-6 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary-deep transition-colors cursor-pointer"
           >
             Fechar
           </button>
@@ -238,7 +238,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.smileComplaint === opt}
                     onClick={() => updateField("smileComplaint", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.smileComplaint === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -277,7 +277,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.previousOrthodontics === opt}
                   onClick={() => updateField("previousOrthodontics", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.previousOrthodontics === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -293,7 +293,7 @@ export function PatientAnamnesisForm({
 
       {/* BLOCO 2: Alergias & Cuidados Especiais (Crítico) */}
       <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-rose-700">
+        <h3 className="flex items-center gap-2 font-display text-xl text-destructive">
           <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" /> 2. Alergias & Cuidados
           Clínicos Importantes
         </h3>
@@ -316,10 +316,10 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.drugAllergy === opt}
                     onClick={() => updateField("drugAllergy", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.drugAllergy === opt
                         ? opt === "Sim"
-                          ? "bg-rose-600 text-white border-rose-600"
+                          ? "bg-destructive text-destructive-foreground border-destructive"
                           : "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
                     )}
@@ -336,7 +336,7 @@ export function PatientAnamnesisForm({
                   onChange={(e) => updateField("drugAllergyDetails", e.target.value)}
                   aria-label="Qual medicamento? (Ex: Dipirona, Penicilina)"
                   placeholder="Qual medicamento? (Ex: Dipirona, Penicilina)"
-                  className="w-full min-h-11 rounded-lg border border-rose-300 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="w-full min-h-11 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-destructive"
                 />
               )}
             </div>
@@ -358,10 +358,10 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.localAnesthesiaReaction === opt}
                   onClick={() => updateField("localAnesthesiaReaction", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.localAnesthesiaReaction === opt
                       ? opt === "Sim"
-                        ? "bg-rose-600 text-white border-rose-600"
+                        ? "bg-destructive text-destructive-foreground border-destructive"
                         : "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
                   )}
@@ -389,7 +389,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.foodAllergy === opt}
                     onClick={() => updateField("foodAllergy", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.foodAllergy === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -428,7 +428,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.excessiveBleeding === opt}
                   onClick={() => updateField("excessiveBleeding", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.excessiveBleeding === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -456,7 +456,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.faintingOrEpilepsy === opt}
                   onClick={() => updateField("faintingOrEpilepsy", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.faintingOrEpilepsy === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -494,7 +494,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.medicalTreatment === opt}
                     onClick={() => updateField("medicalTreatment", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.medicalTreatment === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -534,7 +534,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.takingMedication === opt}
                     onClick={() => updateField("takingMedication", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.takingMedication === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -571,7 +571,7 @@ export function PatientAnamnesisForm({
                 aria-pressed={form.normalBloodPressure === "Sim"}
                 onClick={() => updateField("normalBloodPressure", "Sim")}
                 className={cn(
-                  "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
+                  "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
                   form.normalBloodPressure === "Sim"
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -584,9 +584,9 @@ export function PatientAnamnesisForm({
                 aria-pressed={form.normalBloodPressure === "Não"}
                 onClick={() => updateField("normalBloodPressure", "Não")}
                 className={cn(
-                  "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
+                  "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
                   form.normalBloodPressure === "Não"
-                    ? "bg-rose-600 text-white border-rose-600"
+                    ? "bg-destructive text-destructive-foreground border-destructive"
                     : "bg-background text-muted-foreground border-border hover:bg-muted",
                 )}
               >
@@ -612,7 +612,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.pregnant === opt}
                     onClick={() => updateField("pregnant", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.pregnant === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -660,7 +660,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.bleedingGums === opt}
                   onClick={() => updateField("bleedingGums", opt)}
                   className={cn(
-                    "min-h-11 flex-1 px-2 py-2 rounded-lg border font-semibold transition-colors cursor-pointer text-center",
+                    "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
                     form.bleedingGums === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -688,7 +688,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.sensitivity === opt}
                   onClick={() => updateField("sensitivity", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.sensitivity === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -716,7 +716,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.bruxism === opt}
                   onClick={() => updateField("bruxism", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.bruxism === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -744,7 +744,7 @@ export function PatientAnamnesisForm({
                   aria-pressed={form.facialOrTmjPain === opt}
                   onClick={() => updateField("facialOrTmjPain", opt)}
                   className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                     form.facialOrTmjPain === opt
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -773,7 +773,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.habits === opt}
                     onClick={() => updateField("habits", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.habits === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -813,7 +813,7 @@ export function PatientAnamnesisForm({
                     aria-pressed={form.smoking === opt}
                     onClick={() => updateField("smoking", opt)}
                     className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-lg border font-semibold transition-colors cursor-pointer",
+                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
                       form.smoking === opt
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-background text-muted-foreground border-border hover:bg-muted",
@@ -863,9 +863,9 @@ export function PatientAnamnesisForm({
                     aria-pressed={isSelected}
                     onClick={() => toggleSystemic(cond)}
                     className={cn(
-                      "min-h-11 px-3.5 py-2 rounded-lg border text-sm font-semibold transition-colors cursor-pointer",
+                      "min-h-11 px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors cursor-pointer",
                       isSelected
-                        ? "bg-rose-500/15 border-rose-500/40 text-rose-700"
+                        ? "bg-destructive/10 border-destructive/40 text-destructive"
                         : "bg-background border-border text-muted-foreground hover:bg-muted/60",
                     )}
                   >
@@ -899,7 +899,7 @@ export function PatientAnamnesisForm({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-3 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 rounded-full border border-border text-xs font-semibold text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             Pular por agora
           </button>
@@ -907,7 +907,7 @@ export function PatientAnamnesisForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full sm:w-auto min-h-12 px-8 py-3 rounded-lg bg-primary hover:bg-primary-deep text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto min-h-12 px-8 py-3 rounded-full bg-primary hover:bg-primary-deep text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
         >
           {isSubmitting ? (
             <>

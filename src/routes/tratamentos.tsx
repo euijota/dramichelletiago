@@ -1,24 +1,26 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { Reveal } from "@/components/Reveal";
+import { BookLink, SubHero, WhatsAppLink } from "@/components/site";
 import { supabase } from "@/integrations/supabase/client";
-import { BOOKING_URL, DEFAULT_SERVICES, INSURANCE_PLANS } from "@/lib/clinic";
+import { DEFAULT_SERVICES } from "@/lib/clinic";
+import { TREATMENTS, isExtraService } from "@/lib/site-content";
 
 export const Route = createFileRoute("/tratamentos")({
   head: () => ({
     meta: [
-      { title: "Tratamentos — Dra. Michelle Barbosa Tiago" },
+      { title: "Tratamentos | Dra. Michelle Barbosa Tiago" },
       {
         name: "description",
         content:
           "Esthetic Aligner, HOF, clareamento dental, facetas em resina e laserterapia em Macapá/AP. Atendimento para adultos e crianças com a Dra. Michelle Barbosa Tiago.",
       },
-      { property: "og:title", content: "Tratamentos — Dra. Michelle Tiago" },
+      { property: "og:title", content: "Tratamentos | Dra. Michelle Tiago" },
       {
         property: "og:description",
-        content:
-          "Esthetic Aligner, HOF, clareamento, facetas em resina e laserterapia com cuidado delicado.",
+        content: "Esthetic Aligner, HOF, clareamento, facetas em resina e laserterapia em Macapá.",
       },
       {
         property: "og:image",
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/tratamentos")({
 });
 
 function Tratamentos() {
-  const { data: services, isLoading } = useQuery({
+  const { data: services } = useQuery({
     queryKey: ["services"],
     initialData: DEFAULT_SERVICES,
     queryFn: async () => {
@@ -56,73 +58,63 @@ function Tratamentos() {
       return data;
     },
   });
+  const extras = services.filter((service) => isExtraService(service.name));
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <SiteHeader />
-
-      <section className="mx-auto max-w-6xl px-6 py-20 lg:py-28">
-        <p className="text-kicker text-primary-soft">Tratamentos</p>
-        <h1 className="mt-6 max-w-[20ch] font-display text-5xl leading-tight text-foreground lg:text-6xl">
-          Tratamentos de Odontologia Estética em Macapá
-        </h1>
-        <p className="mt-7 max-w-[52ch] text-base leading-relaxed text-muted-foreground">
-          Atendimento para adultos e crianças. A duração indicada é a reserva na agenda, sempre com
-          folga, para que a consulta nunca seja apressada.
-        </p>
-
-        <div className="mt-16 grid gap-x-12 md:grid-cols-2" aria-live="polite">
-          {isLoading &&
-            [0, 1, 2, 3, 4, 5].map((i) => (
-              <div
-                key={i}
-                className="border-t border-border py-7"
-                aria-label="Carregando tratamento"
-              >
-                <div className="h-7 w-4/5 animate-pulse rounded bg-muted" />
-                <div className="mt-4 h-12 w-full animate-pulse rounded bg-muted" />
-              </div>
-            ))}
-
-          {services?.map((service) => (
-            <article key={service.id} className="border-t border-border py-7">
-              <div className="flex items-baseline justify-between gap-6">
-                <h2 className="font-display text-2xl leading-tight text-foreground">
-                  {service.name}
-                </h2>
-                <span className="shrink-0 text-sm text-muted-foreground">
-                  {service.duration_minutes} min
-                </span>
-              </div>
-              <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
-                {service.description}
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <section className="mt-16 border-t border-border pt-12">
-          <h2 className="max-w-[22ch] font-display text-3xl leading-tight text-foreground">
-            Planos odontológicos atendidos
-          </h2>
-          <p className="mt-6 text-base leading-relaxed text-foreground">
-            {INSURANCE_PLANS.join(" · ")}
-          </p>
-          <p className="mt-7 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
-            Também atendemos particular. Em caso de dúvida sobre a cobertura do seu plano, fale com
-            a gente antes da consulta.
-          </p>
-        </section>
-
-        <Link
-          to="/agendar"
-          className="mt-16 inline-flex rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
+      <main>
+        <SubHero
+          eyebrow="Tratamentos"
+          title={
+            <>
+              Cuidados para
+              <br />o seu <em>sorriso</em>
+            </>
+          }
         >
-          Agendar consulta online
-        </Link>
-      </section>
+          <p className="hero-sub">
+            A avaliação ajuda a escolher o tratamento para o seu caso. Conheça os cuidados
+            oferecidos no consultório.
+          </p>
+        </SubHero>
 
+        <section className="section pt-0!" aria-label="Lista de tratamentos">
+          <div className="wrap">
+            <div className="treat-cards">
+              {TREATMENTS.map((item, index) => (
+                <Reveal key={item.name} delay={(index % 2) * 90}>
+                  <article className="treat-card h-full">
+                    <small>{item.tag}</small>
+                    <h2>{item.name}</h2>
+                    <p>{item.text}</p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+
+            {extras.length > 0 && (
+              <div className="mt-16">
+                <h2 className="kicker">Também no consultório</h2>
+                <div className="info-rows mt-6">
+                  {extras.map((service) => (
+                    <div className="info-row extra-row" key={service.id}>
+                      <h3>{service.name}</h3>
+                      <p>{service.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="hero-ctas mt-12!">
+              <BookLink>Agendar avaliação</BookLink>
+              <WhatsAppLink />
+            </div>
+          </div>
+        </section>
+      </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }

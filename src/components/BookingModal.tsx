@@ -537,8 +537,8 @@ export function BookingModal({
           </div>
         ) : (
           <div className="p-8 text-center space-y-6">
-            <div className="mx-auto w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+            <div className="mx-auto w-16 h-16 bg-accent text-primary rounded-full flex items-center justify-center text-3xl">
+              <CheckCircle2 className="w-10 h-10 text-primary" />
             </div>
 
             <div>
@@ -573,7 +573,7 @@ export function BookingModal({
               <div className="flex flex-col sm:flex-row gap-2 pt-1">
                 <Button
                   onClick={() => setShowAnamnesisForm(true)}
-                  className="flex-1 bg-primary hover:bg-primary-deep text-white rounded-lg py-5 text-xs font-bold gap-2 cursor-pointer"
+                  className="flex-1 bg-primary hover:bg-primary-deep text-white rounded-full py-5 text-xs font-bold gap-2 cursor-pointer"
                 >
                   <ClipboardList className="w-4 h-4" /> Preencher Ficha Agora (2 min)
                 </Button>
@@ -585,7 +585,7 @@ export function BookingModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted text-center"
+                  className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted text-center"
                 >
                   Abrir link direto
                 </a>
@@ -596,7 +596,7 @@ export function BookingModal({
               onClick={() =>
                 window.open(`https://wa.me/${CLINIC.whatsapp}?text=${waMessage}`, "_blank")
               }
-              className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-lg py-6 text-base font-bold transition-silk gap-2"
+              className="w-full bg-primary hover:bg-primary-deep text-primary-foreground rounded-full py-6 text-base font-bold transition-silk gap-2"
             >
               <Send className="w-5 h-5" /> Enviar Confirmação pelo WhatsApp
             </Button>
@@ -615,7 +615,7 @@ export function BookingModal({
                     );
                     window.open(gUrl, "_blank");
                   }}
-                  className="w-full min-h-11 rounded-lg py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
                 >
                   <CalendarIcon className="w-4 h-4 text-primary" /> Google Agenda
                 </Button>
@@ -634,14 +634,14 @@ export function BookingModal({
                     });
                     toast.success("Convite de calendário (.ics) baixado.");
                   }}
-                  className="w-full min-h-11 rounded-lg py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
                 >
                   <Download className="w-4 h-4 text-primary" /> Baixar convite (.ics)
                 </Button>
               </div>
             )}
 
-            <Button variant="outline" onClick={handleReset} className="rounded-lg w-full">
+            <Button variant="outline" onClick={handleReset} className="rounded-full w-full">
               Concluir
             </Button>
           </div>
@@ -650,9 +650,16 @@ export function BookingModal({
         /* Main Step: Interactive Calendar */
         <div className={`p-6 space-y-5 ${inline ? "" : "max-h-[78vh] overflow-y-auto"}`}>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Primeiro horário livre da agenda */}
+            {/* Primeiro horário livre da agenda. O espaço fica reservado durante a busca. */}
+            {!firstAvailableSuggestion &&
+              !isFeedLoaded &&
+              (isLoadingSlots || days.length === 0) && (
+                <p className="min-h-[3.8rem] border-b border-border pb-4 text-sm text-muted-foreground sm:min-h-[2.6rem]">
+                  Procurando o primeiro horário livre...
+                </p>
+              )}
             {firstAvailableSuggestion && (
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-4 text-sm">
+              <div className="flex min-h-[3.8rem] flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-4 text-sm sm:min-h-[2.6rem]">
                 <p className="text-foreground">
                   Primeiro horário livre:{" "}
                   <strong className="font-semibold">
@@ -697,7 +704,7 @@ export function BookingModal({
                   )}
                   <div
                     ref={monthTabsRef}
-                    className="flex gap-1.5 bg-muted/60 p-1 rounded-lg border border-border overflow-x-auto scrollbar-none max-w-full"
+                    className="flex min-h-11 gap-1.5 bg-muted/60 p-1 rounded-lg border border-border overflow-x-auto scrollbar-none max-w-full"
                   >
                     {availableMonths.map((month) => {
                       const isSelected = selectedMonth === month;
@@ -744,7 +751,7 @@ export function BookingModal({
 
                 <div
                   ref={carouselRef}
-                  className="flex gap-2.5 overflow-x-auto px-6 py-1 scrollbar-none scroll-smooth"
+                  className="flex min-h-28 gap-2.5 overflow-x-auto px-6 py-1 scrollbar-none scroll-smooth"
                 >
                   {filteredDays.map((day) => {
                     const isActive = selectedDay?.dateString === day.dateString;
@@ -760,9 +767,9 @@ export function BookingModal({
                         disabled={isBlockedDay}
                         title={
                           recess
-                            ? `${recess.name} (recesso) — dia sem atendimento`
+                            ? `${recess.name} (recesso): dia sem atendimento`
                             : day.holiday
-                              ? `${day.holiday.name} — dia sem atendimento`
+                              ? `${day.holiday.name}: dia sem atendimento`
                               : day.fullFormatted
                         }
                         onClick={() => {
@@ -807,15 +814,15 @@ export function BookingModal({
               </h3>
 
               {isLoadingSlots ? (
-                <div className="py-6 text-center text-xs text-muted-foreground animate-pulse">
+                <div className="flex min-h-12 items-center justify-center text-center text-xs text-muted-foreground animate-pulse">
                   Verificando disponibilidade de horários...
                 </div>
               ) : availableTimeSlots.length === 0 ? (
-                <div className="py-4 text-center text-xs text-muted-foreground">
+                <div className="flex min-h-12 items-center justify-center text-center text-xs text-muted-foreground">
                   Nenhum horário disponível para este dia.
                 </div>
               ) : (
-                <div className="grid grid-cols-4 gap-2.5">
+                <div className="grid min-h-12 grid-cols-4 items-start gap-2.5">
                   {availableTimeSlots.map((time) => {
                     const isBooked = bookedSlots.includes(time);
                     const isSelected = selectedSlot === time;
@@ -997,7 +1004,7 @@ export function BookingModal({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange?.(false)}
-                  className="rounded-lg"
+                  className="rounded-full"
                 >
                   Cancelar
                 </Button>
@@ -1005,7 +1012,7 @@ export function BookingModal({
               <Button
                 type="submit"
                 disabled={isSubmitting || !selectedSlot}
-                className={`bg-primary hover:bg-primary-deep text-primary-foreground rounded-lg px-6 py-6 text-base font-bold transition-silk gap-2 ${
+                className={`bg-primary hover:bg-primary-deep text-primary-foreground rounded-full px-6 py-6 text-base font-bold transition-silk gap-2 ${
                   inline ? "w-full" : ""
                 }`}
               >
@@ -1019,11 +1026,7 @@ export function BookingModal({
   );
 
   if (inline) {
-    return (
-      <div className="w-full max-w-2xl mx-auto rounded-lg p-0 overflow-hidden bg-background border border-primary/20">
-        {cardContent}
-      </div>
-    );
+    return <div className="form-card w-full overflow-hidden">{cardContent}</div>;
   }
 
   return (

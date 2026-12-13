@@ -1,4 +1,5 @@
 import { CLINIC } from "@/lib/clinic";
+import { GOOGLE_PROFILE_URL, INSTAGRAM_URL } from "@/lib/site-content";
 
 const BASE_URL = "https://dramichelletiago.com.br";
 
@@ -19,16 +20,18 @@ function generateDentistSchema(baseUrl: string = BASE_URL) {
       streetAddress: "Travessa Joaquim Pinheiro Borges, 964",
       addressLocality: "Macapá",
       addressRegion: "AP",
-      postalCode: "68900-000",
+      postalCode: "68906-666",
       addressCountry: "BR",
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: -0.037,
-      longitude: -51.07,
+      latitude: 0.0372592,
+      longitude: -51.0881191,
     },
 
     url: baseUrl,
+    hasMap: GOOGLE_PROFILE_URL,
+    sameAs: [INSTAGRAM_URL],
     priceRange: "$$",
     openingHours: [
       "Mo 15:00-18:00",

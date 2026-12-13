@@ -288,3 +288,14 @@
 - **Sem mudança:** as 20 perguntas, as opções e o envio são os mesmos.
 - **CTAs:** a barra de agendar e o botão do WhatsApp não aparecem na ficha, porque cobriam as perguntas no celular.
 - **Pendente:** as respostas já vêm marcadas (`DEFAULT_ANAMNESIS_ANSWERS`), inclusive "Não" para alergia. Decidir com a Dra. Michelle se o paciente deve responder uma a uma.
+
+## 2026-12-13 — Nova direção visual das páginas públicas
+
+- **O quê:** protótipo aprovado aplicado em home, /sobre, /tratamentos, /contato, /agendar e /anamnese. Estilos em `src/site.css`, dentro da classe `site` que o `__root` põe no `<html>` fora de /auth e /painel. Peças comuns em `src/components/site.tsx`, textos e links em `src/lib/site-content.ts`.
+- **Marca:** bordô oficial `#772031` na logo, no dente e no favicon (substitui o `#90464f` da entrada de 12/12). Os timbrados em PDF não mudaram.
+- **Fontes:** Cormorant Garamond e Manrope (OFL) hospedadas no site. O painel segue com Jost e Playfair pelo Google Fonts.
+- **Agendamento:** todo botão Agendar leva a /agendar, sem botão no cabeçalho ou rodapé. Saíram o botão flutuante do WhatsApp e a barra fixa do celular. WhatsApp é só para dúvidas.
+- **Avaliações:** o link do protótipo abria outra empresa. O site usa o perfil "Dra. Michelle Barbosa Tiago" (cid 14596747757615837169). Nota, quantidade e data ficam em `GOOGLE_RATING`.
+- **Tratamentos:** os seis do protótipo têm texto próprio; os demais serviços ativos no banco aparecem em "Também no consultório".
+- **SEO:** removido o canônico da home que o `__root` repetia em todas as páginas; criado `llms.txt`; corrigidos CEP e coordenadas nos dados estruturados.
+- **Diferenças do protótipo:** cabeçalho opaco (vidro só sobre a foto), sem inclinação 3D da foto, cartão fora do rosto no celular e rótulos mais escuros para contraste AA.

@@ -12,6 +12,7 @@ export const Route = createFileRoute("/privacidade")({
       },
       { name: "robots", content: "noindex" },
     ],
+    links: [{ rel: "canonical", href: "https://dramichelletiago.com.br/privacidade" }],
   }),
   component: Privacidade,
 });
