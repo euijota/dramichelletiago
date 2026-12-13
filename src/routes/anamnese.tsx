@@ -160,9 +160,8 @@ function AnamnesePage() {
     <div className="min-h-screen bg-background">
       <SiteHeader showBookingAction={false} />
 
-      <main className="mx-auto max-w-3xl px-6 py-10 sm:py-16">
-        {/* Topo / Cabeçalho */}
-        <div className="mb-10 space-y-4">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:py-16">
+        <div className="mx-auto mb-8 max-w-2xl space-y-4">
           <h1 className="font-display text-4xl text-foreground sm:text-5xl">
             Ficha de pré-atendimento
           </h1>
@@ -178,7 +177,7 @@ function AnamnesePage() {
             </a>
             .
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             Dúvidas ao preencher?{" "}
             <a
               href={`tel:${CLINIC.whatsapp}`}
@@ -191,14 +190,14 @@ function AnamnesePage() {
 
         {/* Loading State */}
         {isLoading ? (
-          <div className="rounded-lg border border-border p-12 text-center space-y-3">
+          <div className="mx-auto max-w-2xl rounded-lg border border-border p-12 text-center space-y-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
             <p className="text-xs text-muted-foreground">
               Carregando informações do agendamento com segurança...
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="mx-auto max-w-2xl space-y-6">
             {/* Challenge de Verificação de Privacidade de Telefone (Anti-PII Leak) */}
             {requiresPhoneVerification && appointmentData && (
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-6 space-y-4">
@@ -286,7 +285,7 @@ function AnamnesePage() {
             )}
 
             {/* Formulário Principal de Anamnese */}
-            <div className="border-t border-border pt-8">
+            <div className="rounded-lg border border-primary/20 bg-background p-4 sm:p-6">
               <PatientAnamnesisForm
                 token={verifiedToken}
                 patientId={appointmentData?.patientId || paciente || null}
