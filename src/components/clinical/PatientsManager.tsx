@@ -108,10 +108,10 @@ import {
 import {
   extractClinicalWarnings,
   formatAnamnesisContent,
-  mergeClinicalWarnings,
   type AnamnesisAnswers,
 } from "@/lib/anamnesis";
 import { cn } from "@/lib/utils";
+import { addClinicalWarnings } from "@/lib/clinical-warnings";
 import { StaffAnamnesisForm } from "./StaffAnamnesisForm";
 import { archiveClinical, logClinicalAccess } from "@/lib/clinical-archive";
 import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
@@ -4369,27 +4369,12 @@ export function PatientsManager({
                   const patientId = selectedPatient.id;
                   const warnings = extractClinicalWarnings(answers);
                   if (warnings.length > 0) {
-                    // Lê o valor atual do banco: o da tela pode estar desatualizado.
-                    const current = await supabase
-                      .from("patients")
-                      .select("medical_warning")
-                      .eq("id", patientId)
-                      .single();
-                    const medical_warning = mergeClinicalWarnings(
-                      current.data?.medical_warning ?? null,
-                      warnings,
-                    );
-                    const error =
-                      current.error ??
-                      (
-                        await supabase
-                          .from("patients")
-                          .update({ medical_warning })
-                          .eq("id", patientId)
-                      ).error;
-                    if (error) {
+                    let medical_warning: string;
+                    try {
+                      medical_warning = await addClinicalWarnings(patientId, warnings);
+                    } catch (error) {
                       toast.error(
-                        `Alerta clínico não salvo, anamnese não gravada: ${error.message}`,
+                        `Alerta clínico não salvo, anamnese não gravada: ${(error as Error).message}`,
                       );
                       return;
                     }
