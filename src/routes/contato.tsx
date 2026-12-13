@@ -1,21 +1,23 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { BOOKING_URL, CLINIC, SCHEDULE_SUMMARY } from "@/lib/clinic";
+import { BookLink, ContactIcons, SubHero, WhatsAppLink } from "@/components/site";
+import { INSURANCE_PLANS } from "@/lib/clinic";
+import { ADDRESS_TEXT, HOURS_LINES } from "@/lib/site-content";
 
 export const Route = createFileRoute("/contato")({
   head: () => ({
     meta: [
-      { title: "Contato — Dra. Michelle Barbosa Tiago" },
+      { title: "Contato | Dra. Michelle Barbosa Tiago" },
       {
         name: "description",
         content:
-          "Telefone, WhatsApp, endereço e horários de atendimento do consultório da Dra. Michelle Barbosa Tiago, em Macapá, Amapá.",
+          "WhatsApp, Instagram, endereço e horários de atendimento do consultório da Dra. Michelle Barbosa Tiago, em Macapá, Amapá.",
       },
-      { property: "og:title", content: "Contato — Dra. Michelle Tiago" },
+      { property: "og:title", content: "Contato | Dra. Michelle Tiago" },
       {
         property: "og:description",
-        content: "Telefone, WhatsApp, endereço e horários do consultório em Macapá, Amapá.",
+        content: "WhatsApp, Instagram, endereço e horários do consultório em Macapá, Amapá.",
       },
       {
         property: "og:image",
@@ -28,87 +30,60 @@ export const Route = createFileRoute("/contato")({
 });
 
 function Contato() {
-  const blocks = [
-    {
-      label: "Telefone e WhatsApp",
-      value: CLINIC.phone,
-      href: `tel:${CLINIC.whatsapp}`,
-      isExternal: false,
-    },
-    { label: "E-mail", value: CLINIC.email, href: `mailto:${CLINIC.email}`, isExternal: false },
-    {
-      label: "Endereço",
-      value: CLINIC.address,
-      href: `https://maps.google.com/?q=${encodeURIComponent(CLINIC.address)}`,
-      isExternal: true,
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <SiteHeader />
+      <main>
+        <SubHero
+          eyebrow="Contato"
+          title={
+            <>
+              Em Macapá,
+              <br />
+              no bairro <em>Alvorada.</em>
+            </>
+          }
+        >
+          <p className="hero-sub">
+            Escolha um horário no agendamento do site. Se tiver alguma dúvida antes, fale pelo
+            WhatsApp.
+          </p>
+        </SubHero>
 
-      <section className="mx-auto max-w-4xl px-6 py-20 lg:py-28">
-        <p className="text-kicker text-primary-soft">Contato</p>
-        <h1 className="mt-6 max-w-[16ch] font-display text-5xl leading-tight text-foreground lg:text-6xl">
-          Vamos conversar
-        </h1>
-        <p className="mt-7 max-w-[50ch] text-base leading-relaxed text-muted-foreground">
-          Para agendar, o caminho mais rápido é a nossa agenda online exclusiva. Para dúvidas sobre
-          tratamentos, fale direto com a recepção.
-        </p>
-
-        <dl className="mt-16 grid gap-x-12 gap-y-10 border-t border-border pt-12 sm:grid-cols-2">
-          {blocks.map((block) => (
-            <div key={block.label}>
-              <dt className="text-kicker text-primary-soft">{block.label}</dt>
-              <dd className="mt-3 font-display text-2xl text-foreground">
-                <a
-                  href={block.href}
-                  {...(block.isExternal ? { target: "_blank", rel: "noreferrer" } : {})}
-                  className="transition-silk hover:text-primary"
-                >
-                  {block.value}
-                </a>
-              </dd>
+        <section className="section pt-0!" aria-label="Endereço, horários e canais">
+          <div className="wrap">
+            <div className="info-rows">
+              <div className="info-row">
+                <small>Endereço</small>
+                <div>{ADDRESS_TEXT}</div>
+              </div>
+              <div className="info-row">
+                <small>Horários</small>
+                <div>
+                  {HOURS_LINES[0]}
+                  <br />
+                  {HOURS_LINES[1]}
+                </div>
+              </div>
+              <div className="info-row">
+                <small>Canais</small>
+                <ContactIcons />
+              </div>
             </div>
-          ))}
-        </dl>
-
-        <div className="mt-16 border-t border-border pt-12">
-          <p className="text-kicker text-primary-soft">Horários de atendimento</p>
-          <ul className="mt-6 max-w-md divide-y divide-border">
-            {SCHEDULE_SUMMARY.map((item) => (
-              <li
-                key={item.day}
-                className="flex items-baseline justify-between gap-6 py-3.5 text-sm"
-              >
-                <span className="text-foreground">{item.day}</span>
-                <span className="text-muted-foreground">{item.hours}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mt-16 flex flex-wrap gap-4">
-          <Link
-            to="/agendar"
-            className="rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
-          >
-            Agendar consulta online
-          </Link>
-          <a
-            href={`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent("Oi Dra. Michelle, vim pelo site e queria agendar uma consulta")}`}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-lg border border-border px-9 py-4 text-kicker text-foreground transition-silk hover:bg-accent"
-          >
-            Chamar no WhatsApp
-          </a>
-        </div>
-      </section>
-
+            <h2 className="kicker mt-14!">Planos odontológicos atendidos</h2>
+            <ul className="plan-chips">
+              {INSURANCE_PLANS.map((plan) => (
+                <li key={plan}>{plan}</li>
+              ))}
+            </ul>
+            <div className="hero-ctas mt-12!">
+              <BookLink />
+              <WhatsAppLink />
+            </div>
+          </div>
+        </section>
+      </main>
       <SiteFooter />
-    </div>
+    </>
   );
 }

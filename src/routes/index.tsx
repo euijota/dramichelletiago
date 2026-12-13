@@ -1,26 +1,26 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { ToothMark } from "@/components/Logo";
-import {
-  BOOKING_URL,
-  CLINIC,
-  DEFAULT_SERVICES,
-  INSURANCE_PLANS as CLINIC_INSURANCE_PLANS,
-} from "@/lib/clinic";
-import { supabase } from "@/integrations/supabase/client";
-import { BookingModal } from "@/components/BookingModal";
 import { Reveal } from "@/components/Reveal";
-import draMichelleImg from "@/assets/dra-michelle.jpg";
-import signatureWine from "@/assets/signature-wine.png";
+import { ArchPhoto, Arrow, BookLink, WhatsAppLink } from "@/components/site";
+import { INSURANCE_PLANS } from "@/lib/clinic";
+import {
+  ADDRESS_TEXT,
+  FAQS,
+  GOOGLE_PROFILE_URL,
+  GOOGLE_RATING,
+  HOURS_LINES,
+  TREATMENTS,
+} from "@/lib/site-content";
+import draMichelleImg from "@/assets/dra-michelle.webp";
+import logoWhite from "@/assets/logo-white.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       {
-        title: "Dra. Michelle Barbosa Tiago — Odontologia estética em Macapá",
+        title: "Dra. Michelle Barbosa Tiago | Odontologia estética em Macapá",
       },
       {
         name: "description",
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Dra. Michelle Barbosa Tiago — Odontologia estética em Macapá",
+        content: "Dra. Michelle Barbosa Tiago | Odontologia estética em Macapá",
       },
       {
         property: "og:description",
@@ -58,254 +58,318 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const pillars = [
-  {
-    title: "Escuta antes do tratamento",
-    body: "Cada plano começa com uma conversa sem pressa sobre o que você sente e o que deseja mudar.",
-  },
-  {
-    title: "Estética que parece natural",
-    body: "Proporção, cor e textura pensadas para o seu rosto, nunca um sorriso padronizado.",
-  },
-  {
-    title: "Tempo e conforto",
-    body: "Agenda com espaçamento generoso, para que ninguém seja atendido com pressa.",
-  },
-];
+const PILLARS = [
+  ["Desde 2004", "Trajetória em Odontologia"],
+  ["Alvorada, Macapá", "Travessa Joaquim Pinheiro Borges, 964"],
+  ["Avaliação cuidadosa", "Tempo para tirar suas dúvidas"],
+  ["Hora marcada", "Não é por ordem de chegada"],
+] as const;
 
-const faqs = [
-  {
-    question: "Como funciona a primeira consulta?",
-    answer:
-      "A primeira consulta começa com uma conversa tranquila, exame clínico e espaço para entender suas prioridades. Ao final, você recebe uma orientação clara sobre os próximos passos, sem pressa e sem obrigação de iniciar um tratamento.",
-  },
-  {
-    question: "A clínica atende convênios?",
-    answer:
-      "Sim. Atendemos BB Dental, Bradesco Dental, Amil Dental, Odonto Santander, Odontoprev, HapVida e SulAmérica. Também recebemos pacientes particulares. A cobertura pode variar conforme o plano, então confirme os detalhes antes da consulta.",
-  },
-  {
-    question: "Quais tratamentos estão disponíveis?",
-    answer:
-      "Oferecemos avaliação odontológica para adultos e crianças, clareamento, facetas em resina, alinhadores estéticos, harmonização orofacial e laserterapia. O tratamento ideal é definido depois de uma avaliação individual.",
-  },
-  {
-    question: "Como posso agendar?",
-    answer:
-      "Você pode escolher um horário pelo botão Agendar consulta ou falar diretamente pelo WhatsApp. A confirmação é enviada após o preenchimento dos dados necessários.",
-  },
-];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Faixa deslizante. A lista repetida só serve à animação e fica fora do leitor de tela. */
+function InsuranceMarquee() {
+  return (
+    <>
+      <h2 className="marquee-label">Planos odontológicos atendidos</h2>
+      <div className="marquee">
+        <div className="marquee-track">
+          {[false, true].map((copy) => (
+            <ul className="marquee-set" key={String(copy)} aria-hidden={copy || undefined}>
+              {INSURANCE_PLANS.map((plan) => (
+                <li key={plan}>{plan}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TreatmentExplorer() {
+  const [active, setActive] = useState(0);
+  const current = TREATMENTS[active];
+  return (
+    <div className="treat-grid">
+      <div className="treat-list" role="group" aria-label="Escolha um tratamento para saber mais">
+        {TREATMENTS.map((item, index) => (
+          <button
+            key={item.name}
+            type="button"
+            className={`treat-item ${index === active ? "active" : ""}`}
+            aria-pressed={index === active}
+            aria-controls="tratamento-detalhe"
+            onClick={() => setActive(index)}
+          >
+            <span className="t-num" aria-hidden="true">
+              {pad(index + 1)}
+            </span>
+            <span className="t-name">{item.name}</span>
+            <span className="t-arrow" aria-hidden="true">
+              <Arrow />
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="treat-panel" id="tratamento-detalhe" aria-live="polite">
+        <span className="big-num" aria-hidden="true">
+          {pad(active + 1)}
+        </span>
+        <div className="panel-swap" key={current.name}>
+          <p className="p-kicker">{current.tag}</p>
+          <h3>{current.name}</h3>
+          <p>{current.text}</p>
+          <BookLink light>Agendar avaliação</BookLink>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Home() {
-  const [bookingOpen, setBookingOpen] = useState(false);
-
-  const { data: services } = useQuery({
-    queryKey: ["services"],
-    initialData: DEFAULT_SERVICES,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("services")
-        .select("id, name, description, duration_minutes")
-        .eq("is_active", true)
-        .order("sort_order");
-      if (error || !data || data.length === 0) return DEFAULT_SERVICES;
-      return data;
-    },
-  });
-
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <SiteHeader />
-
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-16 px-6 py-20 lg:grid-cols-[1.2fr_0.8fr] lg:py-36">
-          <div className="animate-rise">
-            <p className="text-kicker text-primary-soft">{CLINIC.role} · CRO-AP 596</p>
-            <h1 className="text-balance mt-7 font-display text-4xl leading-[1.15] text-foreground sm:text-[2.5rem] xl:text-[2.875rem]">
-              Excelência em odontologia estética
-            </h1>
-            <p className="mt-8 max-w-[46ch] text-base leading-relaxed text-muted-foreground">
-              Um cuidado odontológico que combina técnica, escuta e naturalidade para você sorrir
-              com mais segurança, no seu tempo, em um consultório pensado para acolher.
-            </p>
-            <p className="mt-6 text-sm text-foreground">
-              Adultos e crianças · Com hora marcada · Macapá, AP
-            </p>
-
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setBookingOpen(true)}
-                className="rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep cursor-pointer"
-              >
-                Agendar consulta
-              </button>
-              <a
-                href={`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent("Olá, vim pelo site e gostaria de agendar uma consulta")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-lg border border-primary/30 px-7 py-4 text-kicker text-primary transition-silk hover:bg-accent"
-              >
-                Falar no WhatsApp
-              </a>
-            </div>
-
-            <div className="mt-10">
-              <p className="text-kicker text-primary-soft">Planos odontológicos atendidos</p>
-              <p className="mt-4 text-sm leading-relaxed text-foreground">
-                {CLINIC_INSURANCE_PLANS.join(" · ")}
-              </p>
-            </div>
-
-            <div className="mt-14 flex items-center gap-4 border-t border-border pt-8">
-              <ToothMark className="h-7 text-primary-soft" />
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {CLINIC.hours}
+      <main>
+        <div className="hero">
+          <div className="hero-glow px-down" aria-hidden="true" />
+          <div className="wrap hero-grid">
+            <div className="rise">
+              <p className="eyebrow mt-0!">Cirurgiã-dentista · CRO-AP 596</p>
+              <h1>
+                Seu sorriso,
                 <br />
-                {CLINIC.address}
+                <em>do seu jeito.</em>
+              </h1>
+              <p className="hero-sub">
+                O cuidado começa com uma conversa. Planejamos cada tratamento respeitando o seu
+                tempo e o que faz seu sorriso ser seu.
               </p>
+              <div className="hero-ctas">
+                <BookLink />
+                <WhatsAppLink />
+              </div>
+              <div className="hero-meta">
+                <p className="eyebrow">Odontologia Humanizada</p>
+                <a
+                  className="google-seal"
+                  href={GOOGLE_PROFILE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="stars" aria-hidden="true">
+                    ★★★★★
+                  </span>
+                  <span>
+                    <strong>{GOOGLE_RATING.score} no Google</strong> · {GOOGLE_RATING.count}{" "}
+                    avaliações
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            <div className="stage">
+              <div className="stage-inner">
+                <ArchPhoto
+                  src={draMichelleImg}
+                  alt="Dra. Michelle Barbosa Tiago sorrindo, de blazer azul-marinho"
+                  width={788}
+                  height={788}
+                />
+                <div className="glass-pos glass-a px-up">
+                  <div className="glass float-a">
+                    <small>Na primeira consulta</small>
+                    <strong>Avaliação cuidadosa, sem pressa</strong>
+                  </div>
+                </div>
+                <div className="glass-pos glass-b px-down">
+                  <div className="glass float-b">
+                    <small>Atendimento</small>
+                    <strong>Com hora marcada</strong>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+          <InsuranceMarquee />
+        </div>
 
-          <Reveal className="animate-veil" delay={120}>
-            <div className="interactive-portrait relative overflow-hidden rounded-t-[14rem] rounded-b-3xl shadow-bloom">
-              <img
-                src={draMichelleImg}
-                alt="Dra. Michelle Barbosa Tiago, cirurgiã-dentista em Macapá"
-                width={786}
-                height={786}
-                className="h-full w-full object-cover"
-              />
+        {/* Chamada curta: "Como atendemos" completo fica só em /sobre. */}
+        <section className="section py-22!">
+          <Reveal className="wrap sec-head mb-0!">
+            <div>
+              <p className="kicker">Como atendemos</p>
+              <h2>
+                Um cuidado
+                <br />
+                <em>sem pressa</em>
+              </h2>
+            </div>
+            <div className="sec-aside">
+              <p>
+                Na primeira consulta, uma avaliação cuidadosa e tempo para tirar suas dúvidas antes
+                de decidir qualquer tratamento.
+              </p>
+              <Link to="/sobre" className="btn btn-ghost">
+                Conhecer a Dra. Michelle <Arrow />
+              </Link>
             </div>
           </Reveal>
-        </div>
-      </section>
+        </section>
 
-      {/* Trust */}
-      <section className="border-y border-border bg-card/45">
-        <div className="mx-auto flex max-w-6xl flex-col gap-x-16 gap-y-8 px-6 py-12 sm:flex-row sm:flex-wrap">
-          {[
-            ["CRO-AP 596", "Responsabilidade e registro profissional"],
-            ["Macapá, AP", "Consultório no bairro Alvorada"],
-            ["Adultos e crianças", "Atendimento acolhedor para toda a família"],
-          ].map(([title, body]) => (
-            <div key={title}>
-              <p className="font-display text-2xl text-foreground">{title}</p>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Pillars */}
-      <section className="bg-gradient-blush">
-        <div className="mx-auto max-w-6xl px-6 py-24">
-          <h2 className="font-display text-3xl leading-tight text-foreground lg:text-4xl">
-            Como atendemos
-          </h2>
-          <ol className="mt-12 divide-y divide-primary/20 border-y border-primary/20">
-            {pillars.map((pillar, index) => (
-              <li
-                key={pillar.title}
-                className="grid grid-cols-[3rem_1fr] gap-x-4 gap-y-3 py-8 md:grid-cols-[5rem_1fr_1.2fr] md:items-baseline"
-              >
-                <span className="font-display text-2xl text-primary" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="font-display text-2xl text-foreground">{pillar.title}</h3>
-                <p className="col-start-2 max-w-[52ch] text-sm leading-relaxed text-muted-foreground md:col-start-3">
-                  {pillar.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Treatments */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="max-w-[20ch] font-display text-3xl leading-tight text-foreground lg:text-4xl">
-          Atendimento para adultos e crianças
-        </h2>
-
-        <div className="mt-14 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {services?.map((service) => (
-            <article key={service.id} className="space-y-3">
-              <h3 className="font-display text-2xl text-foreground">{service.name}</h3>
-              <p className="max-w-[36ch] text-sm leading-relaxed text-muted-foreground">
-                {service.description}
+        <section className="section treat">
+          <div className="wrap">
+            <Reveal className="sec-head">
+              <div>
+                <p className="kicker">Tratamentos</p>
+                <h2>
+                  O que podemos
+                  <br />
+                  <em>cuidar</em>
+                </h2>
+              </div>
+              <p>
+                A avaliação ajuda a escolher o tratamento para o seu caso. Toque em um item para
+                saber mais.
               </p>
-            </article>
-          ))}
-        </div>
-
-        <Link
-          to="/tratamentos"
-          className="mt-14 inline-flex rounded-lg border border-border px-9 py-4 text-kicker text-foreground transition-silk hover:bg-accent"
-        >
-          Ver todos os tratamentos
-        </Link>
-      </section>
-
-      {/* FAQ */}
-      <section className="bg-gradient-blush">
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-[0.75fr_1.25fr]">
-          <div>
-            <h2 className="max-w-[12ch] font-display text-3xl leading-tight text-foreground lg:text-4xl">
-              Tudo para você chegar tranquilo
-            </h2>
-            <p className="mt-6 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
-              Se ainda ficou alguma dúvida, nossa equipe também pode orientar você pelo WhatsApp.
-            </p>
+            </Reveal>
+            <TreatmentExplorer />
+            <div className="treat-more">
+              <Link to="/tratamentos" className="btn btn-ghost">
+                Ver todos os tratamentos <Arrow />
+              </Link>
+            </div>
           </div>
-          <div className="divide-y divide-border rounded-lg border border-border bg-background/60 px-6">
-            {faqs.map((faq) => (
-              <details key={faq.question} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl text-foreground [&::-webkit-details-marker]:hidden">
-                  {faq.question}
-                  <span
-                    className="text-2xl text-primary transition-transform group-open:rotate-45"
-                    aria-hidden="true"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="max-w-[65ch] pt-4 text-sm leading-relaxed text-muted-foreground">
-                  {faq.answer}
+        </section>
+
+        <section className="wine-band relative">
+          <span className="ghost-word" aria-hidden="true">
+            sorrir · sorrir · sorrir
+          </span>
+          <div className="wrap">
+            <Reveal className="inner">
+              <p className="kicker">O consultório</p>
+              <h2>
+                Um consultório no bairro <em>Alvorada</em>, em Macapá
+              </h2>
+              <p>
+                Atendemos com hora marcada. Na recepção, é só informar seu nome e confirmar o
+                horário.
+              </p>
+            </Reveal>
+            <Reveal className="pillars">
+              {PILLARS.map(([title, text]) => (
+                <div className="pillar" key={title}>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="reviews" aria-labelledby="avaliacoes-titulo">
+          <Reveal className="wrap">
+            <div className="reviews-inner">
+              <div className="reviews-score" aria-hidden="true">
+                {GOOGLE_RATING.score}
+              </div>
+              <div className="reviews-copy">
+                <p className="kicker">Avaliações no Google</p>
+                <p className="reviews-stars" aria-hidden="true">
+                  ★★★★★
                 </p>
-              </details>
-            ))}
+                <h2 id="avaliacoes-titulo">
+                  Nota máxima de quem já <em>foi atendido</em>
+                </h2>
+                <p>
+                  A Dra. Michelle tem nota {GOOGLE_RATING.score} no Google, a partir de{" "}
+                  {GOOGLE_RATING.count} avaliações de pacientes.
+                </p>
+                <p className="reviews-date">Nota consultada em {GOOGLE_RATING.checkedAt}.</p>
+              </div>
+              <a
+                className="btn btn-ghost"
+                href={GOOGLE_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver avaliações no Google <Arrow />
+              </a>
+            </div>
+          </Reveal>
+        </section>
+
+        <section className="section">
+          <div className="wrap faq-grid">
+            <div className="faq-side">
+              <p className="kicker">Antes de vir</p>
+              <h2>
+                Dúvidas <em>comuns</em>
+              </h2>
+              <p>Se a sua dúvida não estiver aqui, fale com a gente pelo WhatsApp.</p>
+              <WhatsAppLink />
+            </div>
+            <Reveal>
+              {FAQS.map((faq, index) => (
+                <details className="faq-item" name="duvidas" key={faq.question} open={index === 0}>
+                  <summary>
+                    {faq.question}
+                    <span className="plus" aria-hidden="true">
+                      +
+                    </span>
+                  </summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
+            </Reveal>
           </div>
+        </section>
+
+        <div className="wrap">
+          <Reveal>
+            <section className="contact" aria-labelledby="conversar-titulo">
+              <div className="contact-grid">
+                <div>
+                  <img
+                    className="marca-branca"
+                    src={logoWhite}
+                    alt="Marca Dra. Michelle Barbosa Tiago"
+                    width={760}
+                    height={187}
+                    loading="lazy"
+                  />
+                  <h2 id="conversar-titulo">
+                    Vamos <em>conversar?</em>
+                  </h2>
+                  <div className="hero-ctas">
+                    <BookLink light />
+                    <WhatsAppLink light />
+                  </div>
+                </div>
+                <div className="contact-info">
+                  <div>
+                    <small>Endereço</small>
+                    {ADDRESS_TEXT}
+                  </div>
+                  <div>
+                    <small>Horários</small>
+                    {HOURS_LINES[0]}
+                    <br />
+                    {HOURS_LINES[1]}
+                  </div>
+                  <div>
+                    <small>Atendimento</small>
+                    Com hora marcada
+                  </div>
+                </div>
+              </div>
+            </section>
+          </Reveal>
         </div>
-      </section>
-
-      {/* Invitation */}
-      <section className="mx-auto max-w-3xl px-6 py-28 text-center">
-        <ToothMark className="mx-auto h-6 sm:h-7 text-primary" />
-        <img
-          src={signatureWine}
-          alt="Dra. Michelle Barbosa Tiago"
-          className="mx-auto mt-6 h-7 w-auto sm:h-9 object-contain opacity-95"
-          loading="lazy"
-          decoding="async"
-        />
-        <p className="mt-4 text-sm text-muted-foreground">
-          {CLINIC.name} · {CLINIC.cro}
-        </p>
-
-        <button
-          type="button"
-          onClick={() => setBookingOpen(true)}
-          className="mt-12 inline-flex rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep cursor-pointer"
-        >
-          Reservar meu horário
-        </button>
-      </section>
-
+      </main>
       <SiteFooter />
-
-      <BookingModal open={bookingOpen} onOpenChange={setBookingOpen} />
-    </div>
+    </>
   );
 }
