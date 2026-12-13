@@ -123,7 +123,7 @@ function Home() {
           <div className="animate-rise">
             <p className="text-kicker text-primary-soft">{CLINIC.role} · CRO-AP 596</p>
             <h1 className="text-balance mt-7 font-display text-4xl leading-[1.15] text-foreground sm:text-[2.5rem] xl:text-[2.875rem]">
-              Excelência em <span className="font-script text-primary">odontologia estética</span>
+              Excelência em odontologia estética
             </h1>
             <p className="mt-8 max-w-[46ch] text-base leading-relaxed text-muted-foreground">
               Um cuidado odontológico que combina técnica, escuta e naturalidade para você sorrir

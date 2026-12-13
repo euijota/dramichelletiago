@@ -179,7 +179,7 @@ function AnamnesePage() {
             Ficha de Pré-Atendimento Online
           </span>
           <h1 className="font-display text-3xl sm:text-4xl text-foreground font-normal">
-            Histórico de Saúde do <span className="font-script text-primary">Paciente</span>
+            Histórico de Saúde do Paciente
           </h1>
           <p className="text-muted-foreground text-xs sm:text-sm max-w-xl mx-auto">
             Por favor, responda com atenção. Suas respostas são confidenciais e ajudam a Dra.

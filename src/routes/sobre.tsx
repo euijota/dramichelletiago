@@ -47,10 +47,8 @@ function Sobre() {
 
         <div>
           <p className="text-kicker text-primary-soft">Sobre</p>
-          <h1 className="mt-6 font-display text-5xl leading-tight text-foreground lg:text-6xl">
-            Uma odontologia
-            <br />
-            <span className="font-script text-primary">sem pressa</span>
+          <h1 className="text-balance mt-6 font-display text-5xl leading-tight text-foreground lg:text-6xl">
+            Uma odontologia sem pressa
           </h1>
 
           <div className="mt-9 space-y-6 text-base leading-relaxed text-muted-foreground">
