@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  DEFAULT_ANAMNESIS_ANSWERS,
+  ANAMNESIS_QUESTIONS,
+  missingAnamnesisAnswers,
+  NO_SYSTEMIC_CONDITION,
   SYSTEMIC_CONDITIONS_OPTIONS,
+  YES_NO_OPTIONS,
   type AnamnesisAnswers,
+  type AnamnesisQuestion,
 } from "@/lib/anamnesis";
 import { submitPatientAnamnesis } from "@/lib/anamnesis-server";
 import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
@@ -17,10 +21,185 @@ export interface PatientAnamnesisFormProps {
   patientName?: string | null;
   patientPhone?: string | null;
   patientEmail?: string | null;
-  defaultReason?: string | null;
   onSuccess?: () => void;
   onCancel?: () => void;
   inline?: boolean;
+}
+
+const SECTIONS = [
+  "Motivo da Consulta & Histórico Odontológico",
+  "Alergias & Cuidados Clínicos Importantes",
+  "Saúde Geral & Tratamento Médico",
+  "Saúde Bucal, Gengiva & Hábitos",
+  "Condições de Saúde & Observações Finais",
+] as const;
+
+const INPUT_CLASS =
+  "w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring aria-invalid:border-destructive";
+const LABEL_CLASS = "mb-2 block font-medium text-foreground";
+
+function FieldError({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <p id={id} className="mt-2 text-sm font-medium text-destructive">
+      {children}
+    </p>
+  );
+}
+
+function Question({
+  question,
+  number,
+  answers,
+  invalid,
+  onChange,
+}: {
+  question: AnamnesisQuestion;
+  number: number;
+  answers: Partial<AnamnesisAnswers>;
+  invalid: boolean;
+  onChange: (patch: Partial<AnamnesisAnswers>) => void;
+}) {
+  const id = `anamnese-${question.key}`;
+  const errorId = `${id}-erro`;
+  const text = `${number}. ${question.label}\u00a0*`;
+  const value = answers[question.key];
+  const wrapper = cn(question.wide && "sm:col-span-2");
+
+  if (question.type === "text") {
+    return (
+      <div className={wrapper}>
+        <label htmlFor={id} className={LABEL_CLASS}>
+          {text}
+        </label>
+        <input
+          id={id}
+          type="text"
+          maxLength={500}
+          required
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          value={(value as string) ?? ""}
+          onChange={(e) => onChange({ [question.key]: e.target.value })}
+          placeholder={question.placeholder}
+          className={INPUT_CLASS}
+        />
+        {invalid && <FieldError id={errorId}>Responda esta pergunta.</FieldError>}
+      </div>
+    );
+  }
+
+  if (question.type === "conditions") {
+    const selected = answers.systemicConditions ?? [];
+    const toggle = (condition: string) => {
+      if (selected.includes(condition)) {
+        onChange({ systemicConditions: selected.filter((c) => c !== condition) });
+      } else if (condition === NO_SYSTEMIC_CONDITION) {
+        onChange({ systemicConditions: [condition] });
+      } else {
+        onChange({
+          systemicConditions: [...selected.filter((c) => c !== NO_SYSTEMIC_CONDITION), condition],
+        });
+      }
+    };
+    return (
+      <fieldset
+        id={id}
+        tabIndex={-1}
+        className={cn(wrapper, "outline-none")}
+        aria-describedby={invalid ? errorId : undefined}
+      >
+        <legend className={LABEL_CLASS}>{text}</legend>
+        <div className="flex flex-wrap gap-2">
+          {[...SYSTEMIC_CONDITIONS_OPTIONS, NO_SYSTEMIC_CONDITION].map((condition) => {
+            const isSelected = selected.includes(condition);
+            return (
+              <button
+                key={condition}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => toggle(condition)}
+                className={cn(
+                  "min-h-11 px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors cursor-pointer",
+                  !isSelected && "bg-background border-border text-muted-foreground hover:bg-muted",
+                  isSelected && condition === NO_SYSTEMIC_CONDITION
+                    ? "bg-primary border-primary text-primary-foreground"
+                    : isSelected && "bg-destructive/10 border-destructive/40 text-destructive",
+                  invalid && "border-destructive",
+                )}
+              >
+                {condition}
+              </button>
+            );
+          })}
+        </div>
+        {invalid && (
+          <FieldError id={errorId}>Marque as que você tem ou “{NO_SYSTEMIC_CONDITION}”.</FieldError>
+        )}
+      </fieldset>
+    );
+  }
+
+  const { detail } = question;
+  const showDetail = detail && value === "Sim";
+  return (
+    <fieldset
+      id={id}
+      tabIndex={-1}
+      className={cn(wrapper, "outline-none")}
+      aria-describedby={invalid ? errorId : undefined}
+    >
+      <legend className={LABEL_CLASS}>{text}</legend>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          {(question.options ?? YES_NO_OPTIONS).map(([option, optionLabel]) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={value === option}
+              onClick={() =>
+                onChange({
+                  [question.key]: option,
+                  // ao sair do "Sim", o detalhe digitado não segue escondido na ficha
+                  ...(detail && option !== "Sim" ? { [detail.key]: "" } : {}),
+                })
+              }
+              className={cn(
+                "min-h-11 min-w-20 px-4 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
+                value !== option
+                  ? "bg-background text-muted-foreground border-border hover:bg-muted"
+                  : question.alert === option
+                    ? "bg-destructive text-destructive-foreground border-destructive"
+                    : "bg-primary text-primary-foreground border-primary",
+                invalid && !value && "border-destructive",
+              )}
+            >
+              {optionLabel}
+            </button>
+          ))}
+        </div>
+        {showDetail && (
+          <input
+            id={`${id}-detalhe`}
+            type="text"
+            maxLength={500}
+            required
+            aria-label={detail.placeholder}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
+            value={(answers[detail.key] as string) ?? ""}
+            onChange={(e) => onChange({ [detail.key]: e.target.value })}
+            placeholder={detail.placeholder}
+            className={INPUT_CLASS}
+          />
+        )}
+      </div>
+      {invalid && (
+        <FieldError id={errorId}>
+          {showDetail ? "Preencha o campo acima." : "Responda esta pergunta."}
+        </FieldError>
+      )}
+    </fieldset>
+  );
 }
 
 export function PatientAnamnesisForm({
@@ -31,44 +210,39 @@ export function PatientAnamnesisForm({
   patientName,
   patientPhone,
   patientEmail,
-  defaultReason,
   onSuccess,
   onCancel,
-  inline = false,
 }: PatientAnamnesisFormProps) {
-  const [form, setForm] = useState<AnamnesisAnswers>(() => ({
-    ...DEFAULT_ANAMNESIS_ANSWERS,
-    reasonForVisit: defaultReason || "",
-  }));
-
+  // Começa vazio de propósito: resposta presumida em ficha de saúde é risco clínico.
+  const [answers, setAnswers] = useState<Partial<AnamnesisAnswers>>({});
   const [contactName, setContactName] = useState(patientName || "");
   const [contactPhone, setContactPhone] = useState(patientPhone || "");
+  const [showErrors, setShowErrors] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  // Helper para atualizar campos simples
-  const updateField = <K extends keyof AnamnesisAnswers>(key: K, value: AnamnesisAnswers[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
-
-  // Helper para alternar condições sistêmicas
-  const toggleSystemic = (condition: string) => {
-    setForm((prev) => {
-      const exists = prev.systemicConditions.includes(condition);
-      return {
-        ...prev,
-        systemicConditions: exists
-          ? prev.systemicConditions.filter((c) => c !== condition)
-          : [...prev.systemicConditions, condition],
-      };
-    });
-  };
+  const missing = missingAnamnesisAnswers(answers);
+  const nameMissing = !patientId && contactName.trim().length < 2;
+  const phoneMissing = !patientId && contactPhone.replace(/\D/g, "").length < 10;
+  const pending = missing.length + Number(nameMissing) + Number(phoneMissing);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!patientId && !contactName.trim()) {
-      toast.error("Por favor, preencha seu nome completo.");
+    if (pending > 0) {
+      setShowErrors(true);
+      toast.error(
+        pending === 1 ? "Falta 1 resposta na ficha." : `Faltam ${pending} respostas na ficha.`,
+      );
+      const firstId = nameMissing
+        ? "anamnese-ContactName"
+        : phoneMissing
+          ? "anamnese-ContactPhone"
+          : `anamnese-${missing[0]}`;
+      const target = formRef.current?.querySelector<HTMLElement>(`#${firstId}`);
+      target?.scrollIntoView({ block: "center" });
+      target?.focus({ preventScroll: true });
       return;
     }
 
@@ -83,13 +257,13 @@ export function PatientAnamnesisForm({
           patientName: contactName.trim() || undefined,
           patientPhone: contactPhone.trim() || undefined,
           patientEmail: patientEmail || undefined,
-          answers: form,
+          answers,
         },
       });
 
       if (result.success) {
         setIsDone(true);
-        toast.success("Ficha de anamnese salva com sucesso!");
+        toast.success("Ficha enviada.");
         if (onSuccess) onSuccess();
       } else {
         throw new Error("Não foi possível salvar o formulário.");
@@ -128,767 +302,113 @@ export function PatientAnamnesisForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 text-left">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-8 text-left">
       <p className="text-base leading-relaxed text-muted-foreground">
-        São 20 perguntas. Suas respostas são sigilosas e ajudam a Dra. Michelle a planejar a sua
-        consulta.
+        São {ANAMNESIS_QUESTIONS.length} perguntas, todas obrigatórias. Suas respostas são sigilosas
+        e ajudam a Dra. Michelle a planejar a sua consulta.
       </p>
 
       {/* Identificação caso não venha de agendamento logado */}
       {!patientId && (
         <div className="space-y-5">
-          <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
-            Seus Dados de Identificação
-          </h3>
+          <h3 className="font-display text-xl text-foreground">Seus Dados de Identificação</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
             <div>
-              <label
-                htmlFor="anamnese-ContactName"
-                className="mb-2 block font-medium text-foreground"
-              >
+              <label htmlFor="anamnese-ContactName" className={LABEL_CLASS}>
                 Nome Completo *
               </label>
               <input
                 id="anamnese-ContactName"
                 type="text"
+                autoComplete="name"
                 required
+                aria-invalid={showErrors && nameMissing}
+                aria-describedby={showErrors && nameMissing ? "anamnese-nome-erro" : undefined}
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder="Seu nome"
-                className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className={INPUT_CLASS}
               />
+              {showErrors && nameMissing && (
+                <FieldError id="anamnese-nome-erro">Informe seu nome completo.</FieldError>
+              )}
             </div>
             <div>
-              <label
-                htmlFor="anamnese-ContactPhone"
-                className="mb-2 block font-medium text-foreground"
-              >
-                WhatsApp / Telefone
+              <label htmlFor="anamnese-ContactPhone" className={LABEL_CLASS}>
+                WhatsApp / Telefone *
               </label>
               <input
                 id="anamnese-ContactPhone"
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                aria-invalid={showErrors && phoneMissing}
+                aria-describedby={showErrors && phoneMissing ? "anamnese-fone-erro" : undefined}
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 placeholder="(00) 00000-0000"
-                className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                className={INPUT_CLASS}
               />
+              {showErrors && phoneMissing && (
+                <FieldError id="anamnese-fone-erro">Informe o telefone com DDD.</FieldError>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* BLOCO 1: Consulta & Sorriso */}
-      <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
-          1. Motivo da Consulta & Histórico Odontológico
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
-          <div>
-            <label
-              htmlFor="anamnese-reasonForVisit"
-              className="mb-2 block font-medium text-foreground"
-            >
-              1. Qual o motivo principal da sua consulta?
-            </label>
-            <input
-              id="anamnese-reasonForVisit"
-              type="text"
-              value={form.reasonForVisit}
-              onChange={(e) => updateField("reasonForVisit", e.target.value)}
-              placeholder="Ex: Avaliação, dor, limpeza, dente quebrado, estética..."
-              className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="anamnese-lastDentalTreatment"
-              className="mb-2 block font-medium text-foreground"
-            >
-              2. Quando foi sua última consulta com dentista?
-            </label>
-            <input
-              id="anamnese-lastDentalTreatment"
-              type="text"
-              value={form.lastDentalTreatment}
-              onChange={(e) => updateField("lastDentalTreatment", e.target.value)}
-              placeholder="Ex: Menos de 6 meses, há 1 ano, mais de 2 anos..."
-              className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-2 block font-medium text-foreground">
-              3. Há algo que lhe incomoda no seu sorriso?
-            </label>
-            <div
-              role="group"
-              aria-label="3. Há algo que lhe incomoda no seu sorriso?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.smileComplaint === opt}
-                    onClick={() => updateField("smileComplaint", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.smileComplaint === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.smileComplaint === "Sim" && (
-                <input
-                  type="text"
-                  value={form.smileComplaintDetails}
-                  onChange={(e) => updateField("smileComplaintDetails", e.target.value)}
-                  aria-label="O que você gostaria de melhorar? (Ex: Cor amarelada, espaço, formato)"
-                  placeholder="O que você gostaria de melhorar? (Ex: Cor amarelada, espaço, formato)"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      {SECTIONS.map((title, index) => (
+        <div key={title} className="space-y-5 border-t border-border pt-8">
+          <h3
+            className={cn(
+              "flex items-center gap-2 font-display text-xl",
+              index === 1 ? "text-destructive" : "text-foreground",
+            )}
+          >
+            {index === 1 && <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />}
+            {index + 1}. {title}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
+            {ANAMNESIS_QUESTIONS.map(
+              (question, position) =>
+                question.section === index + 1 && (
+                  <Question
+                    key={question.key}
+                    question={question}
+                    number={position + 1}
+                    answers={answers}
+                    invalid={showErrors && missing.includes(question.key)}
+                    onChange={(patch) => setAnswers((prev) => ({ ...prev, ...patch }))}
+                  />
+                ),
+            )}
+            {index === SECTIONS.length - 1 && (
+              <div className="sm:col-span-2">
+                <label htmlFor="anamnese-notes" className={LABEL_CLASS}>
+                  Observações ou algo importante que a Dra. Michelle precisa saber (opcional):
+                </label>
+                <textarea
+                  id="anamnese-notes"
+                  rows={3}
+                  maxLength={5000}
+                  value={answers.notes ?? ""}
+                  onChange={(e) => setAnswers((prev) => ({ ...prev, notes: e.target.value }))}
+                  placeholder="Ex: Medo de agulha, preferência de horário, histórico cirúrgico..."
+                  className={cn(INPUT_CLASS, "p-3")}
                 />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              4. Já realizou tratamento ortodôntico (usou aparelho)?
-            </label>
-            <div
-              role="group"
-              aria-label="4. Já realizou tratamento ortodôntico (usou aparelho)?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.previousOrthodontics === opt}
-                  onClick={() => updateField("previousOrthodontics", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.previousOrthodontics === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      ))}
 
-      {/* BLOCO 2: Alergias & Cuidados Especiais (Crítico) */}
-      <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-destructive">
-          <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" /> 2. Alergias & Cuidados
-          Clínicos Importantes
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              5. Tem alergia a algum medicamento? *
-            </label>
-            <div
-              role="group"
-              aria-label="5. Tem alergia a algum medicamento? *"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.drugAllergy === opt}
-                    onClick={() => updateField("drugAllergy", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.drugAllergy === opt
-                        ? opt === "Sim"
-                          ? "bg-destructive text-destructive-foreground border-destructive"
-                          : "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.drugAllergy === "Sim" && (
-                <input
-                  type="text"
-                  required
-                  value={form.drugAllergyDetails}
-                  onChange={(e) => updateField("drugAllergyDetails", e.target.value)}
-                  aria-label="Qual medicamento? (Ex: Dipirona, Penicilina)"
-                  placeholder="Qual medicamento? (Ex: Dipirona, Penicilina)"
-                  className="w-full min-h-11 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-destructive"
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              6. Teve alguma reação à anestesia local de dentista?
-            </label>
-            <div
-              role="group"
-              aria-label="6. Teve alguma reação à anestesia local de dentista?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.localAnesthesiaReaction === opt}
-                  onClick={() => updateField("localAnesthesiaReaction", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.localAnesthesiaReaction === opt
-                      ? opt === "Sim"
-                        ? "bg-destructive text-destructive-foreground border-destructive"
-                        : "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              7. Tem reação alérgica a algum alimento?
-            </label>
-            <div
-              role="group"
-              aria-label="7. Tem reação alérgica a algum alimento?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.foodAllergy === opt}
-                    onClick={() => updateField("foodAllergy", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.foodAllergy === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.foodAllergy === "Sim" && (
-                <input
-                  type="text"
-                  value={form.foodAllergyDetails}
-                  onChange={(e) => updateField("foodAllergyDetails", e.target.value)}
-                  aria-label="Qual alimento?"
-                  placeholder="Qual alimento?"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              8. Quando você se corta, sangra muito ou demora a parar?
-            </label>
-            <div
-              role="group"
-              aria-label="8. Quando você se corta, sangra muito ou demora a parar?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.excessiveBleeding === opt}
-                  onClick={() => updateField("excessiveBleeding", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.excessiveBleeding === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-2 block font-medium text-foreground">
-              9. Já teve desmaios, crises nervosas, epilepsia ou convulsão?
-            </label>
-            <div
-              role="group"
-              aria-label="9. Já teve desmaios, crises nervosas, epilepsia ou convulsão?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.faintingOrEpilepsy === opt}
-                  onClick={() => updateField("faintingOrEpilepsy", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.faintingOrEpilepsy === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* BLOCO 3: Saúde Geral & Medicamentos */}
-      <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
-          3. Saúde Geral & Tratamento Médico
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              10. Está fazendo algum tratamento médico atualmente?
-            </label>
-            <div
-              role="group"
-              aria-label="10. Está fazendo algum tratamento médico atualmente?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.medicalTreatment === opt}
-                    onClick={() => updateField("medicalTreatment", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.medicalTreatment === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.medicalTreatment === "Sim" && (
-                <input
-                  type="text"
-                  value={form.medicalTreatmentDetails}
-                  onChange={(e) => updateField("medicalTreatmentDetails", e.target.value)}
-                  aria-label="Qual tratamento médico?"
-                  placeholder="Qual tratamento médico?"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              11. Toma algum medicamento de uso contínuo ou frequente?
-            </label>
-            <div
-              role="group"
-              aria-label="11. Toma algum medicamento de uso contínuo ou frequente?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.takingMedication === opt}
-                    onClick={() => updateField("takingMedication", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.takingMedication === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.takingMedication === "Sim" && (
-                <input
-                  type="text"
-                  value={form.continuousMeds}
-                  onChange={(e) => updateField("continuousMeds", e.target.value)}
-                  aria-label="Quais remédios?"
-                  placeholder="Quais remédios?"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              12. Sua pressão arterial costuma ser normal?
-            </label>
-            <div
-              role="group"
-              aria-label="12. Sua pressão arterial costuma ser normal?"
-              className="flex gap-2"
-            >
-              <button
-                type="button"
-                aria-pressed={form.normalBloodPressure === "Sim"}
-                onClick={() => updateField("normalBloodPressure", "Sim")}
-                className={cn(
-                  "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
-                  form.normalBloodPressure === "Sim"
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background text-muted-foreground border-border hover:bg-muted",
-                )}
-              >
-                Sim (Normal)
-              </button>
-              <button
-                type="button"
-                aria-pressed={form.normalBloodPressure === "Não"}
-                onClick={() => updateField("normalBloodPressure", "Não")}
-                className={cn(
-                  "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
-                  form.normalBloodPressure === "Não"
-                    ? "bg-destructive text-destructive-foreground border-destructive"
-                    : "bg-background text-muted-foreground border-border hover:bg-muted",
-                )}
-              >
-                Não (Pressão Alta / Baixa)
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              13. Para mulheres: Está grávida no momento?
-            </label>
-            <div
-              role="group"
-              aria-label="13. Para mulheres: Está grávida no momento?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.pregnant === opt}
-                    onClick={() => updateField("pregnant", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.pregnant === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.pregnant === "Sim" && (
-                <input
-                  type="text"
-                  value={form.pregnantMonth}
-                  onChange={(e) => updateField("pregnantMonth", e.target.value)}
-                  aria-label="Qual mês ou trimestre?"
-                  placeholder="Qual mês ou trimestre?"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* BLOCO 4: Saúde Bucal & Sintomas */}
-      <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
-          4. Saúde Bucal, Gengiva & Hábitos
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              14. Sua gengiva sangra com facilidade (ao escovar ou passar fio)?
-            </label>
-            <div
-              role="group"
-              aria-label="14. Sua gengiva sangra com facilidade (ao escovar ou passar fio)?"
-              className="flex gap-2"
-            >
-              {(["Não", "Às vezes", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.bleedingGums === opt}
-                  onClick={() => updateField("bleedingGums", opt)}
-                  className={cn(
-                    "min-h-11 flex-1 px-2 py-2 rounded-full border font-semibold transition-colors cursor-pointer text-center",
-                    form.bleedingGums === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              15. Sente sensibilidade nos dentes (frio, quente, doce)?
-            </label>
-            <div
-              role="group"
-              aria-label="15. Sente sensibilidade nos dentes (frio, quente, doce)?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.sensitivity === opt}
-                  onClick={() => updateField("sensitivity", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.sensitivity === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              16. Costuma ranger ou apertar os dentes (ao dormir ou no estresse)?
-            </label>
-            <div
-              role="group"
-              aria-label="16. Costuma ranger ou apertar os dentes (ao dormir ou no estresse)?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.bruxism === opt}
-                  onClick={() => updateField("bruxism", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.bruxism === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              17. Sente dores de cabeça, face, ouvido ou estalos no maxilar?
-            </label>
-            <div
-              role="group"
-              aria-label="17. Sente dores de cabeça, face, ouvido ou estalos no maxilar?"
-              className="flex gap-2"
-            >
-              {(["Não", "Sim"] as const).map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  aria-pressed={form.facialOrTmjPain === opt}
-                  onClick={() => updateField("facialOrTmjPain", opt)}
-                  className={cn(
-                    "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                    form.facialOrTmjPain === opt
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted",
-                  )}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              18. Tem hábito de roer unhas ou morder objetos/canetas?
-            </label>
-            <div
-              role="group"
-              aria-label="18. Tem hábito de roer unhas ou morder objetos/canetas?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.habits === opt}
-                    onClick={() => updateField("habits", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.habits === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.habits === "Sim" && (
-                <input
-                  type="text"
-                  value={form.habitsDetails}
-                  onChange={(e) => updateField("habitsDetails", e.target.value)}
-                  aria-label="Qual hábito?"
-                  placeholder="Qual hábito?"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              19. É fumante (cigarros, palheiro, vape)?
-            </label>
-            <div
-              role="group"
-              aria-label="19. É fumante (cigarros, palheiro, vape)?"
-              className="flex flex-col gap-2"
-            >
-              <div className="flex gap-2">
-                {(["Não", "Sim"] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    aria-pressed={form.smoking === opt}
-                    onClick={() => updateField("smoking", opt)}
-                    className={cn(
-                      "min-h-11 min-w-20 py-2 rounded-full border font-semibold transition-colors cursor-pointer",
-                      form.smoking === opt
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted",
-                    )}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {form.smoking === "Sim" && (
-                <input
-                  type="text"
-                  value={form.smokingDetails}
-                  onChange={(e) => updateField("smokingDetails", e.target.value)}
-                  aria-label="Frequência / quantidade por dia"
-                  placeholder="Frequência / quantidade por dia"
-                  className="w-full min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* BLOCO 5: Condições Sistêmicas & Observações */}
-      <div className="space-y-5 border-t border-border pt-8">
-        <h3 className="flex items-center gap-2 font-display text-xl text-foreground">
-          5. Condições de Saúde & Observações Finais
-        </h3>
-
-        <div className="space-y-6 text-sm">
-          <div>
-            <label className="mb-2 block font-medium text-foreground">
-              20. Marque se você possui alguma das condições abaixo:
-            </label>
-            <div
-              role="group"
-              aria-label="20. Marque se você possui alguma das condições abaixo:"
-              className="flex flex-wrap gap-2"
-            >
-              {SYSTEMIC_CONDITIONS_OPTIONS.map((cond) => {
-                const isSelected = form.systemicConditions.includes(cond);
-                return (
-                  <button
-                    key={cond}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => toggleSystemic(cond)}
-                    className={cn(
-                      "min-h-11 px-3.5 py-2 rounded-full border text-sm font-semibold transition-colors cursor-pointer",
-                      isSelected
-                        ? "bg-destructive/10 border-destructive/40 text-destructive"
-                        : "bg-background border-border text-muted-foreground hover:bg-muted/60",
-                    )}
-                  >
-                    {cond}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="anamnese-notes" className="mb-2 block font-medium text-foreground">
-              Observações ou algo importante que a Dra. Michelle precisa saber:
-            </label>
-            <textarea
-              id="anamnese-notes"
-              rows={3}
-              value={form.notes}
-              onChange={(e) => updateField("notes", e.target.value)}
-              placeholder="Ex: Medo de agulha, preferência de horário, histórico cirúrgico..."
-              className="w-full min-h-11 rounded-lg border border-border bg-background p-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-        </div>
-      </div>
+      {showErrors && pending > 0 && (
+        <p role="status" className="text-sm font-medium text-destructive">
+          {pending === 1 ? "Falta 1 resposta." : `Faltam ${pending} respostas.`} Elas estão marcadas
+          em vermelho acima.
+        </p>
+      )}
 
       {/* Botões de Ação */}
       <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
@@ -913,9 +433,7 @@ export function PatientAnamnesisForm({
               <span>Enviando...</span>
             </>
           ) : (
-            <>
-              <span>Enviar Ficha Pré-Atendimento</span>
-            </>
+            <span>Enviar Ficha Pré-Atendimento</span>
           )}
         </button>
       </div>

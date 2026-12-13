@@ -4,6 +4,9 @@ import crypto from "node:crypto";
 import {
   extractClinicalWarnings,
   formatAnamnesisContent,
+  missingAnamnesisAnswers,
+  NO_SYSTEMIC_CONDITION,
+  SYSTEMIC_CONDITIONS_OPTIONS,
   maskName,
   maskPhone,
   maskEmail,
@@ -126,7 +129,7 @@ export function validateAnamnesisToken(token: string): {
   }
 }
 
-const anamnesisSubmissionSchema = z.object({
+export const anamnesisSubmissionSchema = z.object({
   token: z.string().optional().nullable(),
   patientId: z.string().optional().nullable(),
   appointmentId: z.string().optional().nullable(),
@@ -134,38 +137,44 @@ const anamnesisSubmissionSchema = z.object({
   patientName: z.string().optional().nullable(),
   patientPhone: z.string().optional().nullable(),
   patientEmail: z.string().optional().nullable(),
-  answers: z.object({
-    reasonForVisit: z.string().default(""),
-    lastDentalTreatment: z.string().default(""),
-    medicalTreatment: z.enum(["Sim", "Não"]).default("Não"),
-    medicalTreatmentDetails: z.string().optional().default(""),
-    takingMedication: z.enum(["Sim", "Não"]).default("Não"),
-    continuousMeds: z.string().optional().default(""),
-    drugAllergy: z.enum(["Sim", "Não"]).default("Não"),
-    drugAllergyDetails: z.string().optional().default(""),
-    localAnesthesiaReaction: z.enum(["Sim", "Não"]).default("Não"),
-    foodAllergy: z.enum(["Sim", "Não"]).default("Não"),
-    foodAllergyDetails: z.string().optional().default(""),
-    bleedingGums: z.enum(["Sim", "Não", "Às vezes"]).default("Não"),
-    foodRetention: z.enum(["Sim", "Não"]).default("Não"),
-    sensitivity: z.enum(["Sim", "Não"]).default("Não"),
-    bruxism: z.enum(["Sim", "Não"]).default("Não"),
-    habits: z.enum(["Sim", "Não"]).default("Não"),
-    habitsDetails: z.string().optional().default(""),
-    smoking: z.enum(["Sim", "Não"]).default("Não"),
-    smokingDetails: z.string().optional().default(""),
-    excessiveBleeding: z.enum(["Sim", "Não"]).default("Não"),
-    facialOrTmjPain: z.enum(["Sim", "Não"]).default("Não"),
-    faintingOrEpilepsy: z.enum(["Sim", "Não"]).default("Não"),
-    normalBloodPressure: z.enum(["Sim", "Não"]).default("Sim"),
-    pregnant: z.enum(["Sim", "Não"]).default("Não"),
-    pregnantMonth: z.string().optional().default(""),
-    previousOrthodontics: z.enum(["Sim", "Não"]).default("Não"),
-    smileComplaint: z.enum(["Sim", "Não"]).default("Não"),
-    smileComplaintDetails: z.string().optional().default(""),
-    systemicConditions: z.array(z.string()).default([]),
-    notes: z.string().optional().default(""),
-  }),
+  // Sem valores padrão: resposta que não veio é recusada, nunca presumida.
+  answers: z
+    .object({
+      reasonForVisit: z.string().max(500),
+      lastDentalTreatment: z.string().max(500),
+      medicalTreatment: z.enum(["Sim", "Não"]),
+      takingMedication: z.enum(["Sim", "Não"]),
+      drugAllergy: z.enum(["Sim", "Não"]),
+      localAnesthesiaReaction: z.enum(["Sim", "Não"]),
+      foodAllergy: z.enum(["Sim", "Não"]),
+      sensitivity: z.enum(["Sim", "Não"]),
+      bruxism: z.enum(["Sim", "Não"]),
+      habits: z.enum(["Sim", "Não"]),
+      smoking: z.enum(["Sim", "Não"]),
+      excessiveBleeding: z.enum(["Sim", "Não"]),
+      facialOrTmjPain: z.enum(["Sim", "Não"]),
+      faintingOrEpilepsy: z.enum(["Sim", "Não"]),
+      normalBloodPressure: z.enum(["Sim", "Não"]),
+      previousOrthodontics: z.enum(["Sim", "Não"]),
+      smileComplaint: z.enum(["Sim", "Não"]),
+      bleedingGums: z.enum(["Sim", "Não", "Às vezes"]),
+      pregnant: z.enum(["Sim", "Não", "Não se aplica"]),
+      medicalTreatmentDetails: z.string().max(500).optional().default(""),
+      continuousMeds: z.string().max(500).optional().default(""),
+      drugAllergyDetails: z.string().max(500).optional().default(""),
+      foodAllergyDetails: z.string().max(500).optional().default(""),
+      habitsDetails: z.string().max(500).optional().default(""),
+      smokingDetails: z.string().max(500).optional().default(""),
+      pregnantMonth: z.string().max(500).optional().default(""),
+      smileComplaintDetails: z.string().max(500).optional().default(""),
+      systemicConditions: z
+        .array(z.enum([...SYSTEMIC_CONDITIONS_OPTIONS, NO_SYSTEMIC_CONDITION]))
+        .min(1),
+      notes: z.string().max(5000).optional().default(""),
+    })
+    .refine((answers) => missingAnamnesisAnswers(answers).length === 0, {
+      message: "Responda todas as perguntas da ficha.",
+    }),
 });
 
 export type AnamnesisSubmissionInput = z.infer<typeof anamnesisSubmissionSchema>;
@@ -193,7 +202,7 @@ export const submitPatientAnamnesis = createServerFn({ method: "POST" })
 
     // Fila de entrada: nada vai para o cadastro nem para o prontuário até a equipe
     // conferir a identidade e vincular (ou descartar) no painel.
-    const answers = data.answers as AnamnesisAnswers;
+    const answers: AnamnesisAnswers = data.answers;
     const warnings = extractClinicalWarnings(answers);
     const clip = (v: string | null | undefined, max: number) => v?.trim().slice(0, max) || null;
     const { error } = await supabaseAdmin.from("anamnesis_intakes").insert({

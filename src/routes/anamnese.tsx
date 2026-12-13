@@ -294,7 +294,6 @@ function AnamnesePage() {
                   patientName={appointmentData?.isVerified ? appointmentData.patientName : null}
                   patientPhone={appointmentData?.isVerified ? appointmentData.patientPhone : null}
                   patientEmail={appointmentData?.isVerified ? appointmentData.patientEmail : null}
-                  defaultReason={appointmentData?.serviceName || null}
                   inline={true}
                 />
               </div>

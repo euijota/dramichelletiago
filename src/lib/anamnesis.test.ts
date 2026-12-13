@@ -5,10 +5,40 @@ import {
   maskName,
   maskPhone,
   maskEmail,
-  DEFAULT_ANAMNESIS_ANSWERS,
+  ANAMNESIS_QUESTIONS,
+  missingAnamnesisAnswers,
+  NO_SYSTEMIC_CONDITION,
   type AnamnesisAnswers,
 } from "./anamnesis";
-import { generateAnamnesisToken, validateAnamnesisToken } from "./anamnesis-server";
+import {
+  anamnesisSubmissionSchema,
+  generateAnamnesisToken,
+  validateAnamnesisToken,
+} from "./anamnesis-server";
+
+/** Ficha completa de uma pessoa sem alertas de saúde. */
+const COMPLETE_ANSWERS: AnamnesisAnswers = {
+  reasonForVisit: "Avaliação",
+  lastDentalTreatment: "Há 1 ano",
+  medicalTreatment: "Não",
+  takingMedication: "Não",
+  drugAllergy: "Não",
+  localAnesthesiaReaction: "Não",
+  foodAllergy: "Não",
+  bleedingGums: "Não",
+  sensitivity: "Não",
+  bruxism: "Não",
+  habits: "Não",
+  smoking: "Não",
+  excessiveBleeding: "Não",
+  facialOrTmjPain: "Não",
+  faintingOrEpilepsy: "Não",
+  normalBloodPressure: "Sim",
+  pregnant: "Não se aplica",
+  previousOrthodontics: "Não",
+  smileComplaint: "Não",
+  systemicConditions: [NO_SYSTEMIC_CONDITION],
+};
 
 beforeAll(() => {
   process.env.ANAMNESIS_TOKEN_SECRET = "test-secret-anamnesis-0123456789abcdef";
@@ -17,7 +47,7 @@ beforeAll(() => {
 describe("anamnesis pure utilities", () => {
   it("extracts no warnings when patient has healthy answers", () => {
     const answers: AnamnesisAnswers = {
-      ...DEFAULT_ANAMNESIS_ANSWERS,
+      ...COMPLETE_ANSWERS,
       reasonForVisit: "Limpeza de rotina",
     };
     const warnings = extractClinicalWarnings(answers);
@@ -26,7 +56,7 @@ describe("anamnesis pure utilities", () => {
 
   it("extracts drug allergy warning with medication name", () => {
     const answers: AnamnesisAnswers = {
-      ...DEFAULT_ANAMNESIS_ANSWERS,
+      ...COMPLETE_ANSWERS,
       drugAllergy: "Sim",
       drugAllergyDetails: "Dipirona e Anti-inflamatórios",
     };
@@ -36,7 +66,7 @@ describe("anamnesis pure utilities", () => {
 
   it("extracts pregnancy with gestational month", () => {
     const answers: AnamnesisAnswers = {
-      ...DEFAULT_ANAMNESIS_ANSWERS,
+      ...COMPLETE_ANSWERS,
       pregnant: "Sim",
       pregnantMonth: "4º mês",
     };
@@ -46,7 +76,7 @@ describe("anamnesis pure utilities", () => {
 
   it("extracts local anesthesia reaction and systemic conditions", () => {
     const answers: AnamnesisAnswers = {
-      ...DEFAULT_ANAMNESIS_ANSWERS,
+      ...COMPLETE_ANSWERS,
       localAnesthesiaReaction: "Sim",
       normalBloodPressure: "Não",
       systemicConditions: ["Hipertenso", "Diabetes"],
@@ -60,7 +90,7 @@ describe("anamnesis pure utilities", () => {
 
   it("formats clinical records content matching Clinicorp standard", () => {
     const answers: AnamnesisAnswers = {
-      ...DEFAULT_ANAMNESIS_ANSWERS,
+      ...COMPLETE_ANSWERS,
       reasonForVisit: "Sensibilidade nos dentes inferiores",
       lastDentalTreatment: "Há 1 ano",
       drugAllergy: "Sim",
@@ -143,5 +173,50 @@ describe("Anamnesis Cryptographic Token Security", () => {
 
     const verified = validateAnamnesisToken(tamperedToken);
     expect(verified).toBeNull();
+  });
+});
+
+describe("perguntas obrigatórias da ficha", () => {
+  const submit = (answers: unknown) => anamnesisSubmissionSchema.safeParse({ answers }).success;
+
+  it("ficha em branco tem as 20 perguntas pendentes", () => {
+    expect(ANAMNESIS_QUESTIONS).toHaveLength(20);
+    expect(missingAnamnesisAnswers({})).toEqual(ANAMNESIS_QUESTIONS.map((q) => q.key));
+    expect(missingAnamnesisAnswers(COMPLETE_ANSWERS)).toEqual([]);
+  });
+
+  it("o servidor aceita a ficha completa e recusa a falta de qualquer pergunta", () => {
+    expect(submit(COMPLETE_ANSWERS)).toBe(true);
+    expect(submit({})).toBe(false);
+    for (const { key } of ANAMNESIS_QUESTIONS) {
+      const { [key]: _removed, ...rest } = COMPLETE_ANSWERS;
+      expect(submit(rest), `sem ${key}`).toBe(false);
+      expect(missingAnamnesisAnswers(rest), `sem ${key}`).toEqual([key]);
+    }
+  });
+
+  it('"Sim" exige o detalhe, e espaço em branco não conta', () => {
+    for (const question of ANAMNESIS_QUESTIONS) {
+      if (question.type !== "choice" || !question.detail) continue;
+      const yes = { ...COMPLETE_ANSWERS, [question.key]: "Sim" };
+      expect(submit(yes), question.key).toBe(false);
+      expect(submit({ ...yes, [question.detail.key]: "   " }), question.key).toBe(false);
+      expect(submit({ ...yes, [question.detail.key]: "detalhe" }), question.key).toBe(true);
+    }
+    expect(submit({ ...COMPLETE_ANSWERS, reasonForVisit: "  " })).toBe(false);
+  });
+
+  it('nunca grava "Não" para o que não foi respondido', () => {
+    const content = formatAnamnesisContent({});
+    expect(content).toContain("• Tem alergia a algum medicamento? Não respondida");
+    expect(content).not.toMatch(/\? (Não|Sim)$/m);
+    expect(formatAnamnesisContent(COMPLETE_ANSWERS)).not.toContain("retenção de alimentos");
+  });
+
+  it('"Nenhuma dessas condições" vai para o prontuário sem virar alerta', () => {
+    expect(extractClinicalWarnings(COMPLETE_ANSWERS)).toEqual([]);
+    expect(formatAnamnesisContent(COMPLETE_ANSWERS)).toContain(
+      `• Condições sistêmicas: ${NO_SYSTEMIC_CONDITION}`,
+    );
   });
 });

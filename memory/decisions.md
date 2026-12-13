@@ -306,3 +306,11 @@
 - **Tratamentos:** os seis do protótipo têm texto próprio; os demais serviços ativos no banco aparecem em "Também no consultório".
 - **SEO:** removido o canônico da home que o `__root` repetia em todas as páginas; criado `llms.txt`; corrigidos CEP e coordenadas nos dados estruturados.
 - **Diferenças do protótipo:** cabeçalho opaco (vidro só sobre a foto), sem inclinação 3D da foto, cartão fora do rosto no celular e rótulos mais escuros para contraste AA.
+
+## 2026-12-13 — Ficha do site: tudo obrigatório e nada respondido de antemão
+
+- **O quê:** as 20 perguntas, o nome e o telefone são obrigatórios, e a ficha abre em branco. "Sim" exige o detalhe. A gravidez ganhou "Não se aplica" e a pergunta 20, "Nenhuma dessas condições". Só as observações são opcionais.
+- **Por quê:** a ficha abria com "Não" marcado em alergia, anestesia, gravidez e outras, e quem enviava sem responder registrava isso. Aprovado pela Dra. Michelle, informado pelo responsável do projeto.
+- **Como:** `ANAMNESIS_QUESTIONS` e `missingAnamnesisAnswers` (`src/lib/anamnesis.ts`) são a fonte única da tela e do servidor, que recusa ficha incompleta. Pergunta sem resposta sai como "Não respondida", nunca "Não".
+- **Também corrigido:** "Há retenção de alimentos?" era gravada como "Não" sem ser perguntada, e o motivo da consulta vinha preenchido com o nome do serviço.
+- **Não mudou:** a ficha que a equipe preenche no painel (`PatientsManager.tsx`) ainda abre com respostas marcadas.

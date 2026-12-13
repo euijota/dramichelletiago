@@ -530,7 +530,6 @@ export function BookingModal({
               protocol={confirmedBooking.protocol}
               patientName={confirmedBooking.name}
               patientPhone={confirmedBooking.phone}
-              defaultReason={confirmedBooking.serviceName}
               onCancel={() => setShowAnamnesisForm(false)}
               inline={true}
             />
