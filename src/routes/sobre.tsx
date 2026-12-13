@@ -39,8 +39,8 @@ function Sobre() {
           <img
             src={portraitImage}
             alt="Dra. Michelle Barbosa Tiago"
-            width={716}
-            height={895}
+            width={974}
+            height={1218}
             className="h-full w-full object-cover"
           />
         </div>

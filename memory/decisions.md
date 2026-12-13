@@ -266,4 +266,4 @@
 - **Demais páginas:** botões com 12px; /tratamentos em lista, sem o "Conheça este cuidado", que não levava a lugar nenhum; botão do WhatsApp sem pulsação; /agendar no sitemap.
 - **Texto:** a ficha não promete mais atendimento "sem riscos".
 - **Pendente:** visual da ficha de anamnese, página de Termos.
-- **Foto do /sobre:** a imagem do consultório parecia gerada por IA e foi trocada por uma foto da Dra. Michelle enviada pela clínica, só recortada (716×895), sem upscale por IA para não alterar o rosto.
+- **Foto do /sobre:** a imagem do consultório parecia gerada por IA e foi trocada por uma foto da Dra. Michelle enviada pela clínica, só recortada (974×1218), sem upscale por IA para não alterar o rosto.
