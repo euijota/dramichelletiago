@@ -62,7 +62,7 @@ function Sobre() {
             </p>
             <p>
               O consultório foi desenhado para diminuir a ansiedade que muita gente carrega ao
-              marcar uma consulta — luz natural, silêncio e horários espaçados, para que cada
+              marcar uma consulta: luz natural, silêncio e horários espaçados, para que cada
               atendimento tenha o tempo que precisa.
             </p>
             <p>
@@ -84,7 +84,7 @@ function Sobre() {
 
           <Link
             to="/agendar"
-            className="mt-12 inline-flex rounded-full bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
+            className="mt-12 inline-flex rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
           >
             Agendar consulta
           </Link>

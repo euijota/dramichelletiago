@@ -371,24 +371,10 @@
   transform: scale(1.035);
 }
 
-.interactive-treatment {
-  transition:
-    transform 450ms var(--ease-silk),
-    border-color 450ms var(--ease-silk),
-    box-shadow 450ms var(--ease-silk);
-}
-
-.interactive-treatment:focus-visible {
-  box-shadow:
-    0 0 0 4px oklch(0.62 0.062 12 / 0.18),
-    var(--shadow-bloom);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reveal-on-scroll,
   .interactive-portrait,
-  .interactive-portrait img,
-  .interactive-treatment {
+  .interactive-portrait img {
     transform: none !important;
     transition: none !important;
   }

@@ -65,7 +65,7 @@ const pillars = [
   },
   {
     title: "Estética que parece natural",
-    body: "Proporção, cor e textura pensadas para o seu rosto — nunca um sorriso padronizado.",
+    body: "Proporção, cor e textura pensadas para o seu rosto, nunca um sorriso padronizado.",
   },
   {
     title: "Tempo e conforto",
@@ -127,7 +127,7 @@ function Home() {
             </h1>
             <p className="mt-8 max-w-[46ch] text-base leading-relaxed text-muted-foreground">
               Um cuidado odontológico que combina técnica, escuta e naturalidade para você sorrir
-              com mais segurança — no seu tempo, em um consultório pensado para acolher.
+              com mais segurança, no seu tempo, em um consultório pensado para acolher.
             </p>
             <p className="mt-6 text-sm text-foreground">
               Adultos e crianças · Com hora marcada · Macapá, AP
