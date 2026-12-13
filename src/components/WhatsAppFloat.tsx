@@ -74,12 +74,6 @@ export function WhatsAppFloat() {
           <MessageSquare className="h-7 w-7" aria-hidden="true" />
         )}
       </button>
-
-      {/* Pulse animation */}
-      <div
-        className="absolute inset-0 rounded-full bg-green-600 animate-ping opacity-75"
-        aria-hidden="true"
-      />
     </div>
   );
 }

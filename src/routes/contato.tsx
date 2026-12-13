@@ -93,7 +93,7 @@ function Contato() {
         <div className="mt-16 flex flex-wrap gap-4">
           <Link
             to="/agendar"
-            className="rounded-full bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
+            className="rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
           >
             Agendar consulta online
           </Link>
@@ -101,7 +101,7 @@ function Contato() {
             href={`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent("Oi Dra. Michelle, vim pelo site e queria agendar uma consulta")}`}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full border border-border px-9 py-4 text-kicker text-foreground transition-silk hover:bg-accent"
+            className="rounded-lg border border-border px-9 py-4 text-kicker text-foreground transition-silk hover:bg-accent"
           >
             Chamar no WhatsApp
           </a>

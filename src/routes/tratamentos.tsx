@@ -67,66 +67,47 @@ function Tratamentos() {
           Tratamentos de Odontologia Estética em Macapá
         </h1>
         <p className="mt-7 max-w-[52ch] text-base leading-relaxed text-muted-foreground">
-          Atendimento para adultos e crianças. A duração indicada é a reserva na agenda — sempre com
+          Atendimento para adultos e crianças. A duração indicada é a reserva na agenda, sempre com
           folga, para que a consulta nunca seja apressada.
         </p>
 
-        <div className="mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+        <div className="mt-16 grid gap-x-12 md:grid-cols-2" aria-live="polite">
           {isLoading &&
             [0, 1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="rounded-3xl border border-border bg-card p-7"
+                className="border-t border-border py-7"
                 aria-label="Carregando tratamento"
               >
-                <div className="h-10 w-10 animate-pulse rounded-full bg-muted" />
-                <div className="mt-8 h-7 w-4/5 animate-pulse rounded bg-muted" />
+                <div className="h-7 w-4/5 animate-pulse rounded bg-muted" />
                 <div className="mt-4 h-12 w-full animate-pulse rounded bg-muted" />
               </div>
             ))}
 
-          {services?.map((service, index) => (
-            <article
-              key={service.id}
-              tabIndex={0}
-              className="interactive-treatment group relative flex min-h-64 flex-col overflow-hidden rounded-3xl border border-border bg-card p-7 shadow-petal transition-silk hover:-translate-y-1 hover:border-primary/35 hover:shadow-bloom focus-visible:-translate-y-1 focus-visible:border-primary/50 focus-visible:outline-none"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-kicker text-primary-soft">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="rounded-full border border-border px-3 py-1 text-kicker text-primary-soft">
+          {services?.map((service) => (
+            <article key={service.id} className="border-t border-border py-7">
+              <div className="flex items-baseline justify-between gap-6">
+                <h2 className="font-display text-2xl leading-tight text-foreground">
+                  {service.name}
+                </h2>
+                <span className="shrink-0 text-sm text-muted-foreground">
                   {service.duration_minutes} min
                 </span>
               </div>
-              <h2 className="mt-8 max-w-[16ch] font-display text-2xl leading-tight text-foreground transition-silk group-hover:text-primary">
-                {service.name}
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-3 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
                 {service.description}
               </p>
-              <span className="mt-auto pt-7 text-kicker text-primary-soft opacity-0 transition-silk group-hover:opacity-100">
-                Conheça este cuidado
-              </span>
             </article>
           ))}
         </div>
 
-        <section className="mt-20 rounded-2xl border border-border bg-card px-8 py-10 sm:px-10">
-          <p className="text-kicker text-primary-soft">Convênios</p>
-          <h2 className="mt-5 max-w-[22ch] font-display text-3xl leading-tight text-foreground">
+        <section className="mt-16 border-t border-border pt-12">
+          <h2 className="max-w-[22ch] font-display text-3xl leading-tight text-foreground">
             Planos odontológicos atendidos
           </h2>
-          <ul className="mt-8 flex flex-wrap gap-3">
-            {INSURANCE_PLANS.map((plan) => (
-              <li
-                key={plan}
-                className="rounded-full border border-border px-5 py-2.5 text-sm text-foreground"
-              >
-                {plan}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-6 text-base leading-relaxed text-foreground">
+            {INSURANCE_PLANS.join(" · ")}
+          </p>
           <p className="mt-7 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
             Também atendemos particular. Em caso de dúvida sobre a cobertura do seu plano, fale com
             a gente antes da consulta.
@@ -135,7 +116,7 @@ function Tratamentos() {
 
         <Link
           to="/agendar"
-          className="mt-16 inline-flex rounded-full bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
+          className="mt-16 inline-flex rounded-lg bg-primary px-9 py-4 text-kicker text-primary-foreground shadow-petal transition-silk hover:bg-primary-deep"
         >
           Agendar consulta online
         </Link>

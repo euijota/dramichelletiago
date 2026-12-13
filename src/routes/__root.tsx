@@ -30,7 +30,7 @@ function NotFoundComponent() {
         <div className="mt-8">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-7 py-3 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-7 py-3 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
           >
             Voltar ao início
           </Link>
@@ -63,13 +63,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-full bg-primary px-7 py-3 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-7 py-3 text-kicker text-primary-foreground transition-silk hover:bg-primary-deep"
           >
             Tentar de novo
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-full border border-border px-7 py-3 text-kicker text-foreground transition-silk hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-lg border border-border px-7 py-3 text-kicker text-foreground transition-silk hover:bg-accent"
           >
             Início
           </a>
@@ -243,7 +243,7 @@ function RootComponent() {
           <WhatsAppFloat />
           <Link
             to="/agendar"
-            className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center justify-center rounded-full bg-primary px-6 py-4 text-kicker text-primary-foreground shadow-bloom transition-silk hover:bg-primary-deep md:hidden"
+            className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex items-center justify-center rounded-lg bg-primary px-6 py-4 text-kicker text-primary-foreground shadow-bloom transition-silk hover:bg-primary-deep md:hidden"
           >
             Agendar consulta
           </Link>

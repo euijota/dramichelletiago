@@ -182,8 +182,8 @@ function AnamnesePage() {
             Histórico de Saúde do <span className="font-script text-primary">Paciente</span>
           </h1>
           <p className="text-muted-foreground text-xs sm:text-sm max-w-xl mx-auto">
-            Por favor, responda com atenção. Suas respostas são confidenciais e preparam a Dra.
-            Michelle para oferecer um atendimento personalizado e sem riscos.
+            Por favor, responda com atenção. Suas respostas são confidenciais e ajudam a Dra.
+            Michelle a planejar o seu atendimento.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs text-muted-foreground">

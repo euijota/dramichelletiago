@@ -259,3 +259,10 @@
 - **Título do hero:** caiu de 72px para 46px no desktop, para o script caber na mesma linha de "Excelência em". Os h2 da home desceram um degrau e a coluna de texto do hero ficou mais larga (1.2fr/0.8fr).
 - **CTAs:** na home, agendar aparece só no cabeçalho, no hero e no fechamento. A barra fixa do celular e o botão flutuante do WhatsApp (`__root.tsx`) continuam nas demais páginas.
 - **Pendente:** novo subtítulo do hero e troca dos adjetivos vagos dependem de redação confirmada com a Dra. Michelle.
+
+## 2026-12-12 — Checklist "anti-IA" no /agendar e nas páginas públicas
+
+- **Agendamento (`BookingModal.tsx`, usado no /agendar e no modal da home):** saíram a faixa de três blocos, os ícones de brilho, os selos, o degradê e as sombras. Cores fixas (`#90464f` e similares) viraram os tokens `primary`/`primary-deep`, e os cantos ficaram em 12px. O banner com logo aparece só no modal. A lógica de horários e o envio não mudaram.
+- **Demais páginas:** botões com 12px; /tratamentos em lista, sem o "Conheça este cuidado", que não levava a lugar nenhum; botão do WhatsApp sem pulsação; /agendar no sitemap.
+- **Texto:** a ficha não promete mais atendimento "sem riscos".
+- **Pendente:** visual da ficha de anamnese, página de Termos e foto real do consultório no lugar de `hero-clinica.jpg`.

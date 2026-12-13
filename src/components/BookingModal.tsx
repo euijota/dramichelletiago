@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { getOccupiedSlots } from "@/lib/ical-server";
 import { saveAppointmentAndNotify } from "@/lib/notify-server";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,17 +15,10 @@ import {
 } from "@/components/ui/select";
 import {
   Calendar as CalendarIcon,
-  Clock,
   Send,
-  User,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  ExternalLink,
-  ShieldCheck,
-  CalendarCheck,
-  AlertCircle,
   ClipboardList,
   Download,
 } from "lucide-react";
@@ -503,27 +490,18 @@ export function BookingModal({
 
   const cardContent = (
     <>
-      {/* Exact Header Banner with Official Burgundy Background */}
-      <div className="bg-[#90464f] py-6 px-6 text-center border-b border-white/10 flex flex-col items-center justify-center">
-        <Logo onWine className="h-11 w-auto max-w-[320px]" />
-        <h2 className="sr-only">Agendamento Dra Michelle Barbosa Tiago</h2>
-        <p className="text-white/80 text-xs mt-2 font-medium tracking-wide">
-          Consultório Odontológico · CRO-AP 596 · Macapá
-        </p>
-      </div>
-
-      {/* Info Strip */}
-      <div className="bg-[#FAF5F5] px-6 py-3 border-b border-[#90464f]/10 grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="flex items-center justify-center gap-1.5 text-foreground/80 font-medium">
-          <CalendarCheck className="w-3.5 h-3.5 text-[#90464f]" /> Hora Marcada
+      {/* No /agendar a página já traz logo, CRO e endereço; o banner fica só no modal. */}
+      {inline ? (
+        <h2 className="sr-only">Agendamento Dra. Michelle Barbosa Tiago</h2>
+      ) : (
+        <div className="flex flex-col items-center justify-center bg-primary px-6 py-6 text-center">
+          <Logo onWine className="h-11 w-auto max-w-[320px]" />
+          <DialogTitle className="sr-only">Agendamento Dra. Michelle Barbosa Tiago</DialogTitle>
+          <DialogDescription className="mt-2 text-xs text-primary-foreground/80">
+            CRO-AP 596 · Macapá
+          </DialogDescription>
         </div>
-        <div className="flex items-center justify-center gap-1.5 text-foreground/80 font-medium border-x border-[#90464f]/10">
-          <Clock className="w-3.5 h-3.5 text-[#90464f]" /> Seg a Sáb
-        </div>
-        <div className="flex items-center justify-center gap-1.5 text-foreground/80 font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#90464f]" /> Confirmado
-        </div>
-      </div>
+      )}
 
       {/* Confirmation Screen */}
       {confirmedBooking ? (
@@ -570,21 +548,21 @@ export function BookingModal({
               <p className="text-sm text-muted-foreground mt-1">
                 Guarde o seu código de protocolo:
               </p>
-              <div className="inline-block bg-muted text-foreground font-mono font-bold text-lg px-4 py-2 rounded-xl mt-3 border border-border">
+              <div className="inline-block bg-muted text-foreground font-mono font-bold text-lg px-4 py-2 rounded-lg mt-3 border border-border">
                 {confirmedBooking.protocol}
               </div>
             </div>
 
-            <div className="bg-accent/40 p-4 rounded-2xl border border-border text-sm text-foreground space-y-1">
-              <p className="font-semibold text-[#90464f]">Consulta marcada para:</p>
+            <div className="bg-accent/40 p-4 rounded-lg border border-border text-sm text-foreground space-y-1">
+              <p className="font-semibold text-primary">Consulta marcada para:</p>
               <p className="text-base font-medium">
                 {confirmedBooking.dateFormatted} às {confirmedBooking.time}
               </p>
             </div>
 
             {/* Card Destaque: Ficha de Pré-Atendimento (Anamnese) */}
-            <div className="rounded-3xl border-2 border-primary/30 bg-primary/5 p-5 text-left space-y-3 shadow-petal">
-              <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-5 text-left space-y-3">
+              <div className="flex items-center gap-2 text-primary font-semibold text-sm">
                 <ClipboardList className="h-4 w-4" />
                 <span>Ficha de Saúde Pré-Atendimento (Anamnese)</span>
               </div>
@@ -595,7 +573,7 @@ export function BookingModal({
               <div className="flex flex-col sm:flex-row gap-2 pt-1">
                 <Button
                   onClick={() => setShowAnamnesisForm(true)}
-                  className="flex-1 bg-primary hover:bg-primary-deep text-white rounded-full py-5 text-xs font-bold gap-2 cursor-pointer shadow-sm"
+                  className="flex-1 bg-primary hover:bg-primary-deep text-white rounded-lg py-5 text-xs font-bold gap-2 cursor-pointer"
                 >
                   <ClipboardList className="w-4 h-4" /> Preencher Ficha Agora (2 min)
                 </Button>
@@ -607,7 +585,7 @@ export function BookingModal({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted text-center"
+                  className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-4 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted text-center"
                 >
                   Abrir link direto
                 </a>
@@ -618,7 +596,7 @@ export function BookingModal({
               onClick={() =>
                 window.open(`https://wa.me/${CLINIC.whatsapp}?text=${waMessage}`, "_blank")
               }
-              className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-full py-6 text-base font-bold shadow-md transition-silk gap-2"
+              className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white rounded-lg py-6 text-base font-bold transition-silk gap-2"
             >
               <Send className="w-5 h-5" /> Enviar Confirmação pelo WhatsApp
             </Button>
@@ -637,9 +615,9 @@ export function BookingModal({
                     );
                     window.open(gUrl, "_blank");
                   }}
-                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                  className="w-full min-h-11 rounded-lg py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
                 >
-                  <CalendarIcon className="w-4 h-4 text-[#90464f]" /> Google Agenda
+                  <CalendarIcon className="w-4 h-4 text-primary" /> Google Agenda
                 </Button>
                 <Button
                   type="button"
@@ -656,14 +634,14 @@ export function BookingModal({
                     });
                     toast.success("Convite de calendário (.ics) baixado.");
                   }}
-                  className="w-full min-h-11 rounded-full py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
+                  className="w-full min-h-11 rounded-lg py-5 text-xs sm:text-sm font-semibold gap-2 border-border"
                 >
-                  <Download className="w-4 h-4 text-[#90464f]" /> Baixar convite (.ics)
+                  <Download className="w-4 h-4 text-primary" /> Baixar convite (.ics)
                 </Button>
               </div>
             )}
 
-            <Button variant="outline" onClick={handleReset} className="rounded-full w-full">
+            <Button variant="outline" onClick={handleReset} className="rounded-lg w-full">
               Concluir
             </Button>
           </div>
@@ -672,31 +650,17 @@ export function BookingModal({
         /* Main Step: Interactive Calendar */
         <div className={`p-6 space-y-5 ${inline ? "" : "max-h-[78vh] overflow-y-auto"}`}>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Smart Banner: Primeiro Horário Disponível */}
+            {/* Primeiro horário livre da agenda */}
             {firstAvailableSuggestion && (
-              <div className="rounded-2xl bg-gradient-to-r from-[#90464f]/10 via-[#FAF5F5] to-[#90464f]/5 border border-[#90464f]/25 p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#90464f] text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#90464f]">
-                      1º Horário Disponível na Agenda
-                    </p>
-                    <p className="text-sm font-semibold text-foreground">
-                      {firstAvailableSuggestion.day.fullFormatted} às{" "}
-                      <span className="text-[#90464f] font-bold">
-                        {firstAvailableSuggestion.slot}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-                {selectedDay?.dateString === firstAvailableSuggestion.day.dateString &&
-                selectedSlot === firstAvailableSuggestion.slot ? (
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-500/15 border border-emerald-600/25 px-3 py-1 rounded-full flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Já selecionado para você
-                  </span>
-                ) : (
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-4 text-sm">
+                <p className="text-foreground">
+                  Primeiro horário livre:{" "}
+                  <strong className="font-semibold">
+                    {firstAvailableSuggestion.day.fullFormatted} às {firstAvailableSuggestion.slot}
+                  </strong>
+                </p>
+                {(selectedDay?.dateString !== firstAvailableSuggestion.day.dateString ||
+                  selectedSlot !== firstAvailableSuggestion.slot) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -704,9 +668,9 @@ export function BookingModal({
                       setSelectedDay(firstAvailableSuggestion.day);
                       setSelectedSlot(firstAvailableSuggestion.slot);
                     }}
-                    className="text-xs font-bold bg-[#90464f] hover:bg-[#77373f] text-white px-3.5 py-1.5 rounded-full shadow-sm transition-all"
+                    className="min-h-11 cursor-pointer font-semibold text-primary underline underline-offset-4 hover:text-primary-deep"
                   >
-                    Voltar para o 1º horário livre
+                    Voltar para esse horário
                   </button>
                 )}
               </div>
@@ -715,25 +679,25 @@ export function BookingModal({
             {/* Month Tabs & Day Carousel */}
             <div className="space-y-3">
               <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <Label className="text-xs font-bold uppercase tracking-wider text-[#90464f] flex items-center gap-1.5 shrink-0">
-                  <CalendarIcon className="w-4 h-4" /> 1. Data da consulta
-                </Label>
+                <h3 className="shrink-0 font-display text-lg text-foreground">
+                  1. Data da consulta
+                </h3>
                 <div className="relative min-w-0 max-w-full">
                   {monthTabsOverflow.left && (
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-xl bg-gradient-to-r from-background to-transparent"
+                      className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 rounded-l-lg bg-gradient-to-r from-background to-transparent"
                     />
                   )}
                   {monthTabsOverflow.right && (
                     <div
                       aria-hidden
-                      className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-xl bg-gradient-to-l from-background to-transparent"
+                      className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 rounded-r-lg bg-gradient-to-l from-background to-transparent"
                     />
                   )}
                   <div
                     ref={monthTabsRef}
-                    className="flex gap-1.5 bg-muted/60 p-1 rounded-xl border border-border overflow-x-auto scrollbar-none max-w-full"
+                    className="flex gap-1.5 bg-muted/60 p-1 rounded-lg border border-border overflow-x-auto scrollbar-none max-w-full"
                   >
                     {availableMonths.map((month) => {
                       const isSelected = selectedMonth === month;
@@ -754,9 +718,9 @@ export function BookingModal({
                               setSelectedDay(firstDayOfMonth);
                             }
                           }}
-                          className={`flex-none px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                          className={`flex-none px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                             isSelected
-                              ? "bg-[#90464f] text-white shadow-sm"
+                              ? "bg-primary text-primary-foreground"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
@@ -805,11 +769,11 @@ export function BookingModal({
                           setSelectedDay(day);
                           setSelectedSlot(null);
                         }}
-                        className={`flex-none w-20 py-3 px-2 rounded-2xl text-center border transition-silk ${
+                        className={`flex-none w-20 py-3 px-2 rounded-lg text-center border transition-silk ${
                           isBlockedDay
                             ? "bg-muted/60 border-dashed border-border text-muted-foreground cursor-not-allowed line-through opacity-70"
                             : isActive
-                              ? "bg-[#90464f] text-white border-[#90464f] shadow-sm scale-105"
+                              ? "bg-primary text-primary-foreground border-primary"
                               : "bg-card hover:bg-accent border-border text-foreground"
                         }`}
                       >
@@ -838,16 +802,9 @@ export function BookingModal({
 
             {/* Time Slots */}
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2">
-                <Label className="text-xs font-bold uppercase tracking-wider text-[#90464f] flex items-center gap-1.5">
-                  <Clock className="w-4 h-4" /> 2. Horários · {selectedDay?.fullFormatted}
-                </Label>
-                {selectedSlot && (
-                  <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full flex items-center gap-1 border border-emerald-200 dark:border-emerald-800">
-                    <Sparkles className="w-3 h-3" /> Selecionado automaticamente
-                  </span>
-                )}
-              </div>
+              <h3 className="mb-3 font-display text-lg text-foreground">
+                2. Horário{selectedDay ? ` · ${selectedDay.fullFormatted}` : ""}
+              </h3>
 
               {isLoadingSlots ? (
                 <div className="py-6 text-center text-xs text-muted-foreground animate-pulse">
@@ -869,12 +826,12 @@ export function BookingModal({
                         disabled={isBooked}
                         aria-pressed={isSelected}
                         onClick={() => setSelectedSlot(time)}
-                        className={`py-2.5 px-2 rounded-xl text-sm font-bold border text-center transition-silk ${
+                        className={`py-2.5 px-2 rounded-lg text-sm font-bold border text-center transition-silk ${
                           isBooked
                             ? "bg-muted text-muted-foreground border-border line-through opacity-40 cursor-not-allowed"
                             : isSelected
-                              ? "bg-[#90464f] text-white border-[#90464f] shadow-md ring-2 ring-[#90464f]/30 scale-[1.02]"
-                              : "bg-card hover:bg-accent border-[#90464f]/40 text-[#90464f]"
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-card hover:bg-accent border-primary/40 text-primary"
                         }`}
                       >
                         {time}
@@ -886,10 +843,8 @@ export function BookingModal({
             </div>
 
             {/* Patient Form Fields */}
-            <div className="space-y-4 pt-2 border-t border-border">
-              <Label className="text-xs font-bold uppercase tracking-wider text-[#90464f] flex items-center gap-1.5">
-                <User className="w-4 h-4" /> 3. Dados do Paciente
-              </Label>
+            <div className="space-y-4 pt-6 border-t border-border">
+              <h3 className="font-display text-lg text-foreground">3. Dados do paciente</h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -900,7 +855,7 @@ export function BookingModal({
                     value={attendanceType}
                     onValueChange={(v: "particular" | "convenio") => setAttendanceType(v)}
                   >
-                    <SelectTrigger id="type" className="rounded-xl">
+                    <SelectTrigger id="type" className="rounded-lg">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
@@ -916,7 +871,7 @@ export function BookingModal({
                       Convênio
                     </Label>
                     <Select value={healthPlan} onValueChange={setHealthPlan}>
-                      <SelectTrigger id="plan" className="rounded-xl">
+                      <SelectTrigger id="plan" className="rounded-lg">
                         <SelectValue placeholder="Selecione o plano" />
                       </SelectTrigger>
                       <SelectContent>
@@ -941,7 +896,7 @@ export function BookingModal({
                   onChange={(e) => setPatientName(e.target.value)}
                   placeholder="Seu nome completo"
                   autoComplete="name"
-                  className="rounded-xl"
+                  className="rounded-lg"
                   required
                 />
               </div>
@@ -959,7 +914,7 @@ export function BookingModal({
                     value={patientPhone}
                     onChange={handlePhoneChange}
                     placeholder="(00) 00000-0000"
-                    className="rounded-xl"
+                    className="rounded-lg"
                     required
                   />
                 </div>
@@ -977,7 +932,7 @@ export function BookingModal({
                     value={patientEmail}
                     onChange={(e) => setPatientEmail(e.target.value)}
                     placeholder="seu@email.com"
-                    className="rounded-xl"
+                    className="rounded-lg"
                   />
                 </div>
               </div>
@@ -992,7 +947,7 @@ export function BookingModal({
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ex: avaliação inicial, prefiro horário pela manhã..."
                   aria-describedby="notes-hint"
-                  className="rounded-xl resize-none"
+                  className="rounded-lg resize-none"
                   rows={2}
                 />
                 <p id="notes-hint" className="text-[11px] text-muted-foreground">
@@ -1010,7 +965,7 @@ export function BookingModal({
                     checked={lgpdConsent}
                     onChange={(e) => setLgpdConsent(e.target.checked)}
                     required
-                    className="mt-1 h-4 w-4 rounded border-[#90464f] text-[#90464f] focus:ring-[#90464f] focus:ring-2"
+                    className="mt-1 h-4 w-4 rounded border-primary text-primary focus:ring-primary focus:ring-2"
                   />
                   <Label
                     htmlFor="lgpdConsent"
@@ -1022,14 +977,14 @@ export function BookingModal({
                       href="/privacidade"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="underline hover:text-[#90464f]"
+                      className="underline hover:text-primary"
                     >
                       Política de Privacidade
                     </a>
                     .*
                   </Label>
                 </div>
-                <p className="text-[10px] text-muted-foreground/60">
+                <p className="text-xs text-muted-foreground">
                   * Obrigatório. Seus dados não serão compartilhados com terceiros além dos
                   necessários para o agendamento.
                 </p>
@@ -1042,7 +997,7 @@ export function BookingModal({
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange?.(false)}
-                  className="rounded-full"
+                  className="rounded-lg"
                 >
                   Cancelar
                 </Button>
@@ -1050,11 +1005,10 @@ export function BookingModal({
               <Button
                 type="submit"
                 disabled={isSubmitting || !selectedSlot}
-                className={`bg-[#90464f] hover:bg-[#77373f] text-white rounded-full px-6 py-6 text-base font-bold shadow-md transition-silk gap-2 ${
+                className={`bg-primary hover:bg-primary-deep text-primary-foreground rounded-lg px-6 py-6 text-base font-bold transition-silk gap-2 ${
                   inline ? "w-full" : ""
                 }`}
               >
-                <CalendarCheck className="w-5 h-5" />
                 {isSubmitting ? "Confirmando Agendamento..." : "Confirmar Agendamento"}
               </Button>
             </div>
@@ -1066,7 +1020,7 @@ export function BookingModal({
 
   if (inline) {
     return (
-      <div className="w-full max-w-2xl mx-auto rounded-3xl p-0 overflow-hidden bg-background border border-[#90464f]/20 shadow-xl">
+      <div className="w-full max-w-2xl mx-auto rounded-lg p-0 overflow-hidden bg-background border border-primary/20">
         {cardContent}
       </div>
     );
@@ -1074,7 +1028,7 @@ export function BookingModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl rounded-3xl p-0 bg-background border border-[#90464f]/20 shadow-2xl">
+      <DialogContent className="max-w-2xl rounded-lg p-0 bg-background border border-primary/20 shadow-lg">
         {cardContent}
       </DialogContent>
     </Dialog>
