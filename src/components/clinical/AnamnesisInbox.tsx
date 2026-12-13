@@ -10,6 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { extractClinicalWarnings, type AnamnesisAnswers } from "@/lib/anamnesis";
+import { addClinicalWarnings } from "@/lib/clinical-warnings";
 import { phoneKey } from "@/lib/followups";
 
 type Intake = {
@@ -23,6 +25,7 @@ type Intake = {
   content: string | null;
   warnings_count: number;
   appointment_id: string | null;
+  answers: Partial<AnamnesisAnswers> | null;
 };
 type Candidate = { id: string; name: string; phone: string | null; record_number: number | null };
 
@@ -32,13 +35,13 @@ async function loadPending(): Promise<Intake[]> {
   const { data, error } = await supabase
     .from("anamnesis_intakes")
     .select(
-      "id, created_at, patient_name, patient_phone, patient_email, protocol, source, content, warnings_count, appointment_id",
+      "id, created_at, patient_name, patient_phone, patient_email, protocol, source, content, warnings_count, appointment_id, answers",
     )
     .eq("status", "pending")
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []) as Intake[];
 }
 
 /** Pacientes que podem ser a mesma pessoa: o do agendamento e os de mesmo telefone. */
@@ -95,11 +98,22 @@ function IntakeCard({ intake }: { intake: Intake }) {
   };
   const link = useMutation({
     mutationFn: async (patientId: string | null) => {
-      const { error } = await supabase.rpc("anamnesis_intake_link", {
+      const { data: linkedId, error } = await supabase.rpc("anamnesis_intake_link", {
         p_intake_id: intake.id,
         p_patient_id: patientId,
       });
       if (error) throw new Error(error.message);
+      const warnings = extractClinicalWarnings(intake.answers ?? {});
+      if (warnings.length === 0) return;
+      try {
+        await addClinicalWarnings(linkedId, warnings);
+      } catch {
+        // A ficha já foi vinculada e sai da fila: o aviso precisa ficar na tela até ser lido.
+        toast.error(
+          `A ficha foi vinculada, mas o alerta não entrou no cadastro. Anote em Editar Cadastro: ${warnings.join(" | ")}`,
+          { duration: Infinity, closeButton: true },
+        );
+      }
     },
     onSuccess: (_, patientId) =>
       done(patientId ? "Anamnese vinculada ao prontuário." : "Paciente criado com a anamnese."),

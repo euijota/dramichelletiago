@@ -328,4 +328,5 @@
 - **Remover um alerta** é decisão da Dra. Michelle, em Editar Cadastro. Vale para "Gestante" depois do parto, por exemplo.
 - **Também corrigido:** a tela passou a mostrar o alerta novo na hora. Antes, editar o cadastro logo depois regravava o antigo.
 - **Busca em produção (só leitura, autorizada):** 18 fichas do painel, 13 pacientes, sem sinal de respostas misturadas entre pacientes.
-- **Pendente:** a ficha enviada pelo site, ao ser vinculada em "Anamneses a revisar", não gera alerta no cadastro.
+- **Ficha do site:** ao ser vinculada em "Anamneses a revisar", também acrescenta os alertas ao cadastro (`addClinicalWarnings`). Antes, uma alergia informada pelo site não aparecia no topo do prontuário. Se a gravação falhar, o aviso com o alerta fica na tela até ser fechado.
+- **A avaliar:** alergia a alimento não gera alerta em nenhuma das fichas. Fichas do site já vinculadas antes disto seguem sem alerta.
