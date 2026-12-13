@@ -11,7 +11,8 @@ export interface AnamnesisAnswers {
   foodAllergy: "Sim" | "Não";
   foodAllergyDetails?: string;
   bleedingGums: "Sim" | "Não" | "Às vezes";
-  foodRetention: "Sim" | "Não";
+  /** Só na ficha preenchida pela equipe: o formulário do site não faz esta pergunta. */
+  foodRetention?: "Sim" | "Não";
   sensitivity: "Sim" | "Não";
   bruxism: "Sim" | "Não";
   habits: "Sim" | "Não";
@@ -22,7 +23,7 @@ export interface AnamnesisAnswers {
   facialOrTmjPain: "Sim" | "Não";
   faintingOrEpilepsy: "Sim" | "Não";
   normalBloodPressure: "Sim" | "Não";
-  pregnant: "Sim" | "Não";
+  pregnant: "Sim" | "Não" | "Não se aplica";
   pregnantMonth?: string;
   previousOrthodontics: "Sim" | "Não";
   smileComplaint: "Sim" | "Não";
@@ -40,38 +41,212 @@ export const SYSTEMIC_CONDITIONS_OPTIONS = [
   "Gastrite / Refluxo",
 ] as const;
 
-export const DEFAULT_ANAMNESIS_ANSWERS: AnamnesisAnswers = {
-  reasonForVisit: "",
-  lastDentalTreatment: "",
-  medicalTreatment: "Não",
-  medicalTreatmentDetails: "",
-  takingMedication: "Não",
-  continuousMeds: "",
-  drugAllergy: "Não",
-  drugAllergyDetails: "",
-  localAnesthesiaReaction: "Não",
-  foodAllergy: "Não",
-  foodAllergyDetails: "",
-  bleedingGums: "Não",
-  foodRetention: "Não",
-  sensitivity: "Não",
-  bruxism: "Não",
-  habits: "Não",
-  habitsDetails: "",
-  smoking: "Não",
-  smokingDetails: "",
-  excessiveBleeding: "Não",
-  facialOrTmjPain: "Não",
-  faintingOrEpilepsy: "Não",
-  normalBloodPressure: "Sim",
-  pregnant: "Não",
-  pregnantMonth: "",
-  previousOrthodontics: "Não",
-  smileComplaint: "Não",
-  smileComplaintDetails: "",
-  systemicConditions: [],
-  notes: "",
-};
+/** Resposta da pergunta 20 para quem não tem nenhuma das condições listadas. */
+export const NO_SYSTEMIC_CONDITION = "Nenhuma dessas condições";
+
+type ChoiceKey = {
+  [K in keyof AnamnesisAnswers]-?: "Sim" extends AnamnesisAnswers[K] ? K : never;
+}[keyof AnamnesisAnswers];
+
+export type AnamnesisQuestion = {
+  key: keyof AnamnesisAnswers;
+  label: string;
+  section: 1 | 2 | 3 | 4 | 5;
+  /** Ocupa as duas colunas no computador. */
+  wide?: boolean;
+} & (
+  | { type: "text"; placeholder: string }
+  | { type: "conditions" }
+  | {
+      type: "choice";
+      key: ChoiceKey;
+      /** [valor gravado, texto do botão]. Sem isso: Não e Sim. */
+      options?: ReadonlyArray<readonly [string, string]>;
+      /** Resposta que aparece em vermelho, como alerta. */
+      alert?: string;
+      /** Campo que abre, e passa a ser obrigatório, quando a resposta é "Sim". */
+      detail?: { key: keyof AnamnesisAnswers; placeholder: string };
+    }
+);
+
+export const YES_NO_OPTIONS = [
+  ["Não", "Não"],
+  ["Sim", "Sim"],
+] as const;
+
+/**
+ * Perguntas da ficha do site, na ordem. Todas são obrigatórias e nenhuma vem respondida.
+ * A tela e o servidor usam esta mesma lista (ver missingAnamnesisAnswers).
+ */
+export const ANAMNESIS_QUESTIONS: readonly AnamnesisQuestion[] = [
+  {
+    key: "reasonForVisit",
+    section: 1,
+    type: "text",
+    label: "Qual o motivo principal da sua consulta?",
+    placeholder: "Ex: Avaliação, dor, limpeza, dente quebrado, estética...",
+  },
+  {
+    key: "lastDentalTreatment",
+    section: 1,
+    type: "text",
+    label: "Quando foi sua última consulta com dentista?",
+    placeholder: "Ex: Há 1 ano, mais de 2 anos, nunca fui...",
+  },
+  {
+    key: "smileComplaint",
+    section: 1,
+    type: "choice",
+    wide: true,
+    label: "Há algo que lhe incomoda no seu sorriso?",
+    detail: {
+      key: "smileComplaintDetails",
+      placeholder: "O que você gostaria de melhorar? (Ex: Cor amarelada, espaço, formato)",
+    },
+  },
+  {
+    key: "previousOrthodontics",
+    section: 1,
+    type: "choice",
+    label: "Já realizou tratamento ortodôntico (usou aparelho)?",
+  },
+  {
+    key: "drugAllergy",
+    section: 2,
+    type: "choice",
+    alert: "Sim",
+    label: "Tem alergia a algum medicamento?",
+    detail: {
+      key: "drugAllergyDetails",
+      placeholder: "Qual medicamento? (Ex: Dipirona, Penicilina)",
+    },
+  },
+  {
+    key: "localAnesthesiaReaction",
+    section: 2,
+    type: "choice",
+    alert: "Sim",
+    label: "Teve alguma reação à anestesia local de dentista?",
+  },
+  {
+    key: "foodAllergy",
+    section: 2,
+    type: "choice",
+    label: "Tem reação alérgica a algum alimento?",
+    detail: { key: "foodAllergyDetails", placeholder: "Qual alimento?" },
+  },
+  {
+    key: "excessiveBleeding",
+    section: 2,
+    type: "choice",
+    label: "Quando você se corta, sangra muito ou demora a parar?",
+  },
+  {
+    key: "faintingOrEpilepsy",
+    section: 2,
+    type: "choice",
+    wide: true,
+    label: "Já teve desmaios, crises nervosas, epilepsia ou convulsão?",
+  },
+  {
+    key: "medicalTreatment",
+    section: 3,
+    type: "choice",
+    label: "Está fazendo algum tratamento médico atualmente?",
+    detail: { key: "medicalTreatmentDetails", placeholder: "Qual tratamento médico?" },
+  },
+  {
+    key: "takingMedication",
+    section: 3,
+    type: "choice",
+    label: "Toma algum medicamento de uso contínuo ou frequente?",
+    detail: { key: "continuousMeds", placeholder: "Quais remédios?" },
+  },
+  {
+    key: "normalBloodPressure",
+    section: 3,
+    type: "choice",
+    alert: "Não",
+    label: "Sua pressão arterial costuma ser normal?",
+    options: [
+      ["Sim", "Sim (Normal)"],
+      ["Não", "Não (Pressão Alta / Baixa)"],
+    ],
+  },
+  {
+    key: "pregnant",
+    section: 3,
+    type: "choice",
+    label: "Para mulheres: Está grávida no momento?",
+    options: [...YES_NO_OPTIONS, ["Não se aplica", "Não se aplica"]],
+    detail: { key: "pregnantMonth", placeholder: "Qual mês ou trimestre?" },
+  },
+  {
+    key: "bleedingGums",
+    section: 4,
+    type: "choice",
+    label: "Sua gengiva sangra com facilidade (ao escovar ou passar fio)?",
+    options: [
+      ["Não", "Não"],
+      ["Às vezes", "Às vezes"],
+      ["Sim", "Sim"],
+    ],
+  },
+  {
+    key: "sensitivity",
+    section: 4,
+    type: "choice",
+    label: "Sente sensibilidade nos dentes (frio, quente, doce)?",
+  },
+  {
+    key: "bruxism",
+    section: 4,
+    type: "choice",
+    label: "Costuma ranger ou apertar os dentes (ao dormir ou no estresse)?",
+  },
+  {
+    key: "facialOrTmjPain",
+    section: 4,
+    type: "choice",
+    label: "Sente dores de cabeça, face, ouvido ou estalos no maxilar?",
+  },
+  {
+    key: "habits",
+    section: 4,
+    type: "choice",
+    label: "Tem hábito de roer unhas ou morder objetos/canetas?",
+    detail: { key: "habitsDetails", placeholder: "Qual hábito?" },
+  },
+  {
+    key: "smoking",
+    section: 4,
+    type: "choice",
+    label: "É fumante (cigarros, palheiro, vape)?",
+    detail: { key: "smokingDetails", placeholder: "Frequência / quantidade por dia" },
+  },
+  {
+    key: "systemicConditions",
+    section: 5,
+    type: "conditions",
+    wide: true,
+    label: "Marque se você possui alguma das condições abaixo:",
+  },
+];
+
+/** Chaves das perguntas sem resposta, ou com "Sim" sem o detalhe pedido. Vazio = completa. */
+export function missingAnamnesisAnswers(
+  answers: Partial<AnamnesisAnswers>,
+): Array<keyof AnamnesisAnswers> {
+  const filled = (key: keyof AnamnesisAnswers) => {
+    const value = answers[key];
+    return Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
+  };
+  return ANAMNESIS_QUESTIONS.filter((question) => {
+    if (!filled(question.key)) return true;
+    if (question.type !== "choice" || !question.detail) return false;
+    return answers[question.key] === "Sim" && !filled(question.detail.key);
+  }).map((question) => question.key);
+}
 
 /**
  * Mascara nomes de pacientes para consultas públicas, prevenindo vazamento de PII.
@@ -159,11 +334,14 @@ export function extractClinicalWarnings(answers: Partial<AnamnesisAnswers>): str
   }
 
   if (Array.isArray(answers.systemicConditions) && answers.systemicConditions.length > 0) {
-    warnings.push(...answers.systemicConditions);
+    warnings.push(...answers.systemicConditions.filter((c) => c !== NO_SYSTEMIC_CONDITION));
   }
 
   return warnings;
 }
+
+/** Nunca presumir "Não": pergunta sem resposta aparece assim no prontuário. */
+const NOT_ANSWERED = "Não respondida";
 
 /**
  * Formata o conteúdo do formulário de anamnese para inserção no `clinical_records`.
@@ -175,52 +353,54 @@ export function formatAnamnesisContent(answers: Partial<AnamnesisAnswers>): stri
     answers.lastDentalTreatment
       ? `• Quando foi o seu último tratamento odontológico? ${answers.lastDentalTreatment.trim()}`
       : null,
-    `• Está fazendo algum tratamento médico? ${answers.medicalTreatment || "Não"}${
+    `• Está fazendo algum tratamento médico? ${answers.medicalTreatment || NOT_ANSWERED}${
       answers.medicalTreatment === "Sim" && answers.medicalTreatmentDetails?.trim()
         ? ` (${answers.medicalTreatmentDetails.trim()})`
         : ""
     }`,
-    `• Está tomando algum medicamento? ${answers.takingMedication || "Não"}${
+    `• Está tomando algum medicamento? ${answers.takingMedication || NOT_ANSWERED}${
       answers.takingMedication === "Sim" && answers.continuousMeds?.trim()
         ? ` (${answers.continuousMeds.trim()})`
         : ""
     }`,
-    `• Tem alergia a algum medicamento? ${answers.drugAllergy || "Não"}${
+    `• Tem alergia a algum medicamento? ${answers.drugAllergy || NOT_ANSWERED}${
       answers.drugAllergy === "Sim" && answers.drugAllergyDetails?.trim()
         ? ` (${answers.drugAllergyDetails.trim()})`
         : ""
     }`,
-    `• Teve alguma reação a anestesia local? ${answers.localAnesthesiaReaction || "Não"}`,
-    `• Já teve ou tem reação alérgica a algum alimento? ${answers.foodAllergy || "Não"}${
+    `• Teve alguma reação a anestesia local? ${answers.localAnesthesiaReaction || NOT_ANSWERED}`,
+    `• Já teve ou tem reação alérgica a algum alimento? ${answers.foodAllergy || NOT_ANSWERED}${
       answers.foodAllergy === "Sim" && answers.foodAllergyDetails?.trim()
         ? ` (${answers.foodAllergyDetails.trim()})`
         : ""
     }`,
-    `• Sua gengiva sangra com frequência? ${answers.bleedingGums || "Não"}`,
-    `• Há retenção de alimentos entre os dentes? ${answers.foodRetention || "Não"}`,
-    `• Sente sensibilidade nos dentes? ${answers.sensitivity || "Não"}`,
-    `• Range os dentes ou tem apertamento? ${answers.bruxism || "Não"}`,
-    `• Tem algum hábito? ${answers.habits || "Não"}${
+    `• Sua gengiva sangra com frequência? ${answers.bleedingGums || NOT_ANSWERED}`,
+    answers.foodRetention
+      ? `• Há retenção de alimentos entre os dentes? ${answers.foodRetention}`
+      : null,
+    `• Sente sensibilidade nos dentes? ${answers.sensitivity || NOT_ANSWERED}`,
+    `• Range os dentes ou tem apertamento? ${answers.bruxism || NOT_ANSWERED}`,
+    `• Tem algum hábito? ${answers.habits || NOT_ANSWERED}${
       answers.habits === "Sim" && answers.habitsDetails?.trim()
         ? ` (${answers.habitsDetails.trim()})`
         : ""
     }`,
-    `• Fuma? ${answers.smoking || "Não"}${
+    `• Fuma? ${answers.smoking || NOT_ANSWERED}${
       answers.smoking === "Sim" && answers.smokingDetails?.trim()
         ? ` (${answers.smokingDetails.trim()})`
         : ""
     }`,
-    `• Quando você se corta, sangra muito? ${answers.excessiveBleeding || "Não"}`,
-    `• Sente dores de cabeça, dores na face, ouvido ou articulação? ${answers.facialOrTmjPain || "Não"}`,
-    `• Teve algum desmaio, tem ataques nervosos, epilepsia ou convulsão? ${answers.faintingOrEpilepsy || "Não"}`,
-    `• Sua pressão arterial é normal? ${answers.normalBloodPressure || "Sim"}`,
-    `• Está grávida? ${answers.pregnant || "Não"}${
+    `• Quando você se corta, sangra muito? ${answers.excessiveBleeding || NOT_ANSWERED}`,
+    `• Sente dores de cabeça, dores na face, ouvido ou articulação? ${answers.facialOrTmjPain || NOT_ANSWERED}`,
+    `• Teve algum desmaio, tem ataques nervosos, epilepsia ou convulsão? ${answers.faintingOrEpilepsy || NOT_ANSWERED}`,
+    `• Sua pressão arterial é normal? ${answers.normalBloodPressure || NOT_ANSWERED}`,
+    `• Está grávida? ${answers.pregnant || NOT_ANSWERED}${
       answers.pregnant === "Sim" && answers.pregnantMonth?.trim()
         ? ` (${answers.pregnantMonth.trim()})`
         : ""
     }`,
-    `• Já fez tratamento ortodôntico? ${answers.previousOrthodontics || "Não"}`,
-    `• Há algo que lhe incomoda no seu sorriso? ${answers.smileComplaint || "Não"}${
+    `• Já fez tratamento ortodôntico? ${answers.previousOrthodontics || NOT_ANSWERED}`,
+    `• Há algo que lhe incomoda no seu sorriso? ${answers.smileComplaint || NOT_ANSWERED}${
       answers.smileComplaint === "Sim" && answers.smileComplaintDetails?.trim()
         ? ` (${answers.smileComplaintDetails.trim()})`
         : ""
