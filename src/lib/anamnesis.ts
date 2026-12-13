@@ -1,3 +1,5 @@
+import { shouldShowClinicalAlert } from "@/lib/lgpd";
+
 export interface AnamnesisAnswers {
   reasonForVisit: string;
   lastDentalTreatment: string;
@@ -357,6 +359,25 @@ export function extractClinicalWarnings(answers: Partial<AnamnesisAnswers>): str
   }
 
   return warnings;
+}
+
+/**
+ * Acrescenta alertas aos que o paciente já tem, sem repetir e sem apagar nenhum: um alerta
+ * pode ter sido anotado à mão. Remover é decisão da Dra. Michelle, na edição do cadastro.
+ */
+export function mergeClinicalWarnings(current: string | null, added: string[]): string {
+  const merged = (current ?? "")
+    .split("|")
+    .map((warning) => warning.trim())
+    .filter(shouldShowClinicalAlert); // "Nenhuma" e "Nega" não são alertas
+  const seen = new Set(merged.map((warning) => warning.toLocaleLowerCase("pt-BR")));
+  for (const warning of added) {
+    const key = warning.trim().toLocaleLowerCase("pt-BR");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(warning.trim());
+  }
+  return merged.join(" | ");
 }
 
 /** Nunca presumir "Não": pergunta sem resposta aparece assim no prontuário. */
