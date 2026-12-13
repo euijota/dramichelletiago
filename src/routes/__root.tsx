@@ -80,7 +80,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -145,7 +145,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "canonical", href: "https://dramichelletiago.com.br" },
+      // The booking route already supplies its own canonical URL.
+      ...(matches.some(({ pathname }) => pathname.replace(/\/$/, "") === "/agendar")
+        ? []
+        : [{ rel: "canonical", href: "https://dramichelletiago.com.br" }]),
       { rel: "sitemap", href: "https://dramichelletiago.com.br/sitemap.xml" },
     ],
   }),
