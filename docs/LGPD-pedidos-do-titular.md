@@ -22,6 +22,7 @@
 | Cópia do prontuário | Exportar do painel: documentos, evoluções e PDFs assinados. Paciente arquivado: restaurar em **Pacientes → Arquivados** antes | Até 15 dias |
 | Corrigir cadastro (telefone, endereço etc.) | Corrigir no painel. Fica registrado na trilha de auditoria | Assim que possível |
 | Corrigir informação clínica | **Não apagar nem reescrever.** Lançar nova evolução datada, como adendo, explicando a correção | Assim que possível |
+| Corrigir ficha do site ainda não vinculada | Pedir novo envio e descartar a anterior no painel (os dados são apagados) | Assim que possível |
 | Eliminar dados | Prontuário: **não pode** antes da guarda mínima de 20 anos (Lei 13.787/2018). Explicar por escrito. Dados só de agendamento ou contato, sem atendimento: avaliar com o jurídico | Até 15 dias, com justificativa |
 | Saber com quem compartilhamos | Indicar os fornecedores da política de privacidade | Até 15 dias |
 | Parar de receber lembretes | Anotar no cadastro e deixar de enviar | Imediato |

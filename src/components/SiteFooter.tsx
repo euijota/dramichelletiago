@@ -54,6 +54,12 @@ export function SiteFooter() {
               >
                 Agendar consulta
               </Link>
+              <Link
+                to="/privacidade"
+                className="inline-flex items-center min-h-[44px] transition-silk hover:opacity-70"
+              >
+                Política de Privacidade
+              </Link>
             </div>
           </div>
         </div>

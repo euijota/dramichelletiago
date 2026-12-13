@@ -288,3 +288,9 @@
 - **Sem mudança:** as 20 perguntas, as opções e o envio são os mesmos.
 - **CTAs:** a barra de agendar e o botão do WhatsApp não aparecem na ficha, porque cobriam as perguntas no celular.
 - **Pendente:** as respostas já vêm marcadas (`DEFAULT_ANAMNESIS_ANSWERS`), inclusive "Não" para alergia. Decidir com a Dra. Michelle se o paciente deve responder uma a uma.
+
+## 2026-12-12 — Política de privacidade alinhada ao fluxo real da ficha
+
+- **O quê:** `/privacidade` passou a descrever a conferência da ficha antes do prontuário, o descarte, a correção por complemento, os canais e o prazo de 15 dias, e o Google Fonts. `PRIVACY_NOTICE_VERSION` foi para `2026-12-12`.
+- **Por quê:** a fila `anamnesis_intakes` é de 10/12 e o texto era de 04/12.
+- **Pendente:** validação da Dra. Michelle e do jurídico, prazo da fila e registro de leitura na fila.

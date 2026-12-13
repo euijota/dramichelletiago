@@ -109,12 +109,10 @@ export function PatientAnamnesisForm({
         <div className="mx-auto w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
           <CheckCircle2 className="w-10 h-10" />
         </div>
-        <h3 className="font-display text-2xl font-bold text-foreground">
-          Ficha Pré-Atendimento Concluída!
-        </h3>
+        <h3 className="font-display text-2xl font-bold text-foreground">Ficha enviada</h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
-          A Dra. Michelle Tiago já recebeu suas informações clínicas e histórico médico no
-          prontuário digital. Muito obrigado pela sua colaboração!
+          Recebemos suas respostas. A equipe vai conferir a ficha e depois incluí-la no seu
+          prontuário. Se algo mudar ou tiver sido preenchido errado, avise a clínica.
         </p>
         {onCancel && (
           <button
@@ -912,7 +910,7 @@ export function PatientAnamnesisForm({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Gravando no Prontuário...</span>
+              <span>Enviando...</span>
             </>
           ) : (
             <>

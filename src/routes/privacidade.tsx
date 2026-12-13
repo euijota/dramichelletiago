@@ -17,7 +17,7 @@ export const Route = createFileRoute("/privacidade")({
 });
 
 function Privacidade() {
-  const lastUpdated = "4 de dezembro de 2026";
+  const lastUpdated = "12 de dezembro de 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -51,6 +51,13 @@ function Privacidade() {
               <strong>No agendamento pelo site:</strong> nome completo, telefone/WhatsApp, e-mail
               (opcional), tipo de atendimento (particular ou convênio e qual plano), observações
               (opcional), data e horário escolhidos e o protocolo gerado.
+            </p>
+            <p className="mt-2">
+              <strong>Na ficha de pré-atendimento pelo site (dados de saúde):</strong> nome,
+              telefone, e-mail (se informado no agendamento) e as respostas sobre motivo da
+              consulta, alergias, medicamentos, gravidez, condições de saúde, hábitos e histórico
+              odontológico. A ficha enviada passa por conferência: a equipe confirma quem é o
+              paciente e só então a inclui no prontuário.
             </p>
             <p className="mt-2">
               <strong>No atendimento (dados de saúde):</strong> ficha de cadastro (documentos,
@@ -125,7 +132,7 @@ function Privacidade() {
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li>
                 <strong>Supabase</strong> — banco de dados, arquivos e login do painel, onde ficam
-                cadastro, prontuário e documentos assinados
+                cadastro, fichas de pré-atendimento, prontuário e documentos assinados
               </li>
               <li>
                 <strong>Vercel</strong> — hospedagem do site e do sistema
@@ -143,6 +150,10 @@ function Privacidade() {
                 assinatura), quando o paciente escolhe o e-mail
               </li>
               <li>
+                <strong>Google Fonts</strong> — fontes usadas nas páginas. Ao abrir o site, o
+                navegador baixa as fontes do Google, que recebe o endereço IP do visitante
+              </li>
+              <li>
                 <strong>WhatsApp (Meta)</strong> — mensagens de confirmação, lembretes e códigos
                 trocados entre a clínica e o paciente
               </li>
@@ -157,9 +168,16 @@ function Privacidade() {
             <h2 className="font-display text-2xl text-foreground mb-4">5. Retenção</h2>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                Prontuário, anamnese, documentos assinados e o histórico de acesso ao prontuário: no
-                mínimo <strong>20 anos</strong> a partir do último registro (Lei 13.787/2018).
-                Registros não são apagados pelo sistema; ficam arquivados até o fim do prazo.
+                Prontuário, anamnese incluída no prontuário, documentos assinados e o histórico de
+                acesso ao prontuário: no mínimo <strong>20 anos</strong> a partir do último registro
+                (Lei 13.787/2018). Esses registros não são apagados pelo sistema; ficam arquivados
+                até o fim do prazo.
+              </li>
+              <li>
+                Ficha de pré-atendimento enviada pelo site e ainda não incluída no prontuário: fica
+                em conferência até a equipe confirmar quem é o paciente. Se for descartada (por
+                exemplo, teste, envio repetido ou pessoa não identificada), o nome, os contatos e as
+                respostas são apagados, e fica apenas o registro de que houve um envio.
               </li>
               <li>
                 Solicitações de agendamento que não viraram atendimento: <strong>5 anos</strong>{" "}
@@ -192,13 +210,26 @@ function Privacidade() {
               <li>Revogação do consentimento, quando ele for a base do tratamento</li>
             </ul>
             <p className="mt-2">
+              <strong>Correção de informação de saúde:</strong> se algo na sua ficha ou no
+              prontuário estiver errado, avise a clínica. No prontuário, a correção é registrada
+              como um complemento com data, sem apagar o registro original.
+            </p>
+            <p className="mt-2">
               O prontuário não pode ser eliminado antes do prazo legal de guarda, mesmo a pedido.
+            </p>
+            <p className="mt-2">
               Para exercer seus direitos, envie e-mail para{" "}
               <a href="mailto:dramichellebarbosatiago@gmail.com" className="underline">
                 dramichellebarbosatiago@gmail.com
               </a>{" "}
-              com o assunto &quot;LGPD - Direitos do Titular&quot;. Para proteger seus dados,
-              podemos pedir a confirmação da sua identidade antes de responder.
+              com o assunto &quot;LGPD - Direitos do Titular&quot;. Você também pode pedir pelo
+              WhatsApp{" "}
+              <a href="https://wa.me/5596981111157" className="underline">
+                (96) 98111-1157
+              </a>{" "}
+              ou no consultório. A declaração completa sobre os seus dados é entregue em até{" "}
+              <strong>15 dias</strong>. Para proteger seus dados, podemos pedir a confirmação da sua
+              identidade antes de responder.
             </p>
           </section>
 
@@ -207,7 +238,11 @@ function Privacidade() {
             <ul className="list-disc pl-6 space-y-1">
               <li>Conexão criptografada (HTTPS) em todo o site</li>
               <li>
-                Painel restrito à equipe autorizada, com login e regras de acesso no banco de dados
+                Painel restrito à equipe autorizada, com login e regras de acesso no banco de dados.
+                Só contas autorizadas da clínica leem fichas e prontuários
+              </li>
+              <li>
+                Histórico de acesso ao prontuário, com registro de quem abriu, alterou ou exportou
               </li>
               <li>Chaves de integração apenas no servidor, nunca no navegador</li>
               <li>Documentos assinados com código de verificação e hash para conferência</li>
