@@ -245,6 +245,24 @@ export interface QuickWhatsAppTemplate {
   build: (name: string, dateStr: string, timeStr: string, origin?: QuickWhatsAppOrigin) => string;
 }
 
+export function buildPostNoShowMessage(
+  name: string,
+  dateStr: string,
+  timeStr: string,
+  origin?: QuickWhatsAppOrigin,
+) {
+  const first = firstNameOf(name, "");
+  const greeting = first ? `Olá, ${first}!` : "Olá!";
+  const missedDate = origin?.originalDateStr || dateStr;
+  const missedTime = origin?.originalTimeStr || timeStr;
+  return (
+    `${greeting} Sentimos a sua falta na consulta de *${missedDate} às ${missedTime}*. Está tudo bem com você? 🤍\n\n` +
+    `Quando quiser remarcar, aqui você escolhe o melhor dia e horário entre os que estão livres na agenda da *${CLINIC.shortName}*:\n` +
+    "https://dramichelletiago.com.br/agendar\n\n" +
+    "Se preferir, me conta o que aconteceu que a gente te ajuda por aqui."
+  );
+}
+
 /**
  * Mensagens Rápidas WhatsApp do Painel (AppointmentSheet).
  * Seguem os 6 pilares anti-falta:
@@ -333,18 +351,7 @@ export const QUICK_WHATSAPP_TEMPLATES: readonly QuickWhatsAppTemplate[] = [
   {
     id: "pos_falta",
     label: "Sentimos sua Falta",
-    build: (name: string, dateStr: string, timeStr: string, origin?: QuickWhatsAppOrigin) => {
-      const first = firstNameOf(name, "");
-      const greeting = first ? `Olá, ${first}!` : "Olá!";
-      const missedDate = origin?.originalDateStr || dateStr;
-      const missedTime = origin?.originalTimeStr || timeStr;
-      return (
-        `${greeting} Sentimos a sua falta na consulta de *${missedDate} às ${missedTime}*. Está tudo bem com você? 🤍\n\n` +
-        `Quando quiser remarcar, aqui você escolhe o melhor dia e horário entre os que estão livres na agenda da *${CLINIC.shortName}*:\n` +
-        "https://dramichelletiago.com.br/agendar\n\n" +
-        "Se preferir, me conta o que aconteceu que a gente te ajuda por aqui."
-      );
-    },
+    build: buildPostNoShowMessage,
   },
   {
     id: "ajuste_agenda_clinica",

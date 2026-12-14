@@ -25,7 +25,8 @@ import {
   toISODate,
   trimSeconds,
 } from "@/lib/clinic";
-import { buildWhatsAppReminderUrl, formatServiceNameForMessage } from "@/lib/reminders";
+import { buildWhatsAppReminderUrl } from "@/lib/reminders";
+import { buildWhatsAppLink } from "@/lib/appointment-whatsapp";
 import { getSingleAppointmentTokens } from "@/lib/cancellation";
 import { holidayFor, HOLIDAY_KIND_LABELS } from "@/lib/holidays";
 import { recessFor, type RecessPeriod } from "@/lib/recess";
@@ -44,7 +45,6 @@ import {
 } from "@/lib/message-templates-server";
 import {
   QUICK_WHATSAPP_TEMPLATES,
-  firstNameOf,
   type MessageTemplate,
   type TemplateType,
 } from "@/lib/message-templates";
@@ -2125,26 +2125,6 @@ function buildReminderLink(appointment: Appointment, token?: string) {
   });
 }
 
-function buildWhatsAppLink(appointment: Appointment) {
-  const first = firstNameOf(appointment.patient_name, appointment.patient_name);
-  const serviceName = formatServiceNameForMessage(appointment.service_name);
-  const dateLong = formatLongDate(appointment.appointment_date);
-  const timeShort = trimSeconds(appointment.appointment_time);
-
-  let message: string;
-  if (appointment.status === "cancelled" && appointment.cancellation_reason === NO_SHOW_REASON) {
-    message = `Olá, *${first}*! Sentimos a sua falta na consulta de *${dateLong} às ${timeShort}*. Está tudo bem com você? 🤍 Quando quiser, me avise qual dia e turno ficam melhores para separarmos um novo horário exclusivo com a *${CLINIC.shortName}*.`;
-  } else if (appointment.status === "cancelled") {
-    message = `Olá, *${first}*! Entendemos perfeitamente, imprevistos acontecem. Para você não ficar sem o seu acompanhamento com a *${CLINIC.shortName}*, qual dia e turno ficam melhores para reservarmos um novo horário?`;
-  } else if (appointment.status === "confirmed") {
-    message = `Olá, *${first}*! Tudo certo por aqui ✅ Seu horário para *${serviceName}* com a *${CLINIC.shortName}* está confirmado e reservado exclusivamente para *${dateLong} às ${timeShort}*. Se algo mudar, pode nos avisar com antecedência? Estamos te aguardando em ${CLINIC.address}!`;
-  } else {
-    message = `Olá, *${first}*! 😊 Sua consulta de *${serviceName}* com a *${CLINIC.shortName}* está reservada para *${dateLong} às ${timeShort}*. Esse horário é exclusivo seu — posso confirmar sua presença? (Endereço: ${CLINIC.address})`;
-  }
-
-  return buildWhatsAppWebUrl(appointment.patient_phone, message);
-}
-
 function AppointmentSheet({
   appointment,
   confirmToken,
@@ -2163,6 +2143,8 @@ function AppointmentSheet({
   const [date, setDate] = useState(appointment.appointment_date);
   const [time, setTime] = useState(trimSeconds(appointment.appointment_time));
   const [phone, setPhone] = useState(appointment.patient_phone);
+  const wasMarkedNoShow =
+    appointment.status === "cancelled" && appointment.cancellation_reason === NO_SHOW_REASON;
   const phoneChanged = phone.trim() !== appointment.patient_phone;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [occupiedTimes, setOccupiedTimes] = useState<string[]>([]);
@@ -2448,8 +2430,8 @@ function AppointmentSheet({
               href={buildWhatsAppLink({
                 ...appointment,
                 patient_phone: phone,
-                appointment_date: date,
-                appointment_time: time,
+                appointment_date: wasMarkedNoShow ? appointment.appointment_date : date,
+                appointment_time: wasMarkedNoShow ? appointment.appointment_time : time,
               })}
               target="_blank"
               rel="noreferrer"
