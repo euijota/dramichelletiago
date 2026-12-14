@@ -43,6 +43,8 @@ export interface TemplateVariables {
   appointment_time: string; // HH:MM
   appointment_date_formatted: string; // DD/MM/YYYY
   service_name: string;
+  appointment_plan?: string;
+  plan?: string;
   protocol: string;
   // Links
   confirmation_link?: string;

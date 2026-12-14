@@ -145,6 +145,32 @@ describe("Ações públicas transacionais", () => {
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.rpc.mock.calls[0][0]).toBe("clinical_preview_appointment");
   });
+  it("repassa somente plano e duração do preview autorizado, sem serviço ou contato", async () => {
+    mocks.rpc.mockResolvedValue({
+      error: null,
+      data: {
+        code: "ok",
+        appointment: {
+          ...snapshot,
+          status: "confirmed",
+          allowed_actions: ["confirm", "cancel"],
+          appointment_plan: "Odontoprev",
+          duration_minutes: 90,
+          patient_phone: "hidden",
+          service_name: "hidden",
+        },
+      },
+    });
+
+    const result = await getAppointmentByToken({ data: token });
+    expect(result).toMatchObject({
+      appointment_plan: "Odontoprev",
+      duration_minutes: 90,
+    });
+    expect(result).not.toHaveProperty("patient_phone");
+    expect(result?.service_name).toBeNull();
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
   it("emissão exige middleware admin e persiste hash; mesmo token permite ambas as ações", async () => {
     expect(mocks.middleware).toHaveBeenCalledWith([mocks.guard]);
     mocks.rpc.mockResolvedValue({

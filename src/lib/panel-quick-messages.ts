@@ -1,3 +1,4 @@
+import { formatAppointmentPlan } from "./appointment-plan";
 import { CLINIC } from "./clinic";
 import {
   DEFAULT_TEMPLATES,
@@ -59,6 +60,7 @@ function renderForAppointment(
   const originalTime = context.appointment_time.slice(0, 5);
   const date = (useOriginal ? originalDate : context.selectedDate) || originalDate;
   const time = (useOriginal ? originalTime : context.selectedTime?.slice(0, 5)) || originalTime;
+  const plan = formatAppointmentPlan(null, context.service_name);
   return renderTemplate(template.body, {
     patient_name: context.patient_name,
     appointment_date: date,
@@ -67,6 +69,8 @@ function renderForAppointment(
     original_appointment_date_formatted: formatBrazilianDate(originalDate),
     original_appointment_time: originalTime,
     service_name: context.service_name,
+    appointment_plan: plan,
+    plan,
     confirmation_link: context.confirmToken
       ? `https://dramichelletiago.com.br/confirmar/${encodeURIComponent(context.confirmToken)}`
       : "",
