@@ -26,6 +26,7 @@ export interface MessageTemplate {
   body: string; // Template with placeholders
   is_active: boolean;
   is_default: boolean; // System default (only one per type)
+  quick_whatsapp_key?: "manual" | "pos_falta" | null;
   created_at: string;
   updated_at: string;
 }

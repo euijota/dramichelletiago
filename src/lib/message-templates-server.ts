@@ -16,11 +16,12 @@ const templateTypeSchema = z.enum([
 
 const messageTemplateSchema = z.object({
   type: templateTypeSchema,
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
   channel: z.enum(["whatsapp", "email", "both"]),
   subject: z.string().max(200).optional(),
-  body: z.string().min(1).max(5000),
+  body: z.string().trim().min(1).max(5000),
   is_active: z.boolean().default(true),
+  quick_whatsapp_key: z.enum(["manual", "pos_falta"]).default("manual"),
 });
 
 export const listMessageTemplates = createServerFn({ method: "GET" })
@@ -30,7 +31,9 @@ export const listMessageTemplates = createServerFn({ method: "GET" })
       .from("message_templates")
       .select("*")
       .order("type")
-      .order("is_default", { ascending: false });
+      .order("is_default", { ascending: false })
+      .order("name")
+      .order("id");
 
     if (error) throw new Error(error.message);
     return data as MessageTemplate[];
@@ -46,6 +49,7 @@ export async function getMessageTemplate(type: TemplateType): Promise<MessageTem
     .select("*")
     .eq("type", templateTypeSchema.parse(type))
     .eq("is_active", true)
+    .is("quick_whatsapp_key", null)
     .order("is_default", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -61,20 +65,9 @@ export const createMessageTemplate = createServerFn({ method: "POST" })
   .middleware([requireAdmin])
   .validator(messageTemplateSchema)
   .handler(async ({ data }) => {
-    // If setting as default, unset other defaults for this type
-    if (data.is_active) {
-      await supabaseAdmin
-        .from("message_templates")
-        .update({ is_default: false })
-        .eq("type", data.type);
-    }
-
     const { data: inserted, error } = await supabaseAdmin
       .from("message_templates")
-      .insert({
-        ...data,
-        is_default: data.is_active, // First active becomes default
-      })
+      .insert({ ...data, is_default: false })
       .select()
       .single();
 
@@ -87,16 +80,28 @@ export const updateMessageTemplate = createServerFn({ method: "POST" })
   .validator(
     z.object({
       id: z.string().uuid(),
-      name: z.string().min(1).max(100).optional(),
+      name: z.string().trim().min(1).max(100).optional(),
       channel: z.enum(["whatsapp", "email", "both"]).optional(),
       subject: z.string().max(200).optional(),
-      body: z.string().min(1).max(5000).optional(),
+      body: z.string().trim().min(1).max(5000).optional(),
       is_active: z.boolean().optional(),
       is_default: z.boolean().optional(),
+      quick_whatsapp_key: z.literal("pos_falta").optional(),
     }),
   )
   .handler(async ({ data }) => {
     const { id, is_default, is_active, ...updates } = data;
+    if (is_default === true) {
+      const { data: selected, error } = await supabaseAdmin
+        .from("message_templates")
+        .select("quick_whatsapp_key")
+        .eq("id", id)
+        .single();
+      if (error) throw new Error(error.message);
+      if (selected.quick_whatsapp_key || updates.quick_whatsapp_key) {
+        throw new Error("Este modelo é apenas para uso manual.");
+      }
+    }
 
     // If setting as default, unset other defaults for this type
     if (is_default) {
@@ -111,7 +116,8 @@ export const updateMessageTemplate = createServerFn({ method: "POST" })
           .from("message_templates")
           .update({ is_default: false })
           .eq("type", current.type)
-          .neq("id", id);
+          .neq("id", id)
+          .is("quick_whatsapp_key", null);
       }
     }
 
@@ -130,6 +136,7 @@ export const updateMessageTemplate = createServerFn({ method: "POST" })
           .eq("type", current.type)
           .neq("id", id)
           .eq("is_active", true)
+          .is("quick_whatsapp_key", null)
           .limit(1);
       }
     }
@@ -171,6 +178,7 @@ export const deleteMessageTemplate = createServerFn({ method: "POST" })
         .update({ is_default: true })
         .eq("type", current.type)
         .eq("is_active", true)
+        .is("quick_whatsapp_key", null)
         .order("created_at")
         .limit(1);
     }

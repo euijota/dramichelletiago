@@ -43,11 +43,17 @@ import {
   deleteMessageTemplate,
   initializeDefaultTemplates,
 } from "@/lib/message-templates-server";
+import type { MessageTemplate, TemplateType } from "@/lib/message-templates";
 import {
-  QUICK_WHATSAPP_TEMPLATES,
-  type MessageTemplate,
-  type TemplateType,
-} from "@/lib/message-templates";
+  buildPanelQuickMessages,
+  isNoShowTemplate,
+  MESSAGE_TEMPLATES_QUERY_KEY,
+  NO_SHOW_TEMPLATE_BODY,
+} from "@/lib/panel-quick-messages";
+import {
+  MessageTemplateEditor,
+  type MessageTemplateDraft,
+} from "@/components/clinical/MessageTemplateEditor";
 import {
   MessageSquare,
   Plus,
@@ -644,8 +650,8 @@ function Painel() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* BARRA SUPERIOR GLOBAL — APPLE HIG TRANSLUCENT WINE CHROME + LOGO DRA. MICHELLE */}
-      <header className="sticky top-0 z-40 apple-glass-header text-white border-b border-white/15">
+      {/* Barra superior com a marca e a navegação dos módulos. */}
+      <header className="clinic-panel-header sticky top-0 z-40 text-white border-b border-white/15">
         <div className="mx-auto flex min-h-16 flex-wrap max-w-[1600px] items-center justify-between gap-x-3 gap-y-2 px-4 sm:px-6 py-2">
           {/* Lado Esquerdo: Menu Hambúrguer (≡) + Logomarca Oficial + Voltar ou Módulos */}
           <div className="flex items-center gap-3 shrink-0">
@@ -746,7 +752,7 @@ function Painel() {
                 setMainTab("agenda");
                 setActiveChartPatient(null);
               }}
-              className="flex items-center gap-2.5 pr-2 border-r border-white/15 cursor-pointer"
+              className="clinic-panel-logo flex items-center gap-2.5 pr-2 border-r border-white/15 cursor-pointer"
               title="Início do Sistema — Dra. Michelle Barbosa Tiago"
             >
               <Logo onWine className="h-7 sm:h-11 max-w-[130px] sm:max-w-[190px]" />
@@ -765,7 +771,7 @@ function Painel() {
               </button>
             ) : (
               <nav
-                className="hidden lg:flex items-center gap-1 rounded-full bg-black/15 p-1 border border-white/10"
+                className="clinic-panel-module-nav hidden lg:flex items-center gap-1 rounded-full bg-black/15 p-1 border border-white/10"
                 aria-label="Módulos do sistema"
               >
                 {[
@@ -830,7 +836,7 @@ function Painel() {
               onChange={(e) => setGlobalSmartSearch(e.target.value)}
               placeholder="Encontre pacientes ou funções do sistema"
               aria-label="Encontre pacientes ou funções do sistema"
-              className="w-full min-h-11 rounded-full bg-card text-foreground pl-10 pr-9 py-2 text-xs sm:text-sm font-medium placeholder:text-muted-foreground/80 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/60"
+              className="clinic-panel-header-search w-full min-h-11 rounded-full bg-card text-foreground pl-10 pr-9 py-2 text-xs sm:text-sm font-medium placeholder:text-muted-foreground/80 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/60"
             />
             {globalSmartSearch && (
               <button
@@ -1026,7 +1032,7 @@ function Painel() {
         </div>
 
         {/* Sub-barra mobile para alternar entre Agenda, Pacientes, CRC e Financeiro */}
-        <div className="flex lg:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto">
+        <div className="clinic-panel-module-nav flex lg:hidden items-center gap-1.5 px-4 pb-3 pt-1 overflow-x-auto">
           {[
             { id: "agenda" as const, label: "Agenda" },
             { id: "pacientes" as const, label: "Pacientes" },
@@ -1733,14 +1739,14 @@ function Painel() {
                 <div>
                   <h2 className="font-display text-3xl text-foreground">Templates de Mensagens</h2>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Gerencie mensagens automáticas enviadas aos pacientes via WhatsApp.
+                    Crie atalhos de envio manual e gerencie os modelos existentes.
                   </p>
                 </div>
                 <button
                   onClick={() => {
                     initializeDefaultTemplates({}).then(() => {
                       toast.success("Templates padrão inicializados");
-                      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+                      queryClient.invalidateQueries({ queryKey: MESSAGE_TEMPLATES_QUERY_KEY });
                     });
                   }}
                   className="rounded-full border border-border px-5 py-2.5 text-kicker text-foreground transition-silk hover:bg-accent flex items-center gap-2"
@@ -1794,41 +1800,62 @@ function Painel() {
   );
 }
 
+function useMessageTemplates() {
+  return useQuery({
+    queryKey: MESSAGE_TEMPLATES_QUERY_KEY,
+    queryFn: () => listMessageTemplates({}),
+  });
+}
+
 function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQueryClient> }) {
-  const { data: templates, isLoading } = useQuery({
-    queryKey: ["message-templates"],
-    queryFn: async () => {
-      const res = await listMessageTemplates({});
-      return res as MessageTemplate[];
+  const { data: templates = [], isLoading, isError, refetch } = useMessageTemplates();
+  const [editor, setEditor] = useState<
+    | { mode: "create"; category: TemplateType | "pos_falta" }
+    | { mode: "edit"; template: MessageTemplate }
+    | null
+  >(null);
+
+  const mutation = useMutation({
+    mutationFn: async ({
+      draft,
+      target,
+    }: {
+      draft: MessageTemplateDraft;
+      target: NonNullable<typeof editor>;
+    }) => {
+      if (target.mode === "create") {
+        const noShow = target.category === "pos_falta";
+        return createMessageTemplate({
+          data: {
+            ...draft,
+            type: noShow ? "custom" : (target.category as TemplateType),
+            quick_whatsapp_key: noShow ? "pos_falta" : "manual",
+          },
+        });
+      }
+      const preserveNoShow = target.template.type === "custom" && isNoShowTemplate(target.template);
+      return updateMessageTemplate({
+        data: {
+          ...draft,
+          id: target.template.id,
+          ...(preserveNoShow ? { quick_whatsapp_key: "pos_falta" as const } : {}),
+        },
+      });
     },
-  });
-
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Partial<MessageTemplate> & { body: string }>({
-    name: "",
-    channel: "whatsapp",
-    subject: "",
-    body: "",
-    is_active: true,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: (data: Omit<MessageTemplate, "id" | "created_at" | "updated_at">) =>
-      createMessageTemplate({ data }),
-    onSuccess: () => {
-      toast.success("Template criado");
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: (data: { id: string } & Partial<MessageTemplate>) =>
-      updateMessageTemplate({ data }),
-    onSuccess: () => {
-      toast.success("Template atualizado");
-      setEditingId(null);
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+    onSuccess: (saved, { target }) => {
+      queryClient.setQueryData<MessageTemplate[]>(MESSAGE_TEMPLATES_QUERY_KEY, (previous) =>
+        previous
+          ? [...previous.filter((template) => template.id !== saved.id), saved].sort(
+              (a, b) =>
+                a.type.localeCompare(b.type) ||
+                Number(b.is_default) - Number(a.is_default) ||
+                a.name.localeCompare(b.name),
+            )
+          : [saved],
+      );
+      toast.success(target.mode === "create" ? "Template criado" : "Template atualizado");
+      setEditor(null);
+      void queryClient.invalidateQueries({ queryKey: MESSAGE_TEMPLATES_QUERY_KEY });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -1837,268 +1864,177 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
     mutationFn: (id: string) => deleteMessageTemplate({ data: { id } }),
     onSuccess: () => {
       toast.success("Template removido");
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+      void queryClient.invalidateQueries({ queryKey: MESSAGE_TEMPLATES_QUERY_KEY });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const typeLabels: Record<TemplateType, string> = {
-    booking_confirmation: "Confirmação de agendamento",
-    booking_confirmed: "Agendamento confirmado",
-    booking_cancelled: "Agendamento cancelado",
-    reminder_24h: "Lembrete 24h",
-    reminder_1h: "Lembrete 1h",
-    post_appointment: "Pós-consulta",
-    custom: "Personalizado",
-  };
+  const categories = [
+    { id: "booking_confirmation", label: "Confirmação de agendamento", Icon: MessageSquare },
+    { id: "booking_confirmed", label: "Agendamento confirmado", Icon: Check },
+    { id: "booking_cancelled", label: "Agendamento cancelado", Icon: X },
+    { id: "reminder_24h", label: "Lembrete 24h", Icon: Bell },
+    { id: "reminder_1h", label: "Lembrete 1h", Icon: Bell },
+    { id: "post_appointment", label: "Pós-consulta", Icon: MessageCircle },
+    { id: "pos_falta", label: "Sentimos sua Falta", Icon: MessageCircle },
+    { id: "custom", label: "Personalizado", Icon: Send },
+  ] as const;
 
-  const typeIcons: Record<TemplateType, React.ReactNode> = {
-    booking_confirmation: <MessageSquare className="h-4 w-4" />,
-    booking_confirmed: <Check className="h-4 w-4" />,
-    booking_cancelled: <X className="h-4 w-4" />,
-    reminder_24h: <Bell className="h-4 w-4" />,
-    reminder_1h: <Bell className="h-4 w-4" />,
-    post_appointment: <MessageCircle className="h-4 w-4" />,
-    custom: <Send className="h-4 w-4" />,
-  };
-
-  if (isLoading) {
+  if (isLoading) return <p className="mt-6 text-sm text-muted-foreground">Carregando templates…</p>;
+  if (isError) {
     return (
-      <div className="mt-8 space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="animate-pulse rounded-xl border border-border bg-muted/50 h-24" />
-        ))}
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <p role="alert" className="text-sm text-muted-foreground">
+          Não foi possível carregar os templates.
+        </p>
+        <button
+          type="button"
+          className="rounded-full border border-border px-3 py-2 text-sm"
+          onClick={() => void refetch()}
+        >
+          Tentar novamente
+        </button>
       </div>
     );
   }
 
-  const templatesByType = templates?.reduce(
-    (acc, t) => {
-      if (!acc[t.type]) acc[t.type] = [];
-      acc[t.type].push(t);
-      return acc;
-    },
-    {} as Record<TemplateType, MessageTemplate[]>,
-  );
-
   return (
     <div className="mt-8 space-y-6">
-      {Object.entries(typeLabels).map(([type, label]) => {
-        const typeTemplates = templatesByType?.[type as TemplateType] ?? [];
+      {categories.map(({ id, label, Icon }) => {
+        const isNoShow = id === "pos_falta";
+        const typeTemplates = templates.filter((t) =>
+          isNoShow
+            ? t.type === "custom" && isNoShowTemplate(t)
+            : t.type === id && !(t.type === "custom" && isNoShowTemplate(t)),
+        );
+        const editingHere =
+          editor?.mode === "create"
+            ? editor.category === id
+            : editor?.mode === "edit" && typeTemplates.some((t) => t.id === editor.template.id);
+        const initialValue: MessageTemplateDraft | null =
+          !editingHere || !editor
+            ? null
+            : editor.mode === "edit"
+              ? {
+                  name: editor.template.name,
+                  channel: editor.template.channel,
+                  subject: editor.template.subject || "",
+                  body: editor.template.body,
+                  is_active: editor.template.is_active,
+                }
+              : {
+                  name: isNoShow ? "Sentimos sua Falta" : "",
+                  channel: "whatsapp",
+                  subject: "",
+                  body: isNoShow ? NO_SHOW_TEMPLATE_BODY : "",
+                  is_active: true,
+                };
         const hasActive = typeTemplates.some((t) => t.is_active);
 
         return (
-          <div
-            key={type}
-            className="rounded-2xl border border-border bg-card shadow-petal overflow-hidden"
+          <section
+            key={id}
+            aria-label={label}
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-petal"
           >
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                  {typeIcons[type as TemplateType]}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
                   <h3 className="font-display text-xl text-foreground">{label}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {typeTemplates.length} template{typeTemplates.length !== 1 ? "s" : ""}
-                    {hasActive ? " · Ativo" : " · Inativo"}
+                    {typeTemplates.length} {typeTemplates.length === 1 ? "template" : "templates"}
+                    {" · "}
+                    {hasActive ? "Ativo" : "Inativo"}
                   </p>
                 </div>
               </div>
               <button
-                onClick={() => {
-                  setEditForm({
-                    name: `Novo ${label}`,
-                    type: type as TemplateType,
-                    channel: "whatsapp",
-                    subject: "",
-                    body: "",
-                    is_active: true,
-                  });
-                  setEditingId("new");
-                }}
-                className="rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-kicker text-primary text-sm transition-silk hover:bg-primary/20 flex items-center gap-1.5"
+                type="button"
+                onClick={() => setEditor({ mode: "create", category: id })}
+                disabled={mutation.isPending}
+                className="flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Adicionar
               </button>
             </div>
 
-            <div className="divide-y divide-border p-4">
-              {typeTemplates.length === 0 ? (
-                <p className="text-center text-sm text-muted-foreground py-8">
-                  Nenhum template. Clique em "Adicionar" para criar.
+            <div className="divide-y divide-border px-4">
+              {typeTemplates.length === 0 && !editingHere && (
+                <p className="py-5 text-center text-sm text-muted-foreground">
+                  Nenhum template nesta categoria.
                 </p>
-              ) : (
-                typeTemplates.map((template) => (
-                  <div
-                    key={template.id}
-                    className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            template.is_active
-                              ? "bg-success/10 text-success"
-                              : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {template.is_default ? "Padrão" : "Custom"}
-                        </span>
-                        <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                          {template.channel}
-                        </span>
-                        {template.is_default && (
-                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">
-                            DEFAULT
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
-                        {template.body}
-                      </p>
-                      {template.subject && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Assunto: {template.subject}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {editingId === template.id ? (
-                        <>
-                          <button
-                            onClick={() => {
-                              updateMutation.mutate({ id: template.id, ...editForm });
-                            }}
-                            disabled={updateMutation.isPending}
-                            className="rounded-full bg-primary px-4 py-2 text-kicker text-primary-foreground text-sm transition-silk hover:bg-primary-deep"
-                          >
-                            {updateMutation.isPending ? "Salvando..." : "Salvar"}
-                          </button>
-                          <button
-                            onClick={() => setEditingId(null)}
-                            className="rounded-full border border-border px-4 py-2 text-kicker text-muted-foreground text-sm transition-silk hover:bg-accent"
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            onClick={() => {
-                              setEditForm({
-                                name: template.name,
-                                channel: template.channel,
-                                subject: template.subject || "",
-                                body: template.body,
-                                is_active: template.is_active,
-                              });
-                              setEditingId(template.id);
-                            }}
-                            className="rounded-full border border-border px-3 py-2 text-muted-foreground hover:bg-accent transition-silk"
-                            aria-label="Editar"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          {!template.is_default && (
-                            <button
-                              onClick={() => {
-                                if (confirm("Remover este template?")) {
-                                  deleteMutation.mutate(template.id);
-                                }
-                              }}
-                              disabled={deleteMutation.isPending}
-                              className="rounded-full border border-border px-3 py-2 text-muted-foreground hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition-silk"
-                              aria-label="Excluir"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))
               )}
-
-              {editingId && (
-                <div className="mt-6 p-4 rounded-xl bg-muted/50 border border-border space-y-4">
-                  <h4 className="font-display text-lg text-foreground">
-                    {editingId === "new" ? "Novo Template" : "Editando Template"}
-                  </h4>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold">Nome</label>
-                      <input
-                        value={editForm.name}
-                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                        className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-                        placeholder="Nome do template"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold">Canal</label>
-                      <select
-                        value={editForm.channel}
-                        onChange={(e) =>
-                          setEditForm({
-                            ...editForm,
-                            channel: e.target.value as "whatsapp" | "email" | "both",
-                          })
-                        }
-                        className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-                      >
-                        <option value="whatsapp">WhatsApp</option>
-                        <option value="email">E-mail</option>
-                        <option value="both">Ambos</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold">Assunto (para e-mail)</label>
-                    <input
-                      value={editForm.subject || ""}
-                      onChange={(e) => setEditForm({ ...editForm, subject: e.target.value })}
-                      className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary"
-                      placeholder="Assunto do e-mail"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold">Corpo da mensagem</label>
-                    <textarea
-                      value={editForm.body}
-                      onChange={(e) => setEditForm({ ...editForm, body: e.target.value })}
-                      rows={6}
-                      className="w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:border-primary font-mono text-xs"
-                      placeholder="Use variáveis: {{patient_first_name}} ou {{patient_name}} (primeiro nome), {{patient_full_name}} (nome completo), {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{anamnesis_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{clinic_whatsapp_link}}, {{notes}}"
-                    />
+              {typeTemplates.map((template) => (
+                <div
+                  key={template.id}
+                  className="flex flex-wrap items-start justify-between gap-3 py-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-sm font-semibold text-foreground">
+                      {template.name}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {
-                        "Variáveis: {{patient_first_name}} / {{patient_name}} (primeiro nome), {{patient_full_name}} (nome completo), {{appointment_date_formatted}}, {{appointment_time}}, {{service_name}}, {{protocol}}, {{confirmation_link}}, {{cancellation_link}}, {{anamnesis_link}}, {{clinic_name}}, {{clinic_short_name}}, {{clinic_address}}, {{clinic_phone}}, {{clinic_whatsapp}}, {{clinic_whatsapp_link}}, {{notes}}"
-                      }
+                      {template.channel === "both"
+                        ? "WhatsApp e e-mail"
+                        : template.channel === "email"
+                          ? "E-mail"
+                          : "WhatsApp"}
+                      {" · "}
+                      {template.is_active ? "Ativo" : "Inativo"}
+                      {template.quick_whatsapp_key
+                        ? " · Uso manual"
+                        : template.is_default
+                          ? " · Padrão"
+                          : ""}
+                    </p>
+                    <p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">
+                      {template.body}
                     </p>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={editForm.is_active}
-                        onChange={(e) => setEditForm({ ...editForm, is_active: e.target.checked })}
-                        className="rounded border-border text-primary focus:ring-primary"
-                      />
-                      Ativo
-                    </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={mutation.isPending}
+                      onClick={() => setEditor({ mode: "edit", template })}
+                      className="rounded-full border border-border px-3 py-2 text-muted-foreground hover:bg-accent"
+                      aria-label={`Editar ${template.name}`}
+                    >
+                      <Edit className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    {!template.is_default && (
+                      <button
+                        type="button"
+                        disabled={deleteMutation.isPending || mutation.isPending}
+                        onClick={() => {
+                          if (confirm("Remover este template?")) deleteMutation.mutate(template.id);
+                        }}
+                        className="rounded-full border border-border px-3 py-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        aria-label={`Excluir ${template.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
+              ))}
             </div>
-          </div>
+            {editor && initialValue && (
+              <div className="border-t border-border p-4">
+                <MessageTemplateEditor
+                  key={editor.mode === "create" ? `novo-${id}` : editor.template.id}
+                  mode={editor.mode}
+                  initialValue={initialValue}
+                  pending={mutation.isPending}
+                  onCancel={() => setEditor(null)}
+                  onSave={(draft) => mutation.mutate({ draft, target: editor })}
+                />
+              </div>
+            )}
+          </section>
         );
       })}
     </div>
@@ -2140,6 +2076,11 @@ function AppointmentSheet({
   onDelete: (id: string) => void;
   onOpenChart: (appointment: Appointment) => void;
 }) {
+  const {
+    data: templates,
+    isError: templatesUnavailable,
+    isLoading: loadingTemplates,
+  } = useMessageTemplates();
   const [date, setDate] = useState(appointment.appointment_date);
   const [time, setTime] = useState(trimSeconds(appointment.appointment_time));
   const [phone, setPhone] = useState(appointment.patient_phone);
@@ -2168,6 +2109,13 @@ function AppointmentSheet({
       active = false;
     };
   }, [date, appointment.id]);
+
+  const quickMessages = buildPanelQuickMessages(templates ?? [], {
+    ...appointment,
+    selectedDate: date,
+    selectedTime: time,
+    confirmToken,
+  });
 
   const shiftGroups = PANEL_SHIFTS.map((shift) => ({
     ...shift,
@@ -2369,31 +2317,30 @@ function AppointmentSheet({
             </a>
 
             <p className="text-kicker text-primary-soft pt-1">Mensagens Rápidas WhatsApp</p>
+            {templatesUnavailable && (
+              <p role="status" className="text-xs text-muted-foreground">
+                Não foi possível carregar seus templates. Mostrando os atalhos padrão.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
-              {QUICK_WHATSAPP_TEMPLATES.map((tpl) => {
-                const dateFormatted = new Date(date + "T12:00:00").toLocaleDateString("pt-BR");
-                const originalDateFormatted = new Date(
-                  appointment.appointment_date + "T12:00:00",
-                ).toLocaleDateString("pt-BR");
-                const originalTime = trimSeconds(appointment.appointment_time);
-                const msg = tpl.build(appointment.patient_name, dateFormatted, time, {
-                  originalDateStr: originalDateFormatted,
-                  originalTimeStr: originalTime,
-                });
-                const url = buildWhatsAppWebUrl(phone, msg);
-                return (
+              {loadingTemplates && (
+                <p role="status" className="text-xs text-muted-foreground">
+                  Carregando mensagens…
+                </p>
+              )}
+              {!loadingTemplates &&
+                quickMessages.map(({ id, label, message }) => (
                   <a
-                    key={tpl.id}
-                    href={url}
+                    key={id}
+                    href={buildWhatsAppWebUrl(phone, message)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>{tpl.label}</span>
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{label}</span>
                   </a>
-                );
-              })}
+                ))}
             </div>
           </div>
         )}
@@ -2425,14 +2372,17 @@ function AppointmentSheet({
               Voltar p/ Agendado
             </button>
           )}
-          {!isBlock && (
+          {!isBlock && !(wasMarkedNoShow && loadingTemplates) && (
             <a
-              href={buildWhatsAppLink({
-                ...appointment,
-                patient_phone: phone,
-                appointment_date: wasMarkedNoShow ? appointment.appointment_date : date,
-                appointment_time: wasMarkedNoShow ? appointment.appointment_time : time,
-              })}
+              href={buildWhatsAppLink(
+                {
+                  ...appointment,
+                  patient_phone: phone,
+                  appointment_date: wasMarkedNoShow ? appointment.appointment_date : date,
+                  appointment_time: wasMarkedNoShow ? appointment.appointment_time : time,
+                },
+                templates,
+              )}
               target="_blank"
               rel="noreferrer"
               className="rounded-full border border-border px-6 py-3 text-kicker text-foreground transition-silk hover:bg-accent"

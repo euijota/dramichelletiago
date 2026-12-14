@@ -19,8 +19,9 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SchemaOrgJsonLd } from "@/components/SchemaOrg";
 
-/** Login e painel ficam fora da direção visual do site público. */
+/** O painel compartilha os tokens da marca, sem herdar o layout do site público. */
 const isAdminPath = (pathname: string) => /^\/(auth|painel)(\/|$)/.test(pathname);
+const isPanelPath = (pathname: string) => /^\/painel(\/|$)/.test(pathname);
 
 function NotFoundComponent() {
   return (
@@ -135,8 +136,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
-      // O site público usa fontes próprias (src/site.css); só o painel carrega do Google.
-      ...(matches.some(({ pathname }) => isAdminPath(pathname))
+      // Site e painel usam as mesmas fontes locais; o login mantém a tipografia anterior.
+      ...(matches.some(({ pathname }) => isAdminPath(pathname) && !isPanelPath(pathname))
         ? [
             { rel: "preconnect", href: "https://fonts.googleapis.com" },
             {
@@ -180,8 +181,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  const themeClass = isPanelPath(pathname)
+    ? "clinic-panel"
+    : isAdminPath(pathname)
+      ? undefined
+      : "site";
   return (
-    <html lang="pt-BR" className={isAdminPath(pathname) ? undefined : "site"}>
+    <html lang="pt-BR" className={themeClass}>
       <head>
         <HeadContent />
         <SchemaOrgJsonLd />
