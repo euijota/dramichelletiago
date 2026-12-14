@@ -373,6 +373,18 @@ export const QUICK_WHATSAPP_TEMPLATES: readonly QuickWhatsAppTemplate[] = [
       );
     },
   },
+  {
+    id: "avaliacao_google",
+    label: "Avaliação no Google",
+    build: (name: string) => {
+      const first = firstNameOf(name, "");
+      const greeting = first ? `Olá, *${first}*!` : "Olá!";
+      return (
+        `${greeting} Como você está depois da consulta com a Dra. Michelle? ` +
+        "Se puder contar como foi sua experiência no Google, ajuda muito a gente: https://g.page/r/CfHvq6i_EJLKEBM/review"
+      );
+    },
+  },
 ];
 
 /** Render template with variables (supports both {{var}} and Consultório.me [var] syntax) */
