@@ -1,7 +1,8 @@
 import { CLINIC, NO_SHOW_REASON, formatLongDate, trimSeconds } from "./clinic";
 import { buildWhatsAppUniversalUrl } from "./crc";
-import { buildPostNoShowMessage, firstNameOf } from "./message-templates";
-import { formatBrazilianDate, formatServiceNameForMessage } from "./reminders";
+import { firstNameOf, type MessageTemplate } from "./message-templates";
+import { renderPanelNoShow } from "./panel-quick-messages";
+import { formatServiceNameForMessage } from "./reminders";
 
 interface WhatsAppAppointment {
   patient_name: string;
@@ -13,16 +14,15 @@ interface WhatsAppAppointment {
   cancellation_reason?: string | null;
 }
 
-export function buildWhatsAppLink(appointment: WhatsAppAppointment) {
+export function buildWhatsAppLink(
+  appointment: WhatsAppAppointment,
+  templates: readonly MessageTemplate[] = [],
+) {
   const timeShort = trimSeconds(appointment.appointment_time);
   if (appointment.status === "cancelled" && appointment.cancellation_reason === NO_SHOW_REASON) {
     return buildWhatsAppUniversalUrl(
       appointment.patient_phone,
-      buildPostNoShowMessage(
-        appointment.patient_name,
-        formatBrazilianDate(appointment.appointment_date),
-        timeShort,
-      ),
+      renderPanelNoShow(templates, appointment),
     );
   }
 

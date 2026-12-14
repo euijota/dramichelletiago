@@ -1,7 +1,7 @@
 /*
  * Direção visual das páginas públicas (protótipo aprovado em 13/12/2026).
- * Tudo fica dentro de `.site`, classe que o __root põe no <html> fora do painel e do
- * login: cores, fontes e efeitos daqui não chegam à área administrativa.
+ * As páginas públicas e o painel compartilham cores e fontes. Layout e efeitos
+ * públicos continuam exclusivos de `.site`; o login preserva o tema anterior.
  */
 @font-face {
   font-family: "Cormorant Garamond";
@@ -25,7 +25,7 @@
   font-display: swap;
 }
 
-:root.site {
+:root:is(.site, .clinic-panel) {
   --wine-950: #33141e;
   --wine-900: #47202c;
   --wine-800: #5e2736;
@@ -73,7 +73,9 @@
   --ring: #772031;
   --gradient-blush: linear-gradient(180deg, #f9efe4, #fdf9f3);
   --gradient-wine: radial-gradient(130% 100% at 85% 0%, #8a4658, #47202c 58%, #33141e);
+}
 
+:root.site {
   body {
     font-weight: 400;
     font-size: 16.5px;

@@ -925,6 +925,7 @@ export type Database = {
           is_active: boolean | null;
           is_default: boolean | null;
           name: string;
+          quick_whatsapp_key: string | null;
           subject: string | null;
           type: Database["public"]["Enums"]["template_type"];
           updated_at: string | null;
@@ -937,6 +938,7 @@ export type Database = {
           is_active?: boolean | null;
           is_default?: boolean | null;
           name: string;
+          quick_whatsapp_key?: string | null;
           subject?: string | null;
           type: Database["public"]["Enums"]["template_type"];
           updated_at?: string | null;
@@ -949,6 +951,7 @@ export type Database = {
           is_active?: boolean | null;
           is_default?: boolean | null;
           name?: string;
+          quick_whatsapp_key?: string | null;
           subject?: string | null;
           type?: Database["public"]["Enums"]["template_type"];
           updated_at?: string | null;
