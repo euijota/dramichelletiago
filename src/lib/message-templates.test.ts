@@ -108,6 +108,22 @@ describe("Message Templates & Anti No-Show Strategy", () => {
     expect(template?.build("  ", "", "")).toBe(`Olá! ${body}`);
   });
 
+  it("oferece remarcação online após falta, usando a data e a hora da consulta original", () => {
+    const template = QUICK_WHATSAPP_TEMPLATES.find((item) => item.id === "pos_falta");
+    expect(template?.label).toBe("Sentimos sua Falta");
+    expect(
+      template?.build("MARIA EDUARDA SILVA", "18/12/2026", "16:00", {
+        originalDateStr: "15/12/2026",
+        originalTimeStr: "14:00",
+      }),
+    ).toBe(
+      "Olá, Maria! Sentimos a sua falta na consulta de *15/12/2026 às 14:00*. Está tudo bem com você? 🤍\n\n" +
+        "Quando quiser remarcar, aqui você escolhe o melhor dia e horário entre os que estão livres na agenda da *Dra. Michelle Tiago*:\n" +
+        "https://dramichelletiago.com.br/agendar\n\n" +
+        "Se preferir, me conta o que aconteceu que a gente te ajuda por aqui.",
+    );
+  });
+
   it("todas as Mensagens Rápidas WhatsApp seguem os 6 pilares acolhedores sem anti-padrões", () => {
     expect(QUICK_WHATSAPP_TEMPLATES.map((t) => t.id)).toEqual([
       "confirmar_adulto",
@@ -124,7 +140,7 @@ describe("Message Templates & Anti No-Show Strategy", () => {
 
     for (const tpl of QUICK_WHATSAPP_TEMPLATES) {
       const msg = tpl.build("Carla Mendes", "15/08/2026", "14:00");
-      expect(msg).toContain("*Carla*");
+      expect(msg).toContain(tpl.id === "pos_falta" ? "Olá, Carla!" : "*Carla*");
       for (const pattern of ANTI_PATTERNS) {
         expect(msg, `Mensagem rápida ${tpl.id} violou ${pattern}`).not.toMatch(pattern);
       }

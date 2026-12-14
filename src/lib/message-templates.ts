@@ -333,11 +333,16 @@ export const QUICK_WHATSAPP_TEMPLATES: readonly QuickWhatsAppTemplate[] = [
   {
     id: "pos_falta",
     label: "Sentimos sua Falta",
-    build: (name: string, dateStr: string, timeStr: string) => {
-      const first = firstNameOf(name, name);
+    build: (name: string, dateStr: string, timeStr: string, origin?: QuickWhatsAppOrigin) => {
+      const first = firstNameOf(name, "");
+      const greeting = first ? `Olá, ${first}!` : "Olá!";
+      const missedDate = origin?.originalDateStr || dateStr;
+      const missedTime = origin?.originalTimeStr || timeStr;
       return (
-        `Olá, *${first}*! Sentimos a sua falta na consulta de *${dateStr} às ${timeStr}*. Está tudo bem com você? 🤍\n\n` +
-        `Quando quiser, me avise qual dia e turno ficam melhores para separarmos um novo horário exclusivo com a *${CLINIC.shortName}*.`
+        `${greeting} Sentimos a sua falta na consulta de *${missedDate} às ${missedTime}*. Está tudo bem com você? 🤍\n\n` +
+        `Quando quiser remarcar, aqui você escolhe o melhor dia e horário entre os que estão livres na agenda da *${CLINIC.shortName}*:\n` +
+        "https://dramichelletiago.com.br/agendar\n\n" +
+        "Se preferir, me conta o que aconteceu que a gente te ajuda por aqui."
       );
     },
   },
