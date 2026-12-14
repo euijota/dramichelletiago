@@ -99,6 +99,15 @@ describe("Message Templates & Anti No-Show Strategy", () => {
     expect(out).toContain("https://dramichelletiago.com.br/anamnese");
   });
 
+  it("oferece a avaliação de pós-consulta com o primeiro nome e o link do Google", () => {
+    const template = QUICK_WHATSAPP_TEMPLATES.find((item) => item.id === "avaliacao_google");
+    expect(template?.label).toBe("Avaliação no Google");
+    const body =
+      "Como você está depois da consulta com a Dra. Michelle? Se puder contar como foi sua experiência no Google, ajuda muito a gente: https://g.page/r/CfHvq6i_EJLKEBM/review";
+    expect(template?.build("Carla Mendes", "15/08/2026", "14:00")).toBe(`Olá, *Carla*! ${body}`);
+    expect(template?.build("  ", "", "")).toBe(`Olá! ${body}`);
+  });
+
   it("todas as Mensagens Rápidas WhatsApp seguem os 6 pilares acolhedores sem anti-padrões", () => {
     expect(QUICK_WHATSAPP_TEMPLATES.map((t) => t.id)).toEqual([
       "confirmar_adulto",
@@ -110,6 +119,7 @@ describe("Message Templates & Anti No-Show Strategy", () => {
       "pos_falta",
       "ajuste_agenda_clinica",
       "remarcar_pela_doutora",
+      "avaliacao_google",
     ]);
 
     for (const tpl of QUICK_WHATSAPP_TEMPLATES) {
