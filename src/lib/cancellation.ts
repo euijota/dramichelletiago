@@ -81,7 +81,13 @@ export const getAppointmentByToken = createServerFn({ method: "GET" })
       .object({
         code: z.string(),
         appointment: snapshotSchema
-          .extend({ status: z.string(), allowed_actions: z.array(z.enum(["confirm", "cancel"])) })
+          .extend({
+            status: z.string(),
+            allowed_actions: z.array(z.enum(["confirm", "cancel"])),
+            // Opcionais durante o deploy escalonado, antes de o novo RPC estar em serviço.
+            appointment_plan: z.string().max(100).nullish(),
+            duration_minutes: z.number().int().positive().nullish(),
+          })
           .optional(),
       })
       .parse(data);

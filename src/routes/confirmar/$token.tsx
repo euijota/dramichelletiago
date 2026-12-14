@@ -1,12 +1,17 @@
-import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getAppointmentByToken,
   confirmAppointmentByToken,
   cancelAppointmentByToken,
 } from "@/lib/cancellation";
-import { CLINIC, formatLongDate, trimSeconds } from "@/lib/clinic";
+import { CLINIC } from "@/lib/clinic";
+import {
+  confirmationCardDetails,
+  confirmationPatientActions,
+} from "@/lib/appointment-confirmation";
+import { GOOGLE_PROFILE_URL } from "@/lib/site-content";
 import { downloadPatientAppointmentIcs } from "@/lib/patient-ics";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -16,6 +21,8 @@ import {
   CheckCircle2,
   Calendar,
   CalendarPlus,
+  CreditCard,
+  Timer,
   Clock,
   User,
   XCircle,
@@ -38,6 +45,7 @@ export const Route = createFileRoute("/confirmar/$token")({
         name: "robots",
         content: "noindex, nofollow",
       },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: ConfirmAppointment,
@@ -47,9 +55,8 @@ function ConfirmAppointment() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [showConfirmation, setShowConfirmation] = useState(false);
-  // true = evento persistido para envio; false = sem evento; null = sem nova ação
-  const [notificationQueued, setNotificationQueued] = useState<boolean | null>(null);
+  const [justConfirmedToken, setJustConfirmedToken] = useState<string | null>(null);
+  const [rescheduleRequestedToken, setRescheduleRequestedToken] = useState<string | null>(null);
 
   const {
     data: appointment,
@@ -63,12 +70,9 @@ function ConfirmAppointment() {
 
   const confirmMutation = useMutation({
     mutationFn: () => confirmAppointmentByToken({ data: { token } }),
-    onSuccess: (result) => {
+    onSuccess: () => {
       toast.success("Agendamento confirmado com sucesso!");
-      setNotificationQueued(
-        typeof result?.notificationQueued === "boolean" ? result.notificationQueued : null,
-      );
-      setShowConfirmation(true);
+      setJustConfirmedToken(token);
       queryClient.invalidateQueries({ queryKey: ["appointment", token] });
     },
     onError: (error: Error) => {
@@ -78,8 +82,7 @@ function ConfirmAppointment() {
 
   const rescheduleMutation = useMutation({
     mutationFn: async () => {
-      const cancelTok =
-        (appointment as { cancellationToken?: string } | null)?.cancellationToken || token;
+      const cancelTok = appointment?.cancellationToken ?? token;
       return cancelAppointmentByToken({
         data: {
           token: cancelTok,
@@ -96,21 +99,18 @@ function ConfirmAppointment() {
     },
   });
 
-  const handleConfirm = () => {
-    confirmMutation.mutate();
-  };
-
   const handleDownloadIcs = () => {
     if (!appointment) return;
     downloadPatientAppointmentIcs({
       calendarUid: appointment.calendar_uid ?? null,
       date: appointment.appointment_date,
       time: appointment.appointment_time,
+      durationMinutes: confirmationCardDetails(appointment).durationMinutes,
       serviceName: appointment.service_name,
       status: "CONFIRMED",
       sequence: Math.max(1, (appointment.calendar_revision ?? 0) + 1),
     });
-    toast.success("Convite de calendário (.ics) baixado.");
+    toast.success("Convite de calendário baixado.");
   };
 
   if (isLoading) {
@@ -128,7 +128,7 @@ function ConfirmAppointment() {
     );
   }
 
-  if (error || !appointment) {
+  if (!appointment) {
     return (
       <div className="min-h-screen bg-background">
         <SiteHeader />
@@ -182,270 +182,245 @@ function ConfirmAppointment() {
     );
   }
 
-  if (appointment.status === "confirmed") {
-    return (
-      <div className="min-h-screen bg-background">
-        <SiteHeader />
-        <div className="container mx-auto max-w-2xl px-6 py-20">
-          <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-center">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600" />
-            <h1 className="mt-6 font-display text-2xl text-foreground">
-              Agendamento já confirmado
-            </h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Este agendamento já foi confirmado anteriormente. Nos vemos na consulta!
-            </p>
-            <div className="mt-6 rounded-2xl bg-background p-4 text-left">
-              <div className="flex items-start gap-3 text-sm">
-                <User className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="font-semibold text-foreground">{appointment.patient_name}</p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-start gap-3 text-sm">
-                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">
-                    {formatLongDate(appointment.appointment_date)}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-start gap-3 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">{appointment.appointment_time}</p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleDownloadIcs}
-                className="min-h-11 rounded-full px-6 py-3 gap-2"
-              >
-                <CalendarPlus className="h-4 w-4 text-primary" />
-                <span>Adicionar ao calendário (.ics)</span>
-              </Button>
-              <Button
-                onClick={() => navigate({ to: "/" })}
-                className="min-h-11 rounded-full bg-primary px-8 py-3"
-              >
-                Voltar para o site
-              </Button>
-            </div>
-          </div>
-        </div>
-        <SiteFooter />
-      </div>
-    );
-  }
-
-  if (showConfirmation) {
-    return (
-      <div className="min-h-screen bg-background">
-        <SiteHeader />
-        <div className="container mx-auto max-w-2xl px-6 py-20">
-          <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-center">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600" />
-            <h1 className="mt-6 font-display text-2xl text-foreground">Consulta confirmada!</h1>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Sua confirmação foi registrada na agenda do consultório.
-              {notificationQueued === true &&
-                " O aviso ao consultório foi registrado para envio automático."}
-            </p>
-            {notificationQueued === false && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Sua confirmação está salva. Se quiser, avise também pelo WhatsApp {CLINIC.phone}.
-              </p>
-            )}
-            <div className="mt-6 rounded-2xl bg-background p-4 text-left">
-              <div className="flex items-start gap-3 text-sm">
-                <User className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="font-semibold text-foreground">{appointment.patient_name}</p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-start gap-3 text-sm">
-                <Calendar className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">
-                    {formatLongDate(appointment.appointment_date)}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-start gap-3 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">{appointment.appointment_time}</p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-start gap-3 text-sm">
-                <MapPin className="mt-0.5 h-4 w-4 text-muted-foreground" />
-                <div>
-                  <p className="text-muted-foreground">Macapá, Amapá</p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-              <p className="text-xs text-muted-foreground">
-                💡 <strong>Dica:</strong> Chegue com 10 minutos de antecedência e traga seus
-                documentos.
-              </p>
-            </div>
-            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleDownloadIcs}
-                className="min-h-11 rounded-full px-6 py-3 gap-2"
-              >
-                <CalendarPlus className="h-4 w-4 text-primary" />
-                <span>Adicionar ao calendário (.ics)</span>
-              </Button>
-              <Button
-                onClick={() => navigate({ to: "/" })}
-                className="min-h-11 rounded-full bg-primary px-8 py-3"
-              >
-                Voltar para o site
-              </Button>
-            </div>
-          </div>
-        </div>
-        <SiteFooter />
-      </div>
-    );
-  }
+  const isConfirmed =
+    appointment.status === "confirmed" ||
+    (appointment.status === "pending" && justConfirmedToken === token);
+  const isCompleted = appointment.status === "completed";
+  const details = confirmationCardDetails(appointment);
+  const { canConfirm, canRescheduleOrCancel } = confirmationPatientActions(
+    isConfirmed ? "confirmed" : appointment.status,
+    appointment.allowed_actions,
+  );
+  const isMutating = confirmMutation.isPending || rescheduleMutation.isPending;
+  const confirmReschedule = rescheduleRequestedToken === token;
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <div className="container mx-auto max-w-2xl px-6 py-20">
-        <div className="rounded-3xl border border-border bg-card p-8">
+      <main className="container mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-14">
+        <div
+          className={
+            isConfirmed
+              ? "rounded-3xl border border-primary/20 bg-gradient-blush p-5 shadow-petal sm:p-8"
+              : "rounded-3xl border border-border bg-card p-5 shadow-petal sm:p-8"
+          }
+        >
           <div className="text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
-            <h1 className="mt-6 font-display text-3xl text-foreground">Confirmar agendamento</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Confirme sua presença na consulta</p>
-          </div>
-
-          <div className="mt-8 space-y-4 rounded-2xl bg-muted/50 p-6">
-            <div className="flex items-start gap-3">
-              <User className="mt-0.5 h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Paciente
-                </p>
-                <p className="mt-1 font-semibold text-foreground">{appointment.patient_name}</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <Calendar className="mt-0.5 h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Data
-                </p>
-                <p className="mt-1 text-foreground">
-                  {formatLongDate(appointment.appointment_date)}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <Clock className="mt-0.5 h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Horário
-                </p>
-                <p className="mt-1 text-foreground">{trimSeconds(appointment.appointment_time)}</p>
-              </div>
-            </div>
-
-            {appointment.service_name && (
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5 h-5 w-5 flex items-center justify-center text-muted-foreground">
-                  🦷
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Atendimento
-                  </p>
-                  <p className="mt-1 text-foreground">{appointment.service_name}</p>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Endereço do Consultório
-                </p>
-                <p className="mt-1 text-foreground">{CLINIC.address}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-            <p className="text-sm text-muted-foreground">
-              ✓ Escolha abaixo se deseja <strong>Confirmar sua presença</strong>,{" "}
-              <strong>Reagendar para outra data</strong> ou <strong>Cancelar</strong>:
+            <span
+              aria-hidden="true"
+              className="mx-auto inline-flex size-9 items-center justify-center rounded-full bg-secondary text-[var(--wine-700)]"
+            >
+              <CheckCircle2 className="size-5" />
+            </span>
+            <h1 className="mt-2 font-display text-3xl text-foreground">
+              {isConfirmed
+                ? "Consulta confirmada!"
+                : isCompleted
+                  ? "Consulta concluída"
+                  : "Confirmar agendamento"}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {isConfirmed
+                ? "Sua confirmação foi registrada na agenda do consultório."
+                : isCompleted
+                  ? "Este atendimento já foi concluído."
+                  : "Confira os dados e confirme sua presença."}
             </p>
           </div>
 
-          <div className="mt-6 flex flex-col gap-3">
+          <dl
+            aria-label="Detalhes da consulta"
+            className="mt-5 grid gap-4 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 sm:gap-x-6"
+          >
+            <AppointmentDetail
+              icon={<User />}
+              label="Paciente"
+              value={<span className="break-words font-semibold">{appointment.patient_name}</span>}
+              wide
+            />
+            <AppointmentDetail
+              icon={<Calendar />}
+              label="Data"
+              value={<time dateTime={appointment.appointment_date}>{details.date}</time>}
+            />
+            <AppointmentDetail
+              icon={<Clock />}
+              label="Horário"
+              value={<time dateTime={details.time}>{details.time}</time>}
+            />
+            <AppointmentDetail
+              icon={<CreditCard />}
+              label="Plano ou convênio"
+              value={details.plan}
+            />
+            <AppointmentDetail icon={<Timer />} label="Duração estimada" value={details.duration} />
+            <AppointmentDetail
+              icon={<MapPin />}
+              label="Endereço do consultório"
+              value={
+                <>
+                  {CLINIC.address}{" "}
+                  <a
+                    href={GOOGLE_PROFILE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block font-semibold text-primary underline underline-offset-2 hover:text-primary-deep"
+                  >
+                    Ver no mapa
+                  </a>
+                </>
+              }
+              wide
+            />
+          </dl>
+
+          {!isCompleted && (
+            <p className="mt-4 rounded-xl bg-secondary px-4 py-3 text-sm text-secondary-foreground">
+              Chegue alguns minutos antes e traga um documento e a carteirinha do convênio, se
+              tiver.
+            </p>
+          )}
+
+          {canConfirm && (
             <Button
-              onClick={handleConfirm}
-              disabled={confirmMutation.isPending}
-              className="w-full rounded-full bg-emerald-600 py-6 text-base font-bold text-white hover:bg-emerald-700 shadow-md gap-2"
+              onClick={() => confirmMutation.mutate()}
+              disabled={isMutating}
+              className="mt-5 min-h-11 w-full gap-2 rounded-full bg-[var(--wine-700)] py-3 font-bold text-white hover:bg-primary-deep"
             >
-              <CheckCircle2 className="h-5 w-5" />
-              {confirmMutation.isPending
-                ? "Confirmando presença..."
-                : "Sim, Confirmar Minha Consulta"}
+              <CheckCircle2 className="h-4 w-4" />
+              {confirmMutation.isPending ? "Confirmando presença..." : "Confirmar minha consulta"}
             </Button>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <Button
-                variant="outline"
-                disabled={rescheduleMutation.isPending}
-                onClick={() => rescheduleMutation.mutate()}
-                className="rounded-full py-5 font-semibold border-primary/30 text-primary hover:bg-primary/10 gap-2 cursor-pointer"
-              >
-                <RotateCcw className="h-4 w-4" />
-                {rescheduleMutation.isPending ? "Abrindo agenda..." : "Reagendar Outro Horário"}
-              </Button>
+          {isConfirmed && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDownloadIcs}
+              className="mt-5 min-h-11 w-full gap-2 rounded-full bg-card px-6 py-3"
+            >
+              <CalendarPlus className="h-4 w-4 text-primary" />
+              Adicionar ao calendário
+            </Button>
+          )}
 
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const cancelTok =
-                    (appointment as { cancellationToken?: string } | null)?.cancellationToken ||
-                    token;
-                  navigate({ to: `/cancelar/${cancelTok}` });
-                }}
-                className="rounded-full py-5 font-semibold border-rose-500/30 text-rose-600 hover:bg-rose-500/10 gap-2 cursor-pointer"
-              >
-                <XCircle className="h-4 w-4" />
-                Cancelar Consulta
-              </Button>
-            </div>
-          </div>
+          {canRescheduleOrCancel && (
+            <section
+              aria-labelledby="consultation-changes"
+              className="mt-5 border-t border-border pt-4"
+            >
+              <h2 id="consultation-changes" className="text-center font-sans text-sm font-semibold">
+                Precisa remarcar ou cancelar?
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isMutating}
+                  onClick={() => setRescheduleRequestedToken(confirmReschedule ? null : token)}
+                  aria-expanded={confirmReschedule}
+                  aria-controls="confirm-reschedule"
+                  className="min-h-11 gap-2 rounded-full border-primary/30 bg-card font-semibold text-primary hover:bg-accent"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Escolher outro horário
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isMutating}
+                  onClick={() =>
+                    navigate({
+                      to: "/cancelar/$token",
+                      params: { token: appointment.cancellationToken },
+                    })
+                  }
+                  className="min-h-11 gap-2 rounded-full border-destructive/30 bg-card font-semibold text-destructive hover:bg-accent"
+                >
+                  <XCircle className="h-4 w-4" />
+                  Cancelar consulta
+                </Button>
+              </div>
+              <div id="confirm-reschedule" hidden={!confirmReschedule}>
+                {confirmReschedule && (
+                  <div className="mt-3 rounded-xl border border-primary/20 bg-secondary p-3">
+                    <p role="status" className="text-sm text-secondary-foreground">
+                      Para escolher um novo horário pela agenda online, você vai liberar o horário
+                      atual primeiro.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => rescheduleMutation.mutate()}
+                        disabled={isMutating}
+                        className="min-h-11 rounded-full"
+                      >
+                        {rescheduleMutation.isPending
+                          ? "Abrindo agenda..."
+                          : "Liberar horário e abrir agenda"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setRescheduleRequestedToken(null)}
+                        disabled={isMutating}
+                        className="min-h-11 rounded-full"
+                      >
+                        Manter minha consulta
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
-          <p className="mt-6 text-center text-xs text-muted-foreground">
+          <p className="mt-5 text-center text-xs text-muted-foreground">
             Dúvidas?{" "}
             <a
               href={`https://wa.me/${CLINIC.whatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="text-primary underline font-medium"
+              className="font-medium text-primary underline"
             >
-              Falar com o consultório no WhatsApp ({CLINIC.phone})
+              Falar com o consultório pelo WhatsApp
             </a>
           </p>
+
+          {(isConfirmed || isCompleted) && (
+            <p className="mt-3 text-center text-xs">
+              <Link to="/" className="font-medium text-primary underline underline-offset-2">
+                Voltar para o site
+              </Link>
+            </p>
+          )}
         </div>
-      </div>
+      </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+function AppointmentDetail({
+  icon,
+  label,
+  value,
+  wide,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={wide ? "flex items-start gap-3 sm:col-span-2" : "flex items-start gap-3"}>
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-primary [&>svg]:size-4">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 break-words text-sm text-foreground">{value}</dd>
+      </div>
     </div>
   );
 }

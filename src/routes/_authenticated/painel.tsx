@@ -2,7 +2,7 @@ import { NotificationBell } from "@/components/clinical/NotificationBell";
 import { BirthdaysCard } from "@/components/clinical/BirthdaysCard";
 import { FinanceManager } from "@/components/clinical/FinanceManager";
 import { DailyXRayCard } from "@/components/clinical/DailyXRayCard";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -25,7 +25,11 @@ import {
   toISODate,
   trimSeconds,
 } from "@/lib/clinic";
-import { buildWhatsAppReminderUrl } from "@/lib/reminders";
+import {
+  AGENDA_CONFIRMATION_TEMPLATE,
+  AGENDA_CONFIRMATION_TEMPLATE_ID,
+  buildAgendaConfirmationWhatsAppUrl,
+} from "@/lib/agenda-confirmation-message";
 import { buildWhatsAppLink } from "@/lib/appointment-whatsapp";
 import { getSingleAppointmentTokens } from "@/lib/cancellation";
 import { holidayFor, HOLIDAY_KIND_LABELS } from "@/lib/holidays";
@@ -42,6 +46,7 @@ import {
   updateMessageTemplate,
   deleteMessageTemplate,
   initializeDefaultTemplates,
+  saveAgendaConfirmationTemplate,
 } from "@/lib/message-templates-server";
 import type { MessageTemplate, TemplateType } from "@/lib/message-templates";
 import {
@@ -360,8 +365,8 @@ function Painel() {
       ),
   });
 
-  // A emissão acontece no clique; consultas do painel não revogam links enviados.
-  const signedTokens: Record<string, { confirmToken: string }> = {};
+  // A emissão acontece só no clique; cliques repetidos não revogam o link recém-emitido.
+  const issuingConfirmation = useRef(new Set<string>());
 
   // Alerta em tempo real no painel quando um agendamento chega ou é confirmado/cancelado
   useEffect(() => {
@@ -468,37 +473,41 @@ function Painel() {
     queryClient.invalidateQueries({ queryKey: ["crc_all_pending_appointments"] });
   }
 
-  async function handleOpenReminderWhatsApp(
-    e: React.MouseEvent<HTMLAnchorElement>,
-    appointment: Appointment,
-  ) {
-    const currentToken = signedTokens[appointment.id]?.confirmToken;
-    if (!currentToken) {
-      e.preventDefault();
-      try {
-        const res = await getSingleAppointmentTokens({
-          data: { appointmentId: appointment.id },
-        });
-        const targetUrl = buildReminderLink(
-          { ...appointment, ...res.snapshot, patient_phone: res.snapshot.patient_phone || "" },
-          res.confirmToken,
+  async function handleOpenReminderWhatsApp(appointment: Appointment, offerMarkSent = true) {
+    if (issuingConfirmation.current.has(appointment.id)) return;
+    issuingConfirmation.current.add(appointment.id);
+    try {
+      const models = await queryClient
+        .fetchQuery({
+          queryKey: MESSAGE_TEMPLATES_QUERY_KEY,
+          queryFn: () => listMessageTemplates({}),
+          staleTime: 15_000,
+          retry: false,
+        })
+        .catch(
+          () => queryClient.getQueryData<MessageTemplate[]>(MESSAGE_TEMPLATES_QUERY_KEY) ?? [],
         );
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
-      } catch {
-        toast.error("Não foi possível gerar o link seguro de confirmação. Tente novamente.");
-        return;
-      }
-    }
-
-    if (!appointment.reminder_sent_at) {
-      toast.info(`WhatsApp aberto para ${appointment.patient_name}`, {
-        description: "Após enviar a mensagem no WhatsApp, confirme o registro do envio:",
-        action: {
-          label: "Marcar como Enviado",
-          onClick: () => markReminderSent(appointment),
-        },
-        duration: 10000,
+      const body = models.find((t) => t.id === AGENDA_CONFIRMATION_TEMPLATE_ID)?.body;
+      const result = await getSingleAppointmentTokens({
+        data: { appointmentId: appointment.id },
       });
+      const targetUrl = buildAgendaConfirmationWhatsAppUrl(
+        { ...appointment, ...result.snapshot },
+        result.confirmUrl,
+        body,
+      );
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+      if (offerMarkSent && !appointment.reminder_sent_at) {
+        toast.info(`WhatsApp aberto para ${appointment.patient_name}`, {
+          description: "Após enviar a mensagem no WhatsApp, confirme o registro do envio:",
+          action: { label: "Marcar como Enviado", onClick: () => markReminderSent(appointment) },
+          duration: 10000,
+        });
+      }
+    } catch {
+      toast.error("Não foi possível preparar o rascunho de confirmação. Tente novamente.");
+    } finally {
+      issuingConfirmation.current.delete(appointment.id);
     }
   }
 
@@ -1540,14 +1549,9 @@ function Painel() {
                         <FileText className="h-3.5 w-3.5" />
                         <span>Prontuário</span>
                       </button>
-                      <a
-                        href={buildReminderLink(
-                          appointment,
-                          signedTokens[appointment.id]?.confirmToken,
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => handleOpenReminderWhatsApp(e, appointment)}
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenReminderWhatsApp(appointment)}
                         className={cn(
                           "group inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all duration-300 active:scale-95 shadow-sm",
                           appointment.reminder_sent_at
@@ -1559,7 +1563,7 @@ function Painel() {
                         <span>
                           {appointment.reminder_sent_at ? "Abrir WhatsApp" : "Enviar lembrete"}
                         </span>
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1661,14 +1665,9 @@ function Painel() {
                           <FileText className="h-3.5 w-3.5" />
                           <span>Prontuário</span>
                         </button>
-                        <a
-                          href={buildReminderLink(
-                            appointment,
-                            signedTokens[appointment.id]?.confirmToken,
-                          )}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => handleOpenReminderWhatsApp(e, appointment)}
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenReminderWhatsApp(appointment)}
                           className={cn(
                             "group inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all duration-300 active:scale-95 shadow-sm cursor-pointer",
                             appointment.reminder_sent_at
@@ -1682,7 +1681,7 @@ function Painel() {
                               ? "Abrir no WhatsApp"
                               : "Enviar Link de Confirmação"}
                           </span>
-                        </a>
+                        </button>
 
                         {appointment.reminder_sent_at ? (
                           <span
@@ -1764,7 +1763,9 @@ function Painel() {
         {selected && (
           <AppointmentSheet
             appointment={selected}
-            confirmToken={signedTokens[selected.id]?.confirmToken}
+            onOpenConfirmation={(appointment) =>
+              void handleOpenReminderWhatsApp(appointment, false)
+            }
             onClose={() => setSelected(null)}
             onSave={updateAppointment}
             onDelete={deleteAppointment}
@@ -1833,6 +1834,9 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
           },
         });
       }
+      if (target.template.id === AGENDA_CONFIRMATION_TEMPLATE_ID) {
+        return saveAgendaConfirmationTemplate({ data: { body: draft.body } });
+      }
       const preserveNoShow = target.template.type === "custom" && isNoShowTemplate(target.template);
       return updateMessageTemplate({
         data: {
@@ -1898,11 +1902,15 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
     );
   }
 
+  const allTemplates = templates.some((t) => t.id === AGENDA_CONFIRMATION_TEMPLATE_ID)
+    ? templates
+    : [...templates, AGENDA_CONFIRMATION_TEMPLATE];
+
   return (
     <div className="mt-8 space-y-6">
       {categories.map(({ id, label, Icon }) => {
         const isNoShow = id === "pos_falta";
-        const typeTemplates = templates.filter((t) =>
+        const typeTemplates = allTemplates.filter((t) =>
           isNoShow
             ? t.type === "custom" && isNoShowTemplate(t)
             : t.type === id && !(t.type === "custom" && isNoShowTemplate(t)),
@@ -2005,7 +2013,7 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
                     >
                       <Edit className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    {!template.is_default && (
+                    {!template.is_default && template.id !== AGENDA_CONFIRMATION_TEMPLATE_ID && (
                       <button
                         type="button"
                         disabled={deleteMutation.isPending || mutation.isPending}
@@ -2027,6 +2035,9 @@ function MessageTemplates({ queryClient }: { queryClient: ReturnType<typeof useQ
                 <MessageTemplateEditor
                   key={editor.mode === "create" ? `novo-${id}` : editor.template.id}
                   mode={editor.mode}
+                  agendaConfirmation={
+                    editor.mode === "edit" && editor.template.id === AGENDA_CONFIRMATION_TEMPLATE_ID
+                  }
                   initialValue={initialValue}
                   pending={mutation.isPending}
                   onCancel={() => setEditor(null)}
@@ -2050,27 +2061,16 @@ function buildWhatsAppWebUrl(phone: string, message?: string) {
   return buildWhatsAppUniversalUrl(phone, message);
 }
 
-function buildReminderLink(appointment: Appointment, token?: string) {
-  return buildWhatsAppReminderUrl(appointment.patient_phone, {
-    patientName: appointment.patient_name,
-    appointmentDate: appointment.appointment_date,
-    appointmentTime: trimSeconds(appointment.appointment_time),
-    serviceName: appointment.service_name,
-    appointmentId: appointment.id,
-    confirmationToken: token,
-  });
-}
-
 function AppointmentSheet({
   appointment,
-  confirmToken,
+  onOpenConfirmation,
   onClose,
   onSave,
   onDelete,
   onOpenChart,
 }: {
   appointment: Appointment;
-  confirmToken?: string;
+  onOpenConfirmation: (appointment: Appointment) => void;
   onClose: () => void;
   onSave: (id: string, patch: Partial<Appointment>, notifyAppointment?: Appointment) => void;
   onDelete: (id: string) => void;
@@ -2110,12 +2110,14 @@ function AppointmentSheet({
     };
   }, [date, appointment.id]);
 
-  const quickMessages = buildPanelQuickMessages(templates ?? [], {
-    ...appointment,
-    selectedDate: date,
-    selectedTime: time,
-    confirmToken,
-  });
+  const quickMessages = buildPanelQuickMessages(
+    (templates ?? []).filter((t) => t.id !== AGENDA_CONFIRMATION_TEMPLATE_ID),
+    {
+      ...appointment,
+      selectedDate: date,
+      selectedTime: time,
+    },
+  );
 
   const shiftGroups = PANEL_SHIFTS.map((shift) => ({
     ...shift,
@@ -2269,52 +2271,24 @@ function AppointmentSheet({
 
         {!isBlock && appointment.patient_phone && appointment.patient_phone !== "Não informado" && (
           <div className="mt-6 space-y-3">
-            <a
-              href={buildReminderLink(
-                {
-                  ...appointment,
-                  appointment_date: date,
-                  appointment_time: time,
-                },
-                confirmToken,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              onClick={async (e) => {
-                e.preventDefault();
+            <button
+              type="button"
+              onClick={() => {
                 if (
                   date !== appointment.appointment_date ||
                   time !== trimSeconds(appointment.appointment_time) ||
                   phoneChanged
                 ) {
-                  toast.error("Salve as alterações antes de enviar o link.");
+                  toast.error("Salve as alterações antes de abrir o rascunho.");
                   return;
                 }
-                try {
-                  const res = await getSingleAppointmentTokens({
-                    data: { appointmentId: appointment.id },
-                  });
-                  window.open(
-                    buildReminderLink(
-                      {
-                        ...appointment,
-                        ...res.snapshot,
-                        patient_phone: res.snapshot.patient_phone || "",
-                      },
-                      res.confirmToken,
-                    ),
-                    "_blank",
-                    "noopener,noreferrer",
-                  );
-                } catch {
-                  toast.error("Não foi possível emitir o link. Tente novamente.");
-                }
+                onOpenConfirmation(appointment);
               }}
               className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary-deep transition-all cursor-pointer"
             >
               <Send className="h-4 w-4" />
               <span>Enviar Link de Confirmação / Cancelar / Reagendar</span>
-            </a>
+            </button>
 
             <p className="text-kicker text-primary-soft pt-1">Mensagens Rápidas WhatsApp</p>
             {templatesUnavailable && (

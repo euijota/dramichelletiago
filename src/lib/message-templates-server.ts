@@ -4,6 +4,11 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireAdmin } from "@/integrations/supabase/auth-middleware";
 import type { MessageTemplate, TemplateType } from "@/lib/message-templates";
 
+import {
+  AGENDA_CONFIRMATION_TEMPLATE_ID,
+  AGENDA_CONFIRMATION_TEMPLATE_NAME,
+} from "@/lib/agenda-confirmation-message";
+
 const templateTypeSchema = z.enum([
   "booking_confirmation",
   "booking_confirmed",
@@ -73,6 +78,30 @@ export const createMessageTemplate = createServerFn({ method: "POST" })
 
     if (error) throw new Error(error.message);
     return inserted as MessageTemplate;
+  });
+
+// Edita somente o modelo dos botões manuais da agenda. O cron não lê este registro.
+export const saveAgendaConfirmationTemplate = createServerFn({ method: "POST" })
+  .middleware([requireAdmin])
+  .validator(z.object({ body: z.string().trim().min(1).max(5000) }))
+  .handler(async ({ data }) => {
+    const { data: saved, error } = await supabaseAdmin
+      .from("message_templates")
+      .upsert({
+        id: AGENDA_CONFIRMATION_TEMPLATE_ID,
+        type: "reminder_24h",
+        name: AGENDA_CONFIRMATION_TEMPLATE_NAME,
+        channel: "whatsapp",
+        body: data.body,
+        is_active: true,
+        is_default: false,
+        quick_whatsapp_key: "manual",
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return saved as MessageTemplate;
   });
 
 export const updateMessageTemplate = createServerFn({ method: "POST" })

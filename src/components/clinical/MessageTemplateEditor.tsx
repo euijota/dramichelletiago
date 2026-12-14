@@ -14,6 +14,7 @@ type MessageTemplateEditorProps = {
   onCancel: () => void;
   onSave: (draft: MessageTemplateDraft) => void;
   mode: "create" | "edit";
+  agendaConfirmation?: boolean;
 };
 
 const fieldClass =
@@ -24,6 +25,7 @@ const variables = [
   "patient_full_name",
   "appointment_date_formatted",
   "appointment_time",
+  "appointment_plan",
   "original_appointment_date_formatted",
   "original_appointment_time",
   "service_name",
@@ -47,6 +49,7 @@ export function MessageTemplateEditor({
   onCancel,
   onSave,
   mode,
+  agendaConfirmation = false,
 }: MessageTemplateEditorProps) {
   const id = useId();
   const [draft, setDraft] = useState(initialValue);
@@ -84,42 +87,44 @@ export function MessageTemplateEditor({
       <h4 id={`${id}-title`} className="font-display text-lg text-foreground">
         {mode === "create" ? "Novo Template" : "Editando Template"}
       </h4>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-name`} className="text-xs font-semibold">
-            Nome
-          </label>
-          <input
-            id={`${id}-name`}
-            value={draft.name}
-            onChange={(event) => setField("name", event.target.value)}
-            maxLength={100}
-            required
-            disabled={pending}
-            className={fieldClass}
-          />
+      {!agendaConfirmation && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor={`${id}-name`} className="text-xs font-semibold">
+              Nome
+            </label>
+            <input
+              id={`${id}-name`}
+              value={draft.name}
+              onChange={(event) => setField("name", event.target.value)}
+              maxLength={100}
+              required
+              disabled={pending}
+              className={fieldClass}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor={`${id}-channel`} className="text-xs font-semibold">
+              Canal
+            </label>
+            <select
+              id={`${id}-channel`}
+              value={draft.channel}
+              onChange={(event) =>
+                setField("channel", event.target.value as MessageTemplateDraft["channel"])
+              }
+              disabled={pending}
+              className={fieldClass}
+            >
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">E-mail</option>
+              <option value="both">Ambos</option>
+            </select>
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${id}-channel`} className="text-xs font-semibold">
-            Canal
-          </label>
-          <select
-            id={`${id}-channel`}
-            value={draft.channel}
-            onChange={(event) =>
-              setField("channel", event.target.value as MessageTemplateDraft["channel"])
-            }
-            disabled={pending}
-            className={fieldClass}
-          >
-            <option value="whatsapp">WhatsApp</option>
-            <option value="email">E-mail</option>
-            <option value="both">Ambos</option>
-          </select>
-        </div>
-      </div>
+      )}
 
-      {draft.channel !== "whatsapp" && (
+      {!agendaConfirmation && draft.channel !== "whatsapp" && (
         <div className="space-y-1.5">
           <label htmlFor={`${id}-subject`} className="text-xs font-semibold">
             Assunto (para e-mail)
@@ -151,7 +156,9 @@ export function MessageTemplateEditor({
           className={`${fieldClass} font-mono`}
         />
         <p id={`${id}-help`} className="text-xs text-muted-foreground">
-          O painel preenche as variáveis ao abrir o rascunho. Salvar o template não envia mensagens.
+          {agendaConfirmation
+            ? "Este texto é usado nos dois botões manuais da agenda. O link seguro é incluído ao abrir o rascunho."
+            : "O painel preenche as variáveis ao abrir o rascunho. Salvar o template não envia mensagens."}
         </p>
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer font-semibold text-primary">
@@ -169,16 +176,18 @@ export function MessageTemplateEditor({
         </details>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={draft.is_active}
-          onChange={(event) => setField("is_active", event.target.checked)}
-          disabled={pending}
-          className="rounded border-border accent-primary"
-        />
-        Ativo
-      </label>
+      {!agendaConfirmation && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.is_active}
+            onChange={(event) => setField("is_active", event.target.checked)}
+            disabled={pending}
+            className="rounded border-border accent-primary"
+          />
+          Ativo
+        </label>
+      )}
 
       {error && (
         <p role="alert" className="text-sm font-medium text-destructive">
