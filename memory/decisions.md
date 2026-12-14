@@ -334,7 +334,7 @@
 ## 2026-12-13 — Agendamento pede nascimento e, para menor, o responsável legal
 
 - **O quê:** `/agendar` exige a data de nascimento do paciente. Com menos de 18 anos, exige também o nome do responsável, e os contatos passam a ser os dele. A regra vale na tela e no servidor (`bookingSchema`).
-- **Banco:** `appointments.patient_birth_date` e `guardian_name` (migration `20261213222500`). **Aplicar antes de publicar o código**, senão o agendamento do site e a agenda do painel falham. A anonimização da LGPD limpa os dois campos.
+- **Banco:** `appointments.patient_birth_date` e `guardian_name` (migration `20261214012732`, aplicada em produção em 13/12/2026, antes da publicação). A anonimização da LGPD limpa os dois campos.
 - **Painel:** mostra nascimento, idade e responsável no agendamento, e leva esses dados ao criar o prontuário.
 - **Erro corrigido:** "Acessar Prontuário" ligava o agendamento a qualquer paciente com o mesmo telefone, sem perguntar. Um filho agendado com o celular da mãe caía no prontuário dela. Agora exige o nome (`findPatientForAppointment`) e recusa nascimentos diferentes.
 - **Não mudou:** o agendamento criado pela equipe no painel não pede esses dados.
