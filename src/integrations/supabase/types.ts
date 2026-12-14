@@ -62,9 +62,11 @@ export type Database = {
           confirmed_at: string | null;
           created_at: string;
           duration_minutes: number;
+          guardian_name: string | null;
           id: string;
           legacy_patient_id: number | null;
           notes: string | null;
+          patient_birth_date: string | null;
           patient_email: string | null;
           patient_id: string | null;
           patient_name: string;
@@ -90,9 +92,11 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
+          guardian_name?: string | null;
           id?: string;
           legacy_patient_id?: number | null;
           notes?: string | null;
+          patient_birth_date?: string | null;
           patient_email?: string | null;
           patient_id?: string | null;
           patient_name: string;
@@ -118,9 +122,11 @@ export type Database = {
           confirmed_at?: string | null;
           created_at?: string;
           duration_minutes?: number;
+          guardian_name?: string | null;
           id?: string;
           legacy_patient_id?: number | null;
           notes?: string | null;
+          patient_birth_date?: string | null;
           patient_email?: string | null;
           patient_id?: string | null;
           patient_name?: string;

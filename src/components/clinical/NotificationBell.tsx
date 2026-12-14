@@ -12,6 +12,8 @@ export type NotificationAppointment = {
   patient_name: string;
   patient_email: string | null;
   patient_phone: string;
+  patient_birth_date: string | null;
+  guardian_name: string | null;
   service_name: string;
   appointment_date: string;
   appointment_time: string;
@@ -34,7 +36,7 @@ type NotificationEvent = {
 };
 
 const FIELDS =
-  "id, patient_id, patient_name, patient_email, patient_phone, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at, created_at, confirmed_at, updated_at, cancellation_reason";
+  "id, patient_id, patient_name, patient_email, patient_phone, patient_birth_date, guardian_name, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at, created_at, confirmed_at, updated_at, cancellation_reason";
 
 const LOOKBACK_DAYS = 7;
 const SEEN_KEY = "painel_notifications_seen_at";

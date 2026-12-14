@@ -15,6 +15,8 @@ const sampleInput: AppointmentExternalNotificationInput = {
     appointmentDate: "2026-12-15",
     appointmentTime: "15:00:00",
     patientName: "Paciente Ficticio",
+    patientBirthDate: "1990-06-15",
+    guardianName: null,
     patientPhone: "(96) 98111-2222",
     patientEmail: "ficticio@example.test",
     serviceName: "Avaliacao Odontologica",

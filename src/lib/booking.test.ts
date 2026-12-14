@@ -41,6 +41,7 @@ describe("patient email normalization", () => {
       appointmentDate: "2026-08-11",
       appointmentTime: "09:30",
       patientName: "Paciente Teste",
+      patientBirthDate: "1990-06-15",
       patientPhone: "96999999999",
       patientEmail: null,
       serviceName: "Consulta",
@@ -80,5 +81,47 @@ describe("overlap detection", () => {
   it("returns false for adjacent non-overlapping appointments", () => {
     expect(doAppointmentsOverlap("09:00", 60, "10:00", 60)).toBe(false);
     expect(doAppointmentsOverlap("10:00", 60, "09:00", 60)).toBe(false);
+  });
+});
+
+describe("nascimento e responsável legal", () => {
+  const yearsAgo = (years: number, days = 0) => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - years);
+    date.setDate(date.getDate() + days);
+    return date.toLocaleDateString("en-CA");
+  };
+  const parse = (extra: Record<string, unknown>) =>
+    bookingSchema.safeParse({
+      appointmentDate: "2027-01-08",
+      appointmentTime: "09:00",
+      patientName: "Paciente Teste",
+      patientPhone: "96999999999",
+      patientEmail: null,
+      serviceName: "Consulta",
+      protocol: "AG-A1B2C3D4",
+      privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+      ...extra,
+    });
+
+  it("exige uma data de nascimento possível", () => {
+    for (const patientBirthDate of [undefined, "", "2020-02-30", "15/06/1990", "1800-01-01"]) {
+      expect(parse({ patientBirthDate }).success, String(patientBirthDate)).toBe(false);
+    }
+    expect(parse({ patientBirthDate: yearsAgo(-1) }).success, "futura").toBe(false);
+    expect(parse({ patientBirthDate: yearsAgo(0) }).success, "bebê sem responsável").toBe(false);
+  });
+
+  it("menor de 18 anos só agenda com o nome do responsável", () => {
+    const patientBirthDate = yearsAgo(18, 2); // faz 18 daqui a dois dias
+    expect(parse({ patientBirthDate }).success).toBe(false);
+    expect(parse({ patientBirthDate, guardianName: "   " }).success).toBe(false);
+    const ok = parse({ patientBirthDate, guardianName: "  Maria da Silva " });
+    expect(ok.data?.guardianName).toBe("Maria da Silva");
+  });
+
+  it("adulto não precisa de responsável, e o nome enviado é descartado", () => {
+    const ok = parse({ patientBirthDate: yearsAgo(18), guardianName: "Maria da Silva" });
+    expect(ok.data?.guardianName).toBeNull();
   });
 });

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/privacidade")({
 });
 
 function Privacidade() {
-  const lastUpdated = "13 de dezembro de 2026";
+  const lastUpdated = "14 de dezembro de 2026";
 
   return (
     <div className="min-h-screen bg-background">
@@ -49,9 +49,10 @@ function Privacidade() {
           <section className="mb-8">
             <h2 className="font-display text-2xl text-foreground mb-4">2. Dados tratados</h2>
             <p>
-              <strong>No agendamento pelo site:</strong> nome completo, telefone/WhatsApp, e-mail
-              (opcional), tipo de atendimento (particular ou convênio e qual plano), observações
-              (opcional), data e horário escolhidos e o protocolo gerado.
+              <strong>No agendamento pelo site:</strong> nome completo e data de nascimento do
+              paciente, nome do responsável legal (quando o paciente tem menos de 18 anos),
+              telefone/WhatsApp, e-mail (opcional), tipo de atendimento (particular ou convênio e
+              qual plano), observações (opcional), data e horário escolhidos e o protocolo gerado.
             </p>
             <p className="mt-2">
               <strong>Na ficha de pré-atendimento pelo site (dados de saúde):</strong> nome,
