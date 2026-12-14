@@ -33,8 +33,10 @@ import { toast } from "sonner";
 import {
   PRIVACY_NOTICE_VERSION,
   generateBookingProtocol,
+  isValidBirthDate,
   normalizePatientEmail,
 } from "@/lib/booking";
+import { isMinorPatient } from "@/lib/patient-guardians";
 import { PatientAnamnesisForm } from "@/components/clinical/PatientAnamnesisForm";
 
 interface BookingModalProps {
@@ -100,6 +102,9 @@ export function BookingModal({
   const [patientName, setPatientName] = useState("");
   const [patientPhone, setPatientPhone] = useState("");
   const [patientEmail, setPatientEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [guardianName, setGuardianName] = useState("");
+  const isMinor = isMinorPatient(birthDate);
   const [attendanceType, setAttendanceType] = useState<"particular" | "convenio">("particular");
   const [healthPlan, setHealthPlan] = useState<string>(INSURANCE_PLANS[0]);
   const [notes, setNotes] = useState("");
@@ -391,6 +396,14 @@ export function BookingModal({
       toast.error("Por favor, preencha seu nome e telefone de contato.");
       return;
     }
+    if (!isValidBirthDate(birthDate)) {
+      toast.error("Confira a data de nascimento do paciente.");
+      return;
+    }
+    if (isMinor && guardianName.trim().length < 3) {
+      toast.error("Para menor de 18 anos, informe o nome do responsável legal.");
+      return;
+    }
     if (!lgpdConsent) {
       toast.error("Confirme que leu a Política de Privacidade para continuar.");
       return;
@@ -418,6 +431,8 @@ export function BookingModal({
           appointmentDate: selectedDay.dateString,
           appointmentTime: formattedTime,
           patientName: patientName.trim(),
+          patientBirthDate: birthDate,
+          guardianName: isMinor ? guardianName.trim() : null,
           patientPhone: patientPhone.trim(),
           patientEmail: normalizePatientEmail(patientEmail),
           serviceName,
@@ -467,6 +482,8 @@ export function BookingModal({
     setPatientName("");
     setPatientPhone("");
     setPatientEmail("");
+    setBirthDate("");
+    setGuardianName("");
     setNotes("");
     setLgpdConsent(false);
     if (onOpenChange) onOpenChange(false);
@@ -478,6 +495,7 @@ export function BookingModal({
           `📌 Protocolo: ${confirmedBooking.protocol}\n` +
           `📅 Data/Hora: ${confirmedBooking.dateFormatted} às ${confirmedBooking.time}\n` +
           `👤 Paciente: ${confirmedBooking.name}\n` +
+          (isMinor ? `👤 Responsável: ${guardianName.trim()}\n` : "") +
           `📞 Telefone: ${confirmedBooking.phone}\n` +
           `💳 Atendimento: ${attendanceType === "convenio" ? healthPlan : "Particular"}\n` +
           `📋 Ficha Pré-Atendimento: ${
@@ -892,25 +910,67 @@ export function BookingModal({
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-xs font-semibold">
-                  Nome Completo *
-                </Label>
-                <Input
-                  id="name"
-                  value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
-                  placeholder="Seu nome completo"
-                  autoComplete="name"
-                  className="rounded-lg"
-                  required
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name" className="text-xs font-semibold">
+                    Nome completo do paciente *
+                  </Label>
+                  <Input
+                    id="name"
+                    value={patientName}
+                    onChange={(e) => setPatientName(e.target.value)}
+                    placeholder="Quem vai ser atendido"
+                    maxLength={120}
+                    className="rounded-lg"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="birthDate" className="text-xs font-semibold">
+                    Data de nascimento do paciente *
+                  </Label>
+                  <Input
+                    id="birthDate"
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    min="1900-01-01"
+                    max={new Date().toLocaleDateString("en-CA")}
+                    className="rounded-lg"
+                    required
+                  />
+                </div>
               </div>
+
+              {isMinor && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="guardianName" className="text-xs font-semibold">
+                    Nome completo do responsável legal *
+                  </Label>
+                  <Input
+                    id="guardianName"
+                    value={guardianName}
+                    onChange={(e) => setGuardianName(e.target.value)}
+                    placeholder="Mãe, pai ou responsável legal"
+                    autoComplete="name"
+                    aria-describedby="guardian-hint"
+                    minLength={3}
+                    maxLength={120}
+                    className="rounded-lg"
+                    required
+                  />
+                  <p id="guardian-hint" className="text-[11px] text-muted-foreground">
+                    Paciente menor de 18 anos: o agendamento é feito pelo responsável legal. Informe
+                    abaixo os contatos do responsável.
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="phone" className="text-xs font-semibold">
-                    Celular / WhatsApp *
+                    {isMinor ? "Celular / WhatsApp do responsável *" : "Celular / WhatsApp *"}
                   </Label>
                   <Input
                     id="phone"
@@ -927,7 +987,7 @@ export function BookingModal({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-xs font-semibold">
-                    E-mail (opcional)
+                    {isMinor ? "E-mail do responsável (opcional)" : "E-mail (opcional)"}
                   </Label>
                   <Input
                     id="email"
@@ -977,8 +1037,9 @@ export function BookingModal({
                     htmlFor="lgpdConsent"
                     className="text-xs text-foreground/80 leading-relaxed cursor-pointer"
                   >
-                    Li e estou ciente de como meus dados (nome, telefone, e-mail) serão usados para
-                    o agendamento, os lembretes e o contato por WhatsApp/e-mail, conforme a{" "}
+                    Li e estou ciente de como os dados informados (nome, data de nascimento,
+                    telefone, e-mail e, para menores, o nome do responsável) serão usados para o
+                    agendamento, os lembretes e o contato por WhatsApp/e-mail, conforme a{" "}
                     <a
                       href="/privacidade"
                       target="_blank"

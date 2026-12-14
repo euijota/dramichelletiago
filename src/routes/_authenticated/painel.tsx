@@ -87,6 +87,8 @@ import {
   BarChart3,
 } from "lucide-react";
 import { PatientsManager, type Patient } from "@/components/clinical/PatientsManager";
+import { findPatientForAppointment, guardianNotesForAppointment } from "@/lib/appointment-patient";
+import { formatPatientAgeLabel } from "@/lib/patient-guardians";
 import { InventoryManager } from "@/components/clinical/InventoryManager";
 import { CRCManager } from "@/components/clinical/CRCManager";
 import { RecessManager } from "@/components/clinical/RecessManager";
@@ -118,6 +120,8 @@ type Appointment = {
   patient_name: string;
   patient_email: string | null;
   patient_phone: string;
+  patient_birth_date: string | null;
+  guardian_name: string | null;
   service_name: string;
   appointment_date: string;
   appointment_time: string;
@@ -128,7 +132,7 @@ type Appointment = {
 };
 
 const APPOINTMENT_FIELDS =
-  "id, patient_id, patient_name, patient_email, patient_phone, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at, cancellation_reason";
+  "id, patient_id, patient_name, patient_email, patient_phone, patient_birth_date, guardian_name, service_name, appointment_date, appointment_time, status, notes, reminder_sent_at, cancellation_reason";
 
 const DAY_NAMES = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -522,29 +526,24 @@ function Painel() {
     setOpeningChartApptId(appointment.id);
     try {
       const cleanPhone = (appointment.patient_phone || "").replace(/\D/g, "");
-      let targetPatient: { id: string; name: string } | null = null;
-
-      if (cleanPhone.length >= 8) {
-        const { data: byPhone } = await supabase
-          .from("patients")
-          .select("id, name, phone")
-          .ilike("phone", `%${cleanPhone.slice(-8)}%`)
-          .limit(1);
-        if (byPhone && byPhone.length > 0) {
-          targetPatient = byPhone[0];
-        }
-      }
-
-      if (!targetPatient && appointment.patient_name?.trim()) {
-        const { data: byName } = await supabase
-          .from("patients")
-          .select("id, name, phone")
-          .ilike("name", appointment.patient_name.trim())
-          .limit(1);
-        if (byName && byName.length > 0) {
-          targetPatient = byName[0];
-        }
-      }
+      const name = appointment.patient_name.trim();
+      const fields = "id, name, phone, birth_date";
+      const [byPhone, byName] = await Promise.all([
+        cleanPhone.length >= 8
+          ? supabase
+              .from("patients")
+              .select(fields)
+              .ilike("phone", `%${cleanPhone.slice(-4)}%`)
+              .limit(200)
+          : null,
+        name ? supabase.from("patients").select(fields).ilike("name", name).limit(20) : null,
+      ]);
+      const lookupError = byPhone?.error ?? byName?.error;
+      if (lookupError) throw lookupError;
+      let targetPatient: { id: string; name: string } | null = findPatientForAppointment(
+        appointment,
+        [...(byName?.data ?? []), ...(byPhone?.data ?? [])],
+      );
 
       // Se ainda não existir no cadastro de pacientes, cria um novo automaticamente
       if (!targetPatient) {
@@ -554,6 +553,8 @@ function Painel() {
             name: appointment.patient_name.trim(),
             phone: appointment.patient_phone?.trim() || null,
             email: appointment.patient_email?.trim() || null,
+            birth_date: appointment.patient_birth_date,
+            notes: guardianNotesForAppointment(appointment),
             origin: "Agendamento",
             insurance: "PARTICULAR",
           })
@@ -2268,6 +2269,23 @@ function AppointmentSheet({
                   {appointment.patient_email ?? "Não informado"}
                 </dd>
               </div>
+              {appointment.patient_birth_date && (
+                <div className="flex justify-between gap-6">
+                  <dt className="text-muted-foreground">Nascimento</dt>
+                  <dd className="text-right text-foreground">
+                    {appointment.patient_birth_date.split("-").reverse().join("/")} ·{" "}
+                    {formatPatientAgeLabel(appointment.patient_birth_date)}
+                  </dd>
+                </div>
+              )}
+              {appointment.guardian_name && (
+                <div className="flex justify-between gap-6">
+                  <dt className="text-muted-foreground">Responsável legal</dt>
+                  <dd className="text-right font-semibold text-foreground">
+                    {appointment.guardian_name}
+                  </dd>
+                </div>
+              )}
             </>
           )}
           {appointment.notes && (

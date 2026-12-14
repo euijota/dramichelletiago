@@ -68,6 +68,8 @@ export const saveAppointmentAndNotify = createServerFn({ method: "POST" })
       appointment_date: data.appointmentDate,
       appointment_time: data.appointmentTime,
       patient_name: data.patientName,
+      patient_birth_date: data.patientBirthDate,
+      guardian_name: data.guardianName,
       patient_phone: data.patientPhone,
       patient_email: data.patientEmail || null,
       service_name: data.serviceName,

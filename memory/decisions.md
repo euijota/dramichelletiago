@@ -330,3 +330,11 @@
 - **Busca em produção (só leitura, autorizada):** 18 fichas do painel, 13 pacientes, sem sinal de respostas misturadas entre pacientes.
 - **Ficha do site:** ao ser vinculada em "Anamneses a revisar", também acrescenta os alertas ao cadastro (`addClinicalWarnings`). Antes, uma alergia informada pelo site não aparecia no topo do prontuário. Se a gravação falhar, o aviso com o alerta fica na tela até ser fechado.
 - **A avaliar:** alergia a alimento não gera alerta em nenhuma das fichas. Fichas do site já vinculadas antes disto seguem sem alerta.
+
+## 2026-12-13 — Agendamento pede nascimento e, para menor, o responsável legal
+
+- **O quê:** `/agendar` exige a data de nascimento do paciente. Com menos de 18 anos, exige também o nome do responsável, e os contatos passam a ser os dele. A regra vale na tela e no servidor (`bookingSchema`).
+- **Banco:** `appointments.patient_birth_date` e `guardian_name` (migration `20261214012732`, aplicada em produção em 13/12/2026, antes da publicação). A anonimização da LGPD limpa os dois campos.
+- **Painel:** mostra nascimento, idade e responsável no agendamento, e leva esses dados ao criar o prontuário.
+- **Erro corrigido:** "Acessar Prontuário" ligava o agendamento a qualquer paciente com o mesmo telefone, sem perguntar. Um filho agendado com o celular da mãe caía no prontuário dela. Agora exige o nome (`findPatientForAppointment`) e recusa nascimentos diferentes.
+- **Não mudou:** o agendamento criado pela equipe no painel não pede esses dados.
