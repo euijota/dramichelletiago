@@ -40,7 +40,8 @@ import { archiveClinical } from "@/lib/clinical-archive";
 import { fetchAll } from "@/lib/fetch-all";
 import { TwoFactorSettings } from "@/components/clinical/TwoFactorSettings";
 import { AgendaReport } from "@/components/clinical/AgendaReport";
-import { PracticeDocuments } from "@/components/clinical/PracticeDocuments";
+import { PracticeArea } from "@/components/clinical/PracticeArea";
+import { homePath } from "@/lib/practice-access";
 import {
   listMessageTemplates,
   createMessageTemplate,
@@ -163,6 +164,13 @@ function Painel() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, isAdmin, loading } = useSession();
+  // Conta da equipe (app instalado abre em /painel): vai direto para Rotinas e Boas Práticas.
+  useEffect(() => {
+    if (loading || isAdmin || !session) return;
+    void homePath().then((to) => {
+      if (to === "/rotinas") void navigate({ to, replace: true });
+    });
+  }, [loading, isAdmin, session, navigate]);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [selected, setSelected] = useState<Appointment | null>(null);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -648,6 +656,12 @@ function Painel() {
             Sua conta não tem permissão para ver a agenda do consultório. Fale com a Dra. Michelle
             para liberar o acesso.
           </p>
+          <Link
+            to="/rotinas"
+            className="mt-6 inline-block text-sm font-semibold text-primary underline"
+          >
+            Sou da equipe: abrir Rotinas e Boas Práticas
+          </Link>
           <button
             onClick={handleSignOut}
             className="mt-9 rounded-full border border-border px-8 py-3.5 text-kicker text-foreground transition-silk hover:bg-accent"
@@ -1126,7 +1140,10 @@ function Painel() {
         ) : mainTab === "relatorios" ? (
           <AgendaReport />
         ) : mainTab === "rotinas" ? (
-          <PracticeDocuments />
+          <PracticeArea
+            isAdmin
+            userName={String(session?.user.app_metadata?.full_name ?? session?.user.email ?? "")}
+          />
         ) : (
           <>
             {/* Stats with Uiverse-inspired glassmorphic cards */}

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { cn } from "@/lib/utils";
 import { needsMfaCode, verifyMfaCode } from "@/lib/mfa";
+import { homePath } from "@/lib/practice-access";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -40,7 +41,7 @@ function Auth() {
   // Já logado: vai ao painel, ou pede o código se a conta usa verificação em duas etapas.
   async function continueSignedIn() {
     if (await needsMfaCode()) setStep("code");
-    else navigate({ to: "/painel", replace: true });
+    else navigate({ to: await homePath(), replace: true });
   }
 
   useEffect(() => {
@@ -55,7 +56,7 @@ function Auth() {
     setBusy(true);
     try {
       await verifyMfaCode(code);
-      navigate({ to: "/painel", replace: true });
+      navigate({ to: await homePath(), replace: true });
     } catch (e) {
       toast.error((e as Error).message);
       setCode("");

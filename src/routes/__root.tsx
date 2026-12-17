@@ -20,8 +20,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { SchemaOrgJsonLd } from "@/components/SchemaOrg";
 
 /** O painel compartilha os tokens da marca, sem herdar o layout do site público. */
-const isAdminPath = (pathname: string) => /^\/(auth|painel)(\/|$)/.test(pathname);
-const isPanelPath = (pathname: string) => /^\/painel(\/|$)/.test(pathname);
+const isAdminPath = (pathname: string) => /^\/(auth|painel|rotinas|convite)(\/|$)/.test(pathname);
+const isPanelPath = (pathname: string) => /^\/(painel|rotinas)(\/|$)/.test(pathname);
 
 function NotFoundComponent() {
   return (
