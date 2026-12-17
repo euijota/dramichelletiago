@@ -42,7 +42,7 @@ beforeAll(async () => {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
   `);
   await db.exec(
-    await readFile("supabase/migrations/20261217120000_practice_documents.sql", "utf8"),
+    await readFile("supabase/migrations/20261217154544_practice_documents.sql", "utf8"),
   );
 });
 

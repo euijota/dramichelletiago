@@ -344,7 +344,7 @@
 - **O quê:** nova aba do painel com a Série de Documentos de Boas Práticas de Funcionamento (arts. 110–113). Cada documento tem roteiro de seções com o artigo citado, texto, anexo (PDF ou foto), aprovação pelo responsável legal e prazo de revisão de 2 anos. Spec: `docs/spec-rotinas-boas-praticas.md`.
 - **Por quê:** o Kit RDC (HTML avulso, dados só no aparelho) não servia no celular nem guardava o PDF assinado. A Dra. Michelle quer usar no celular e no computador, então o módulo entrou no sistema da clínica, com o mesmo login, MFA e Supabase, e não virou um app separado.
 - **Decidido com o responsável do projeto:** texto e anexo, ambos; roteiro de seções, sem texto clínico pronto; dados na nuvem; nome "Rotinas e Boas Práticas".
-- **Banco:** `practice_documents` (uma linha por versão) e bucket privado `practice-documents`, migration `20261217120000`.
+- **Banco:** `practice_documents` (uma linha por versão) e bucket privado `practice-documents`, migration `20261217154544`, aplicada em produção em 17/12/2026, antes do merge (PR #68). Os alertas do Supabase não apontaram nada na tabela nova.
   - Versão aprovada é imutável: trigger, testado no PGlite.
   - Autor e datas vêm do banco.
   - Só admin acessa, por RLS.
