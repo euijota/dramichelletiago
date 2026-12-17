@@ -33,7 +33,9 @@ test("paciente assina por link no celular e a assinatura pode ser verificada", a
   await page.goto(`/assinar/${token}`);
   await expect(page.getByRole("heading", { name: "Confirme que é você" })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
-  await page.getByRole("button", { name: "Receber código" }).click();
+  await page
+    .getByRole("button", { name: "Não recebi — enviar o código para o meu contato" })
+    .click();
   await expect(page.getByText("(96) 98***-****")).toBeVisible();
 
   await page.getByLabel("Código de verificação").fill("000000");
@@ -127,7 +129,9 @@ test("doutora pede assinatura com QR no painel e acompanha em tempo real", async
   await expect(qrDialog.getByText("Link aberto. Aguardando o código")).toBeVisible();
   await expect(qrDialog.getByRole("img", { name: /QR code para assinar/ })).toHaveCount(0);
 
-  await patient.getByRole("button", { name: "Receber código" }).click();
+  await patient
+    .getByRole("button", { name: "Não recebi — enviar o código para o meu contato" })
+    .click();
   await patient.getByLabel("Código de verificação").fill(await latestOtp());
   await patient.getByRole("button", { name: "Confirmar código" }).click();
   await expect(qrDialog.getByText("Identidade confirmada")).toBeVisible();

@@ -1357,6 +1357,58 @@ export type Database = {
           },
         ];
       };
+      practice_documents: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          approved_by_user: string | null;
+          approved_on: string | null;
+          content: string;
+          created_at: string;
+          created_by: string | null;
+          doc_key: string;
+          file_name: string | null;
+          file_path: string | null;
+          id: string;
+          review_due: string | null;
+          title: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          approved_by_user?: string | null;
+          approved_on?: string | null;
+          content?: string;
+          created_at?: string;
+          created_by?: string | null;
+          doc_key: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          id?: string;
+          title: string;
+          updated_at?: string;
+          version: number;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          approved_by_user?: string | null;
+          approved_on?: string | null;
+          content?: string;
+          created_at?: string;
+          created_by?: string | null;
+          doc_key?: string;
+          file_name?: string | null;
+          file_path?: string | null;
+          id?: string;
+          title?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
