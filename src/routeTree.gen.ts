@@ -20,6 +20,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TratamentosRouteImport } from './routes/tratamentos'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedRelatorioRdcRouteImport } from './routes/_authenticated/relatorio-rdc'
 import { Route as AuthenticatedRotinasRouteImport } from './routes/_authenticated/rotinas'
 import { Route as AssinarTokenRouteImport } from './routes/assinar/$token'
 import { Route as CancelarTokenRouteImport } from './routes/cancelar/$token'
@@ -83,6 +84,12 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRelatorioRdcRoute =
+  AuthenticatedRelatorioRdcRouteImport.update({
+    id: '/relatorio-rdc',
+    path: '/relatorio-rdc',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRotinasRoute = AuthenticatedRotinasRouteImport.update({
   id: '/rotinas',
   path: '/rotinas',
@@ -136,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/relatorio-rdc': typeof AuthenticatedRelatorioRdcRoute
   '/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
@@ -156,6 +164,7 @@ export interface FileRoutesByTo {
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/relatorio-rdc': typeof AuthenticatedRelatorioRdcRoute
   '/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
@@ -178,6 +187,7 @@ export interface FileRoutesById {
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/relatorio-rdc': typeof AuthenticatedRelatorioRdcRoute
   '/_authenticated/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/tratamentos'
     | '/painel'
+    | '/relatorio-rdc'
     | '/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/tratamentos'
     | '/painel'
+    | '/relatorio-rdc'
     | '/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
@@ -241,6 +253,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/tratamentos'
     | '/_authenticated/painel'
+    | '/_authenticated/relatorio-rdc'
     | '/_authenticated/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/relatorio-rdc': {
+      id: '/_authenticated/relatorio-rdc'
+      path: '/relatorio-rdc'
+      fullPath: '/relatorio-rdc'
+      preLoaderRoute: typeof AuthenticatedRelatorioRdcRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/rotinas': {
       id: '/_authenticated/rotinas'
       path: '/rotinas'
@@ -411,11 +431,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedRelatorioRdcRoute: typeof AuthenticatedRelatorioRdcRoute
   AuthenticatedRotinasRoute: typeof AuthenticatedRotinasRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedRelatorioRdcRoute: AuthenticatedRelatorioRdcRoute,
   AuthenticatedRotinasRoute: AuthenticatedRotinasRoute,
 }
 

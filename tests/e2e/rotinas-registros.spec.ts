@@ -44,7 +44,7 @@ test("ASB convidada cria a senha e lança carga, livro e log no celular", async 
   await loginAdmin(dra, admin);
   await dra.getByRole("button", { name: "Boas Práticas", exact: true }).click();
   await dra.getByRole("button", { name: "Equipe e configurações" }).click();
-  await dra.getByLabel("Nome").fill(`ASB Teste ${suffix}`);
+  await dra.getByLabel("Nome da pessoa").fill(`ASB Teste ${suffix}`);
   await dra.getByLabel(/E-mail/).fill(email);
   await dra.getByRole("button", { name: "Gerar convite" }).click();
   const whatsapp = dra.getByRole("link", { name: "Enviar pelo WhatsApp" });
@@ -179,7 +179,7 @@ test("Dra. anula com motivo, configura a rotina e desativa a equipe", async ({ b
   // Configurações: vácuo liga o Bowie & Dick na carga.
   await page.getByRole("button", { name: "Equipe e configurações" }).click();
   await page.getByLabel(/bomba de vácuo/).selectOption("sim");
-  await page.getByRole("button", { name: "Salvar rotinas" }).click();
+  await page.getByRole("button", { name: "Salvar perfil" }).click();
   await expect(page.getByText("Perfil salvo.")).toBeVisible();
 
   // Equipe: aparece e pode ser desativada.

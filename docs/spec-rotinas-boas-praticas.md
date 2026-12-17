@@ -84,3 +84,31 @@ Nova aba do painel, **Rotinas e Boas Práticas**. Ela guarda a Série de Documen
 
 - **Fase 3:** checklist dos 51 itens, relatório para a vigilância e CSV por período.
 - **Histórico carregado na tela:** os últimos 400 dias. O resto continua no banco e entra no relatório da Fase 3.
+
+---
+
+# Fase 3: checklist e relatório para a vigilância
+
+## O quê
+
+- **Perfil do consultório** (em Equipe e configurações):
+  - rotinas e estrutura: vácuo, imersão, tecido, raio-X, processamento, espaço compartilhado, número de consultórios e de dentistas, e se o consultório já funcionava em 16/12/2025;
+  - identificação para o relatório: nome, CNPJ ou CPF, endereço, licença, responsável legal, RT e substituto, com CRO.
+- **Checklist de adequação:** 51 itens da RDC, com artigo e evidência esperada, agrupados por bloco.
+  - Só a Dra. marca (conforme, não conforme ou N/A), e a equipe vê.
+  - Itens que não valem pelo perfil viram N/A sozinhos: raio-X, NSP, RT substituto e terceirização.
+  - Liminar de 13/12/2026: os 8 itens do Capítulo III ficam fora da porcentagem para quem já funcionava em 16/12/2025.
+  - A lista de prioridades mostra os itens não conformes.
+- **Relatório para a vigilância** (`/relatorio-rdc?de=&ate=`): uma página para imprimir ou salvar em PDF. Traz:
+  - identificação e checklist (porcentagem, não conformes, pendentes e suspensos);
+  - situação dos documentos da SDBPF e validades;
+  - cargas, livros e log da autoclave no período, com os anulados e o motivo;
+  - declaração e linhas para assinatura.
+
+  O relatório consulta o banco pelo período escolhido, sem o limite de 400 dias da tela. Para a equipe, o documento de RH fica de fora.
+
+## Regras de dados (migration `20261217183702`)
+
+- **`practice_checklist`:** uma linha por item marcado. Desmarcar apaga a linha.
+- **Acesso:** só admin grava, e a equipe lê. Quem marcou e quando vêm da sessão.
+- **Perfil e identificação:** ficam em `practice_settings.profile`, sem tabela nova.

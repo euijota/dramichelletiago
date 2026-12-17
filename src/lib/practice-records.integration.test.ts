@@ -50,6 +50,7 @@ beforeAll(async () => {
     "20261217171342_staff_role.sql",
     "20261217171422_practice_records.sql",
     "20261217180757_practice_records_no_import.sql",
+    "20261217183702_practice_checklist.sql",
   ])
     await db.exec(await readFile(`supabase/migrations/${f}`, "utf8"));
   await db.exec(`INSERT INTO user_roles VALUES
@@ -188,5 +189,33 @@ describe("registros da RDC no banco", () => {
       "SELECT profile FROM practice_settings",
     );
     expect(s.profile.vacuo).toBe("sim");
+  });
+
+  it("só a Dra. marca o checklist; a equipe lê; quem marcou vem da sessão", async () => {
+    await as(
+      ADMIN,
+      "INSERT INTO practice_checklist(item_id, status, updated_by_name) VALUES (1, 'ok', 'Outra')",
+      [],
+      "Dra. Fulana",
+    );
+    const [row] = await as<{ updated_by_name: string }>(
+      STAFF,
+      "SELECT updated_by_name FROM practice_checklist WHERE item_id = 1",
+    );
+    expect(row.updated_by_name).toBe("Dra. Fulana");
+    await expect(
+      as(STAFF, "INSERT INTO practice_checklist(item_id, status) VALUES (2, 'ok')"),
+    ).rejects.toThrow(/row-level security/);
+    await as(STAFF, "UPDATE practice_checklist SET status = 'bad' WHERE item_id = 1");
+    await as(STAFF, "DELETE FROM practice_checklist WHERE item_id = 1");
+    const [still] = await as<{ status: string }>(
+      ADMIN,
+      "SELECT status FROM practice_checklist WHERE item_id = 1",
+    );
+    expect(still.status).toBe("ok");
+    await expect(
+      as(ADMIN, "INSERT INTO practice_checklist(item_id, status) VALUES (3, 'talvez')"),
+    ).rejects.toThrow();
+    expect(await as(PATIENT, "SELECT item_id FROM practice_checklist")).toEqual([]);
   });
 });

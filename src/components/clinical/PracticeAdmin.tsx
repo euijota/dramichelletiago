@@ -188,7 +188,7 @@ function StaffManager() {
         }}
       >
         <label className={labelClass}>
-          Nome
+          Nome da pessoa
           <input
             required
             minLength={3}
@@ -219,11 +219,57 @@ function StaffManager() {
   );
 }
 
-const PROFILE_FIELDS: { key: keyof PracticeProfile; label: string }[] = [
-  { key: "vacuo", label: "A autoclave tem bomba de vácuo (Bowie & Dick diário)?" },
-  { key: "imersao", label: "Faz desinfecção química por imersão?" },
-  { key: "tecido", label: "Usa embalagem de tecido?" },
-  { key: "raiox", label: "Tem equipamento de raio-X?" },
+type Choice = {
+  key: keyof PracticeProfile;
+  label: string;
+  options: [string, string][];
+  def: string;
+};
+const yesNo: [string, string][] = [
+  ["sim", "Sim"],
+  ["nao", "Não"],
+];
+const CHOICES: Choice[] = [
+  {
+    key: "vacuo",
+    label: "A autoclave tem bomba de vácuo (Bowie & Dick diário)?",
+    options: yesNo,
+    def: "nao",
+  },
+  { key: "imersao", label: "Faz desinfecção química por imersão?", options: yesNo, def: "nao" },
+  { key: "tecido", label: "Usa embalagem de tecido?", options: yesNo, def: "nao" },
+  { key: "raiox", label: "Tem equipamento de raio-X?", options: yesNo, def: "sim" },
+  {
+    key: "processamento",
+    label: "Processamento dos instrumentais",
+    options: [
+      ["interno", "Interno (no consultório)"],
+      ["terceirizado", "Terceirizado"],
+    ],
+    def: "interno",
+  },
+  { key: "compartilhado", label: "Divide o espaço com outro serviço?", options: yesNo, def: "nao" },
+  {
+    key: "anterior",
+    label: "O consultório já funcionava em 16/12/2025? (liminar do Capítulo III)",
+    options: yesNo,
+    def: "nao",
+  },
+];
+const NUMBERS: { key: keyof PracticeProfile; label: string }[] = [
+  { key: "consultorios", label: "Número de consultórios" },
+  { key: "dentistas", label: "Número de cirurgiões-dentistas" },
+];
+const IDENTITY: { key: keyof PracticeProfile; label: string; wide?: boolean }[] = [
+  { key: "nome", label: "Nome do serviço", wide: true },
+  { key: "doc", label: "CNPJ ou CPF" },
+  { key: "licenca", label: "Nº da licença sanitária" },
+  { key: "endereco", label: "Endereço", wide: true },
+  { key: "rl", label: "Responsável legal" },
+  { key: "rt", label: "Responsável técnico (RT)" },
+  { key: "rtCro", label: "CRO do RT" },
+  { key: "sub", label: "RT substituto (se houver)" },
+  { key: "subCro", label: "CRO do substituto" },
 ];
 
 function ProfileForm() {
@@ -231,11 +277,15 @@ function ProfileForm() {
   const profile = useQuery({ queryKey: SETTINGS_KEY, queryFn: loadProfile });
   const [draft, setDraft] = useState<PracticeProfile | null>(null);
   const value = draft ?? profile.data ?? {};
+  const set = (k: keyof PracticeProfile, v: string) => setDraft({ ...value, [k]: v });
   const save = useMutation({
     mutationFn: async () => {
+      const clean = Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]),
+      );
       const { error } = await supabase
         .from("practice_settings")
-        .upsert({ id: 1, profile: value, updated_at: new Date().toISOString() });
+        .upsert({ id: 1, profile: clean, updated_at: new Date().toISOString() });
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
@@ -247,36 +297,77 @@ function ProfileForm() {
   });
 
   return (
-    <section className={cn(cardClass, "space-y-4")}>
+    <section className={cn(cardClass, "space-y-5")}>
       <div>
-        <h3 className="text-sm font-bold text-foreground">Rotinas do consultório</h3>
+        <h3 className="text-sm font-bold text-foreground">Perfil do consultório</h3>
         <p className="text-xs text-muted-foreground">
-          Define o que aparece nos registros: Bowie & Dick na carga e os livros de imersão e de
-          embalagem de tecido.
+          As rotinas mudam o que aparece nos registros e marcam como "não se aplica" os itens do
+          checklist que não valem para o consultório. A identificação sai no cabeçalho do relatório
+          para a vigilância.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PROFILE_FIELDS.map((f) => (
-          <label key={f.key} className={labelClass}>
-            {f.label}
-            <select
-              value={value[f.key] ?? (f.key === "raiox" ? "sim" : "nao")}
-              onChange={(e) => setDraft({ ...value, [f.key]: e.target.value as "sim" | "nao" })}
-              className={inputClass}
-            >
-              <option value="sim">Sim</option>
-              <option value="nao">Não</option>
-            </select>
-          </label>
-        ))}
-      </div>
+      <fieldset className="space-y-3">
+        <legend className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Rotinas e estrutura
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {CHOICES.map((f) => (
+            <label key={f.key} className={labelClass}>
+              {f.label}
+              <select
+                value={String(value[f.key] ?? f.def)}
+                onChange={(e) => set(f.key, e.target.value)}
+                className={inputClass}
+              >
+                {f.options.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          {NUMBERS.map((f) => (
+            <label key={f.key} className={labelClass}>
+              {f.label}
+              <input
+                type="number"
+                min={1}
+                max={50}
+                inputMode="numeric"
+                value={String(value[f.key] ?? "1")}
+                onChange={(e) => set(f.key, e.target.value)}
+                className={inputClass}
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Identificação (relatório)
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {IDENTITY.map((f) => (
+            <label key={f.key} className={cn(labelClass, f.wide && "sm:col-span-2")}>
+              {f.label}
+              <input
+                value={String(value[f.key] ?? "")}
+                maxLength={200}
+                onChange={(e) => set(f.key, e.target.value)}
+                className={inputClass}
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <button
         type="button"
         disabled={!draft || save.isPending}
         onClick={() => save.mutate()}
         className={primaryBtn}
       >
-        Salvar rotinas
+        Salvar perfil
       </button>
     </section>
   );

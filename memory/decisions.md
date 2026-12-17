@@ -372,3 +372,14 @@
 - **O quê:** sai a importação do backup do app avulso (tela, lógica, testes e a coluna `imported_from`, migration `20261217180757`). O artifact "Kit RDC" do claude.ai foi apagado.
 - **Por quê:** o responsável do projeto decidiu que só Rotinas e Boas Práticas existe. Não havia registros reais no app avulso, então o consultório começa do zero no sistema.
 - **Efeito no banco:** todo registro passa a ter autor da sessão. Não há mais anulação nem autor pré-preenchidos.
+
+## 2026-12-17 — Rotinas e Boas Práticas, Fase 3: checklist e relatório
+
+- **O quê:** checklist dos 51 itens da RDC e relatório para a vigilância. Spec: `docs/spec-rotinas-boas-praticas.md`, Fase 3.
+- **Decidido com o responsável do projeto:**
+  - só a Dra. marca o checklist;
+  - o relatório é uma página para imprimir ou salvar em PDF pelo navegador;
+  - identificação e perfil ficam em Equipe e configurações.
+- **Checklist:** marca N/A sozinho conforme o perfil. A liminar de 13/12/2026 tira 8 itens do Capítulo III da porcentagem.
+- **Banco:** `practice_checklist`, migration `20261217183702`.
+- **Interface:** a seção se chama "Relatório RDC" para não confundir com a aba "Relatórios" da agenda.
