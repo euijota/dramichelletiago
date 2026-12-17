@@ -40,6 +40,7 @@ import { archiveClinical } from "@/lib/clinical-archive";
 import { fetchAll } from "@/lib/fetch-all";
 import { TwoFactorSettings } from "@/components/clinical/TwoFactorSettings";
 import { AgendaReport } from "@/components/clinical/AgendaReport";
+import { PracticeDocuments } from "@/components/clinical/PracticeDocuments";
 import {
   listMessageTemplates,
   createMessageTemplate,
@@ -96,6 +97,7 @@ import {
   Package,
   CalendarOff,
   BarChart3,
+  ShieldCheck,
 } from "lucide-react";
 import { PatientsManager, type Patient } from "@/components/clinical/PatientsManager";
 import { findPatientForAppointment, guardianNotesForAppointment } from "@/lib/appointment-patient";
@@ -188,7 +190,7 @@ function Painel() {
     "existing",
   );
   const [mainTab, setMainTab] = useState<
-    "agenda" | "pacientes" | "crc" | "financeiro" | "estoque" | "relatorios"
+    "agenda" | "pacientes" | "crc" | "financeiro" | "estoque" | "relatorios" | "rotinas"
   >("agenda");
   const [selectedPatientIdForChart, setSelectedPatientIdForChart] = useState<string | null>(null);
   const [activeChartPatient, setActiveChartPatient] = useState<Patient | null>(null);
@@ -719,6 +721,12 @@ function Painel() {
                       desc: "Faltas, desmarcações, confirmações e ocupação",
                       icon: <BarChart3 className="h-4 w-4 text-primary" />,
                     },
+                    {
+                      id: "rotinas" as const,
+                      label: "Rotinas e Boas Práticas",
+                      desc: "POPs, protocolos e planos da RDC para a vigilância",
+                      icon: <ShieldCheck className="h-4 w-4 text-primary" />,
+                    },
                   ].map((m) => (
                     <button
                       key={m.id}
@@ -813,6 +821,11 @@ function Painel() {
                     id: "relatorios" as const,
                     label: "Relatórios",
                     icon: <BarChart3 className="h-3.5 w-3.5" />,
+                  },
+                  {
+                    id: "rotinas" as const,
+                    label: "Boas Práticas",
+                    icon: <ShieldCheck className="h-3.5 w-3.5" />,
                   },
                 ].map((item) => (
                   <button
@@ -1049,6 +1062,7 @@ function Painel() {
             { id: "financeiro" as const, label: "Financeiro" },
             { id: "estoque" as const, label: "Estoque" },
             { id: "relatorios" as const, label: "Relatórios" },
+            { id: "rotinas" as const, label: "Boas Práticas" },
           ].map((item) => (
             <button
               key={item.id}
@@ -1111,6 +1125,8 @@ function Painel() {
           <InventoryManager />
         ) : mainTab === "relatorios" ? (
           <AgendaReport />
+        ) : mainTab === "rotinas" ? (
+          <PracticeDocuments />
         ) : (
           <>
             {/* Stats with Uiverse-inspired glassmorphic cards */}

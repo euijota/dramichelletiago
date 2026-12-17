@@ -338,3 +338,18 @@
 - **Painel:** mostra nascimento, idade e responsável no agendamento, e leva esses dados ao criar o prontuário.
 - **Erro corrigido:** "Acessar Prontuário" ligava o agendamento a qualquer paciente com o mesmo telefone, sem perguntar. Um filho agendado com o celular da mãe caía no prontuário dela. Agora exige o nome (`findPatientForAppointment`) e recusa nascimentos diferentes.
 - **Não mudou:** o agendamento criado pela equipe no painel não pede esses dados.
+
+## 2026-12-17 — Rotinas e Boas Práticas (SDBPF da RDC 1.002/2025), Fase 1
+
+- **O quê:** nova aba do painel com a Série de Documentos de Boas Práticas de Funcionamento (arts. 110–113). Cada documento tem roteiro de seções com o artigo citado, texto, anexo (PDF ou foto), aprovação pelo responsável legal e prazo de revisão de 2 anos. Spec: `docs/spec-rotinas-boas-praticas.md`.
+- **Por quê:** o Kit RDC (HTML avulso, dados só no aparelho) não servia no celular nem guardava o PDF assinado. A Dra. Michelle quer usar no celular e no computador, então o módulo entrou no sistema da clínica, com o mesmo login, MFA e Supabase, e não virou um app separado.
+- **Decidido com o responsável do projeto:** texto e anexo, ambos; roteiro de seções, sem texto clínico pronto; dados na nuvem; nome "Rotinas e Boas Práticas".
+- **Banco:** `practice_documents` (uma linha por versão) e bucket privado `practice-documents`, migration `20261217120000`.
+  - Versão aprovada é imutável: trigger, testado no PGlite.
+  - Autor e datas vêm do banco.
+  - Só admin acessa, por RLS.
+  - O anexo não pode ser apagado.
+- **Próximas fases:**
+  - Fase 2: registros (cargas, livros, validades, log da autoclave) e importação do backup do Kit RDC v13.
+  - Fase 3: checklist e relatório para a vigilância.
+  - Perfil "equipe" para a ASB.
