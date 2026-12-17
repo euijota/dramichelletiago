@@ -15,10 +15,12 @@ import { Route as AgendarRouteImport } from './routes/agendar'
 import { Route as AnamneseRouteImport } from './routes/anamnese'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContatoRouteImport } from './routes/contato'
+import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TratamentosRouteImport } from './routes/tratamentos'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as AuthenticatedRotinasRouteImport } from './routes/_authenticated/rotinas'
 import { Route as AssinarTokenRouteImport } from './routes/assinar/$token'
 import { Route as CancelarTokenRouteImport } from './routes/cancelar/$token'
 import { Route as ConfirmarTokenRouteImport } from './routes/confirmar/$token'
@@ -56,6 +58,11 @@ const ContatoRoute = ContatoRouteImport.update({
   path: '/contato',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConviteRoute = ConviteRouteImport.update({
+  id: '/convite',
+  path: '/convite',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
@@ -74,6 +81,11 @@ const TratamentosRoute = TratamentosRouteImport.update({
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRotinasRoute = AuthenticatedRotinasRouteImport.update({
+  id: '/rotinas',
+  path: '/rotinas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AssinarTokenRoute = AssinarTokenRouteImport.update({
@@ -119,10 +131,12 @@ export interface FileRoutesByFullPath {
   '/anamnese': typeof AnamneseRoute
   '/auth': typeof AuthRoute
   '/contato': typeof ContatoRoute
+  '/convite': typeof ConviteRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -137,10 +151,12 @@ export interface FileRoutesByTo {
   '/anamnese': typeof AnamneseRoute
   '/auth': typeof AuthRoute
   '/contato': typeof ContatoRoute
+  '/convite': typeof ConviteRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -157,10 +173,12 @@ export interface FileRoutesById {
   '/anamnese': typeof AnamneseRoute
   '/auth': typeof AuthRoute
   '/contato': typeof ContatoRoute
+  '/convite': typeof ConviteRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sobre': typeof SobreRoute
   '/tratamentos': typeof TratamentosRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/_authenticated/rotinas': typeof AuthenticatedRotinasRoute
   '/assinar/$token': typeof AssinarTokenRoute
   '/cancelar/$token': typeof CancelarTokenRoute
   '/confirmar/$token': typeof ConfirmarTokenRoute
@@ -177,10 +195,12 @@ export interface FileRouteTypes {
     | '/anamnese'
     | '/auth'
     | '/contato'
+    | '/convite'
     | '/privacidade'
     | '/sobre'
     | '/tratamentos'
     | '/painel'
+    | '/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
     | '/confirmar/$token'
@@ -195,10 +215,12 @@ export interface FileRouteTypes {
     | '/anamnese'
     | '/auth'
     | '/contato'
+    | '/convite'
     | '/privacidade'
     | '/sobre'
     | '/tratamentos'
     | '/painel'
+    | '/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
     | '/confirmar/$token'
@@ -214,10 +236,12 @@ export interface FileRouteTypes {
     | '/anamnese'
     | '/auth'
     | '/contato'
+    | '/convite'
     | '/privacidade'
     | '/sobre'
     | '/tratamentos'
     | '/_authenticated/painel'
+    | '/_authenticated/rotinas'
     | '/assinar/$token'
     | '/cancelar/$token'
     | '/confirmar/$token'
@@ -234,6 +258,7 @@ export interface RootRouteChildren {
   AnamneseRoute: typeof AnamneseRoute
   AuthRoute: typeof AuthRoute
   ContatoRoute: typeof ContatoRoute
+  ConviteRoute: typeof ConviteRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   SobreRoute: typeof SobreRoute
   TratamentosRoute: typeof TratamentosRoute
@@ -290,6 +315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContatoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/convite': {
+      id: '/convite'
+      path: '/convite'
+      fullPath: '/convite'
+      preLoaderRoute: typeof ConviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacidade': {
       id: '/privacidade'
       path: '/privacidade'
@@ -316,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/rotinas': {
+      id: '/_authenticated/rotinas'
+      path: '/rotinas'
+      fullPath: '/rotinas'
+      preLoaderRoute: typeof AuthenticatedRotinasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/assinar/$token': {
@@ -372,10 +411,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+  AuthenticatedRotinasRoute: typeof AuthenticatedRotinasRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+  AuthenticatedRotinasRoute: AuthenticatedRotinasRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -388,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnamneseRoute: AnamneseRoute,
   AuthRoute: AuthRoute,
   ContatoRoute: ContatoRoute,
+  ConviteRoute: ConviteRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   SobreRoute: SobreRoute,
   TratamentosRoute: TratamentosRoute,

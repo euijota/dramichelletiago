@@ -1357,6 +1357,99 @@ export type Database = {
           },
         ];
       };
+      practice_deadlines: {
+        Row: {
+          created_at: string;
+          due_on: string | null;
+          id: string;
+          name: string;
+        };
+        Insert: {
+          created_at?: string;
+          due_on?: string | null;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          due_on?: string | null;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      practice_records: {
+        Row: {
+          annul_reason: string | null;
+          annulled_at: string | null;
+          annulled_by: string | null;
+          annulled_by_name: string | null;
+          book: string | null;
+          created_at: string;
+          created_by: string | null;
+          created_by_name: string | null;
+          data: Json;
+          file_path: string | null;
+          id: string;
+          imported_from: string | null;
+          kind: string;
+          lote: string | null;
+          occurred_on: string;
+        };
+        Insert: {
+          annul_reason?: string | null;
+          annulled_at?: string | null;
+          annulled_by?: string | null;
+          annulled_by_name?: string | null;
+          book?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_by_name?: string | null;
+          data?: Json;
+          file_path?: string | null;
+          id?: string;
+          imported_from?: string | null;
+          kind: string;
+          lote?: string | null;
+          occurred_on: string;
+        };
+        Update: {
+          annul_reason?: string | null;
+          annulled_at?: string | null;
+          annulled_by?: string | null;
+          annulled_by_name?: string | null;
+          book?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          created_by_name?: string | null;
+          data?: Json;
+          file_path?: string | null;
+          id?: string;
+          imported_from?: string | null;
+          kind?: string;
+          lote?: string | null;
+          occurred_on?: string;
+        };
+        Relationships: [];
+      };
+      practice_settings: {
+        Row: {
+          id: number;
+          profile: Json;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          profile?: Json;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          profile?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       practice_documents: {
         Row: {
           approved_at: string | null;
@@ -1937,7 +2030,7 @@ export type Database = {
       };
     };
     Enums: {
-      app_role: "admin" | "patient";
+      app_role: "admin" | "patient" | "staff";
       appointment_status: "pending" | "confirmed" | "cancelled" | "completed";
       template_type:
         | "booking_confirmation"
@@ -2068,7 +2161,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "patient"],
+      app_role: ["admin", "patient", "staff"],
       appointment_status: ["pending", "confirmed", "cancelled", "completed"],
       template_type: [
         "booking_confirmation",

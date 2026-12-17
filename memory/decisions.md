@@ -353,3 +353,16 @@
   - Fase 2: registros (cargas, livros, validades, log da autoclave) e importação do backup do Kit RDC v13.
   - Fase 3: checklist e relatório para a vigilância.
   - Perfil "equipe" para a ASB.
+
+## 2026-12-17 — Rotinas e Boas Práticas, Fase 2: registros e perfil "equipe"
+
+- **O quê:** cargas, os 11 livros, o log da autoclave, as validades e a importação do backup do Kit RDC v13 passam para o sistema. Spec: `docs/spec-rotinas-boas-praticas.md`, Fase 2.
+- **Equipe:** perfil `staff` novo, decidido com o responsável do projeto.
+  - Vê só `/rotinas`, lança e lê.
+  - Anular, aprovar, configurar e importar ficam com a Dra.
+  - A conta é criada por convite pelo painel e desativada com bloqueio do login.
+- **Banco:** `practice_records` não pode ser apagado nem editado, só anulado uma vez pela Dra. Autor e datas vêm da sessão, e o lote é único mesmo anulado. Também entram `practice_settings` e `practice_deadlines`.
+- **Lógica do v13:** portada para `src/lib/practice-records.ts` e testada com o ACT_LOG real (1.261 ciclos, 19 alarmes, 11 irregularidades).
+- **Pendente para produção:**
+  - incluir `https://dramichelletiago.com.br/convite` nas Redirect URLs do Supabase Auth;
+  - conferir o e-mail de convite, que tem limite de envio no SMTP padrão e vem em inglês.

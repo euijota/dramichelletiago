@@ -74,7 +74,8 @@ type Entry = {
 };
 
 /** Rotinas e Boas Práticas: SDBPF da RDC 1.002/2025 (arts. 110 a 113). */
-export function PracticeDocuments() {
+/** readOnly: perfil equipe (só lê versões aprovadas; RH fica de fora, pela RLS e aqui). */
+export function PracticeDocuments({ readOnly = false }: { readOnly?: boolean }) {
   const today = toISODate(new Date());
   const { data = [], isLoading, error } = useQuery({ queryKey: QUERY_KEY, queryFn: loadDocuments });
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -84,7 +85,7 @@ export function PracticeDocuments() {
   const entries = useMemo<Entry[]>(() => {
     const byKey = new Map<string, PracticeDocument[]>();
     for (const d of data) byKey.set(d.doc_key, [...(byKey.get(d.doc_key) ?? []), d]);
-    const list: Entry[] = DOC_TEMPLATES.map((t) => ({
+    const list: Entry[] = DOC_TEMPLATES.filter((t) => !readOnly || t.key !== "rh").map((t) => ({
       key: t.key,
       title: t.title,
       template: t,
@@ -96,7 +97,7 @@ export function PracticeDocuments() {
     for (const [key, title] of extras)
       list.push({ key, title, template: null, versions: byKey.get(key) ?? [] });
     return list;
-  }, [data, extraKeys]);
+  }, [data, extraKeys, readOnly]);
 
   const counts = useMemo(() => {
     const c: Record<DocStatus, number> = {
@@ -184,56 +185,66 @@ export function PracticeDocuments() {
         )}
       </div>
 
-      <form
-        className="rounded-3xl border border-dashed border-border bg-card p-4 px-5 flex flex-col sm:flex-row gap-2 sm:items-end"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          const title = newTitle.trim();
-          if (title.length < 3) return;
-          const key = customDocKey(title);
-          if (entries.some((x) => x.key === key)) {
-            toast.error("Já existe um documento com esse nome.");
-            return;
-          }
-          setExtraKeys((m) => ({ ...m, [key]: title }));
-          setNewTitle("");
-          setOpenKey(key);
-        }}
-      >
-        <label className="flex-1 space-y-1 text-xs font-semibold text-foreground">
-          Outro documento (licença, alvará, POP extra…)
-          <input
-            value={newTitle}
-            onChange={(ev) => setNewTitle(ev.target.value)}
-            maxLength={120}
-            placeholder="Ex.: Licença sanitária"
-            className="w-full min-h-11 rounded-xl border border-border bg-background px-3 text-sm font-normal"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={newTitle.trim().length < 3}
-          className="min-h-11 px-4 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+      {!readOnly && (
+        <form
+          className="rounded-3xl border border-dashed border-border bg-card p-4 px-5 flex flex-col sm:flex-row gap-2 sm:items-end"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const title = newTitle.trim();
+            if (title.length < 3) return;
+            const key = customDocKey(title);
+            if (entries.some((x) => x.key === key)) {
+              toast.error("Já existe um documento com esse nome.");
+              return;
+            }
+            setExtraKeys((m) => ({ ...m, [key]: title }));
+            setNewTitle("");
+            setOpenKey(key);
+          }}
         >
-          <Plus className="h-4 w-4" aria-hidden /> Adicionar
-        </button>
-      </form>
+          <label className="flex-1 space-y-1 text-xs font-semibold text-foreground">
+            Outro documento (licença, alvará, POP extra…)
+            <input
+              value={newTitle}
+              onChange={(ev) => setNewTitle(ev.target.value)}
+              maxLength={120}
+              placeholder="Ex.: Licença sanitária"
+              className="w-full min-h-11 rounded-xl border border-border bg-background px-3 text-sm font-normal"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={newTitle.trim().length < 3}
+            className="min-h-11 px-4 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" aria-hidden /> Adicionar
+          </button>
+        </form>
+      )}
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpenKey(null)}>
         <DialogContent className="max-w-3xl">
-          {open && <DocumentEditor key={open.key} entry={open} today={today} />}
+          {open && <DocumentEditor key={open.key} entry={open} today={today} readOnly={readOnly} />}
         </DialogContent>
       </Dialog>
     </div>
   );
 }
 
-function DocumentEditor({ entry, today }: { entry: Entry; today: string }) {
+function DocumentEditor({
+  entry,
+  today,
+  readOnly,
+}: {
+  entry: Entry;
+  today: string;
+  readOnly: boolean;
+}) {
   const queryClient = useQueryClient();
   const cur = currentVersion(entry.versions);
   const draft = draftOf(entry.versions);
   const history = entry.versions.filter((v) => v.approved_on);
-  const [editing, setEditing] = useState(!cur || !!draft);
+  const [editing, setEditing] = useState(!readOnly && (!cur || !!draft));
   const [content, setContent] = useState(
     draft?.content ?? cur?.content ?? (entry.template ? draftSkeleton(entry.template) : ""),
   );
@@ -465,13 +476,15 @@ function DocumentEditor({ entry, today }: { entry: Entry; today: string }) {
         cur && (
           <div className="space-y-3">
             <VersionBody doc={cur} />
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="min-h-11 px-5 rounded-full bg-primary text-primary-foreground text-sm font-semibold cursor-pointer"
-            >
-              Criar revisão (versão {nextVersion(entry.versions)})
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="min-h-11 px-5 rounded-full bg-primary text-primary-foreground text-sm font-semibold cursor-pointer"
+              >
+                Criar revisão (versão {nextVersion(entry.versions)})
+              </button>
+            )}
           </div>
         )
       )}

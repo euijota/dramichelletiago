@@ -20,6 +20,7 @@ test("doutora escreve, anexa e aprova um documento no celular; a revisão guarda
 
   await loginAdmin(page, admin);
   await page.getByRole("button", { name: "Boas Práticas", exact: true }).click();
+  await page.getByRole("button", { name: "Documentos", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Rotinas e Boas Práticas" })).toBeVisible();
 
   // Documento do catálogo: roteiro da RDC e rascunho com as seções.
