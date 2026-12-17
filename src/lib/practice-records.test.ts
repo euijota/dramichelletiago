@@ -3,7 +3,6 @@ import {
   compareLogs,
   comparisonText,
   deadlineState,
-  importV13Backup,
   nextWeeklyTest,
   notificationDeadline,
   notificationStatus,
@@ -21,7 +20,6 @@ const rec = (over: Partial<PracticeRecord>): PracticeRecord => ({
   lote: `L${n}`,
   data: {},
   file_path: null,
-  imported_from: null,
   created_at: `2026-12-14T10:00:0${n % 10}Z`,
   created_by_name: "ASB",
   annulled_at: null,
@@ -129,61 +127,5 @@ describe("validades e livros", () => {
   it("livros de imersão e tecido só aparecem pelo perfil", () => {
     expect(visibleBooks({}).map((b) => b.id)).not.toContain("imersao");
     expect(visibleBooks({ imersao: "sim", tecido: "sim" })).toHaveLength(11);
-  });
-});
-
-describe("importação do backup do Kit RDC v13", () => {
-  it("converte cargas, livros, logs e validades, mantendo anulações", () => {
-    const r = importV13Backup({
-      perfil: { vacuo: "sim", raiox: "nao" },
-      cargas: [
-        {
-          data: "2026-12-14",
-          lote: " L0 ",
-          equip: "Autoclave",
-          resultado: "Aprovado",
-          ib: true,
-          operador: "Ana",
-          anulado: { em: "2026-12-15T10:00:00Z", motivo: "lote errado", por: "Dra." },
-        },
-        { data: "", lote: "L9" },
-      ],
-      registros: [
-        {
-          livro: "pragas",
-          data: "2026-12-01",
-          executor: "Dedetiza",
-          documento: "123",
-          registradoEm: "x",
-        },
-        { livro: "inexistente", data: "2026-12-01" },
-      ],
-      logsAutoclave: [
-        { nome: "ACT_LOG.TXT", importadoEm: "2026-12-16T12:00:00Z", total: 1261, alarmes: [] },
-      ],
-      validades: [
-        { id: "v1", nome: "Licença sanitária", data: "2027-03-01" },
-        { id: "v2", nome: "Teste semanal", data: "2026-12-21" },
-      ],
-      migracao: 12,
-    })!;
-    expect(r.profile).toEqual({ vacuo: "sim", imersao: "nao", tecido: "nao", raiox: "nao" });
-    expect(r.rows.map((x) => x.kind)).toEqual(["carga", "livro", "log"]);
-    expect(r.rows[0]).toMatchObject({
-      lote: "L0",
-      created_by_name: "Ana",
-      annul_reason: "lote errado",
-      annulled_by_name: "Dra.",
-    });
-    expect(r.rows[1].data).toMatchObject({ executor: "Dedetiza", documento: "123", validade: "" });
-    expect(r.rows[2]).toMatchObject({ occurred_on: "2026-12-16", data: { total: 1261 } });
-    expect(r.deadlines).toEqual([{ name: "Licença sanitária", due_on: "2027-03-01" }]);
-    expect(r.skipped).toHaveLength(2);
-  });
-
-  it("recusa o que não é backup", () => {
-    expect(importV13Backup(null)).toBeNull();
-    expect(importV13Backup([])).toBeNull();
-    expect(importV13Backup({ cargas: "x" })).toBeNull();
   });
 });

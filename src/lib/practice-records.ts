@@ -1,5 +1,5 @@
-// Rotinas e Boas Práticas, Fase 2: registros da RDC 1.002/2025. A lógica vem do Kit RDC v13
-// (app avulso), já testada com o log real da autoclave. Datas em AAAA-MM-DD.
+// Rotinas e Boas Práticas, Fase 2: registros da RDC 1.002/2025. Lógica do log conferida com o
+// arquivo real da autoclave (ACT_LOG.TXT). Datas em AAAA-MM-DD.
 
 import { daysBetween } from "./practice-documents";
 
@@ -18,7 +18,6 @@ export type PracticeRecord = {
   lote: string | null;
   data: Record<string, unknown>;
   file_path: string | null;
-  imported_from: string | null;
   created_at: string;
   created_by_name: string | null;
   annulled_at: string | null;
@@ -429,161 +428,4 @@ export function deadlineState(due: string | null, today: string): DeadlineState 
   if (diff === 0) return { tone: "bad", text: "Vence hoje" };
   if (diff <= 30) return { tone: "warn", text: `Vence em ${diff} dia(s)` };
   return { tone: "ok", text: `Em dia, vence em ${diff} dias` };
-}
-
-// ---------- Importação do backup do Kit RDC v13 ----------
-
-type V13Annul = { em?: string; motivo?: string; por?: string };
-type V13Backup = {
-  perfil?: Record<string, string>;
-  cargas?: Record<string, unknown>[];
-  registros?: Record<string, unknown>[];
-  logsAutoclave?: Record<string, unknown>[];
-  validades?: { id?: string; nome?: string; data?: string }[];
-};
-
-export type ImportRow = {
-  kind: PracticeRecord["kind"];
-  book: string | null;
-  occurred_on: string;
-  lote: string | null;
-  data: Record<string, unknown>;
-  imported_from: "kit-rdc-v13";
-  created_by_name: string;
-  annulled_at: string | null;
-  annulled_by_name: string | null;
-  annul_reason: string | null;
-};
-
-export type V13Import = {
-  profile: PracticeProfile;
-  rows: ImportRow[];
-  deadlines: { name: string; due_on: string | null }[];
-  skipped: string[];
-};
-
-const isoDate = (v: unknown) =>
-  typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null;
-const sn = (v: unknown) => (v === "sim" ? "sim" : "nao") as "sim" | "nao";
-
-function annul(a: unknown) {
-  const x = (a ?? null) as V13Annul | null;
-  if (!x) return { annulled_at: null, annulled_by_name: null, annul_reason: null };
-  return {
-    annulled_at: x.em ?? new Date(0).toISOString(),
-    annulled_by_name: x.por ?? "Kit RDC v13",
-    annul_reason: (x.motivo ?? "").trim().length >= 3 ? x.motivo!.trim() : "Anulado no Kit RDC v13",
-  };
-}
-
-/** Converte o backup JSON do Kit RDC v13 em linhas para o banco. Retorna null se não for backup válido. */
-export function importV13Backup(json: unknown): V13Import | null {
-  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
-  const b = json as V13Backup;
-  for (const k of ["cargas", "registros", "logsAutoclave", "validades"] as const)
-    if (b[k] !== undefined && !Array.isArray(b[k])) return null;
-
-  const p = b.perfil ?? {};
-  const profile: PracticeProfile = {
-    vacuo: sn(p.vacuo),
-    imersao: sn(p.imersao),
-    tecido: sn(p.tecido),
-    raiox: p.raiox === "nao" ? "nao" : "sim",
-  };
-  const rows: ImportRow[] = [];
-  const skipped: string[] = [];
-  const base = { imported_from: "kit-rdc-v13" as const };
-
-  for (const c of b.cargas ?? []) {
-    const date = isoDate(c.data);
-    const lote = typeof c.lote === "string" ? c.lote.trim() : "";
-    if (!date || !lote) {
-      skipped.push(`Carga sem data ou lote (${lote || "sem lote"}).`);
-      continue;
-    }
-    rows.push({
-      ...base,
-      kind: "carga",
-      book: null,
-      occurred_on: date,
-      lote,
-      data: {
-        equip: c.equip ?? "",
-        resultado: c.resultado ?? "",
-        ib: c.ib === true,
-        bd: c.bd ?? "",
-        pacotes: c.pacotes ?? "",
-        operador: c.operador ?? "",
-        parametros: c.parametros ?? "",
-        arquivoNome: c.arquivoNome ?? "",
-        arquivoConteudo: c.arquivoConteudo ?? "",
-        registradoEm: c.registradoEm ?? null,
-      },
-      created_by_name: String(c.operador || "Kit RDC v13"),
-      ...annul(c.anulado),
-    });
-  }
-
-  for (const r of b.registros ?? []) {
-    const book = typeof r.livro === "string" ? r.livro : "";
-    if (!BOOK_BY_ID.has(book)) {
-      skipped.push(`Registro de livro desconhecido (${book || "sem livro"}).`);
-      continue;
-    }
-    const date =
-      isoDate(r.data) ??
-      isoDate(r.registradoEm) ??
-      (typeof r.competencia === "string" ? `${r.competencia}-01` : null);
-    if (!date) {
-      skipped.push(`Registro sem data no livro ${book}.`);
-      continue;
-    }
-    const data: Record<string, unknown> = {};
-    for (const fld of BOOK_BY_ID.get(book)!.fields) data[fld.key] = r[fld.key] ?? "";
-    data.registradoEm = r.registradoEm ?? null;
-    rows.push({
-      ...base,
-      kind: "livro",
-      book,
-      occurred_on: date,
-      lote: null,
-      data,
-      created_by_name: "Kit RDC v13",
-      ...annul(r.anulado),
-    });
-  }
-
-  for (const l of b.logsAutoclave ?? []) {
-    const date = isoDate(l.importadoEm);
-    if (!date || typeof l.total !== "number") {
-      skipped.push(`Log da autoclave sem data ou total (${String(l.nome ?? "")}).`);
-      continue;
-    }
-    rows.push({
-      ...base,
-      kind: "log",
-      book: null,
-      occurred_on: date,
-      lote: null,
-      data: {
-        nome: l.nome ?? "",
-        linhas: l.linhas,
-        total: l.total,
-        contadores: l.contadores,
-        porCodigo: l.porCodigo,
-        alarmes: l.alarmes,
-        irreg: l.irreg,
-        importadoEm: l.importadoEm,
-      },
-      created_by_name: "Kit RDC v13",
-      ...annul(l.anulado),
-    });
-  }
-
-  // O teste semanal (v2) é calculado das cargas; não vira validade.
-  const deadlines = (b.validades ?? [])
-    .filter((v) => v.id !== "v2" && typeof v.nome === "string" && v.nome.trim().length >= 2)
-    .map((v) => ({ name: v.nome!.trim(), due_on: isoDate(v.data) }));
-
-  return { profile, rows, deadlines, skipped };
 }

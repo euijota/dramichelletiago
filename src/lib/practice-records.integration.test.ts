@@ -49,17 +49,18 @@ beforeAll(async () => {
     "20261217154544_practice_documents.sql",
     "20261217171342_staff_role.sql",
     "20261217171422_practice_records.sql",
+    "20261217180757_practice_records_no_import.sql",
   ])
     await db.exec(await readFile(`supabase/migrations/${f}`, "utf8"));
   await db.exec(`INSERT INTO user_roles VALUES
     ('${ADMIN}', 'admin'), ('${STAFF}', 'staff'), ('${PATIENT}', 'patient');`);
 });
 
-const carga = (uid: string, lote: string, extra = "", name = "Fulana ASB") =>
+const carga = (uid: string, lote: string, name = "Fulana ASB") =>
   as<{ id: string; created_by_name: string }>(
     uid,
-    `INSERT INTO practice_records(kind, occurred_on, lote, data${extra ? ", imported_from, annulled_at, annul_reason" : ""})
-     VALUES ('carga', '2026-12-17', $1, '{"resultado":"Aprovado"}'${extra}) RETURNING id, created_by_name`,
+    `INSERT INTO practice_records(kind, occurred_on, lote, data)
+     VALUES ('carga', '2026-12-17', $1, '{"resultado":"Aprovado"}') RETURNING id, created_by_name`,
     [lote],
     name,
   );
@@ -73,7 +74,7 @@ describe("registros da RDC no banco", () => {
 
   it("nome alterado pela própria pessoa (user_metadata) não vale como autor", async () => {
     await db.exec("SELECT set_config('test.forged', 'Dra. Michelle', false)");
-    const [row] = await carga(STAFF, "L-FORJA", "", "");
+    const [row] = await carga(STAFF, "L-FORJA", "");
     expect(row.created_by_name).toBe("x@example.test");
   });
 
@@ -115,25 +116,16 @@ describe("registros da RDC no banco", () => {
     await expect(carga(ADMIN, "L-002")).rejects.toThrow();
   });
 
-  it("só admin importa do v13, e a importação guarda a anulação antiga", async () => {
-    const extra = ", 'kit-rdc-v13', '2026-12-01T10:00:00Z', 'motivo antigo'";
-    await expect(carga(STAFF, "L-IMP1", extra)).rejects.toThrow(/row-level security/);
-    await carga(ADMIN, "L-IMP1", extra);
-    const [r] = await as<{ annul_reason: string }>(
-      ADMIN,
-      "SELECT annul_reason FROM practice_records WHERE lote = 'L-IMP1'",
-    );
-    expect(r.annul_reason).toBe("motivo antigo");
-    // Sem importação, anulação no insert é ignorada.
+  it("anulação e autor enviados no lançamento são ignorados", async () => {
     await as(
       ADMIN,
-      "INSERT INTO practice_records(kind, occurred_on, lote, annulled_at, annul_reason) VALUES ('carga', '2026-12-17', 'L-X', now(), 'xxx')",
+      "INSERT INTO practice_records(kind, occurred_on, lote, annulled_at, annul_reason, created_by_name) VALUES ('carga', '2026-12-17', 'L-X', now(), 'xxx', 'Outra pessoa')",
     );
-    const [x] = await as<{ annulled_at: string | null }>(
+    const [x] = await as<{ annulled_at: string | null; created_by_name: string }>(
       ADMIN,
-      "SELECT annulled_at FROM practice_records WHERE lote = 'L-X'",
+      "SELECT annulled_at, created_by_name FROM practice_records WHERE lote = 'L-X'",
     );
-    expect(x.annulled_at).toBeNull();
+    expect(x).toEqual({ annulled_at: null, created_by_name: "Fulana ASB" });
   });
 
   it("paciente não vê nem lança nada", async () => {

@@ -366,3 +366,9 @@
 - **Pendente para produção:**
   - incluir `https://dramichelletiago.com.br/convite` nas Redirect URLs do Supabase Auth;
   - conferir o e-mail de convite, que tem limite de envio no SMTP padrão e vem em inglês.
+
+## 2026-12-17 — Só Rotinas e Boas Práticas: o Kit RDC deixa de existir
+
+- **O quê:** sai a importação do backup do app avulso (tela, lógica, testes e a coluna `imported_from`, migration `20261217180757`). O artifact "Kit RDC" do claude.ai foi apagado.
+- **Por quê:** o responsável do projeto decidiu que só Rotinas e Boas Práticas existe. Não havia registros reais no app avulso, então o consultório começa do zero no sistema.
+- **Efeito no banco:** todo registro passa a ter autor da sessão. Não há mais anulação nem autor pré-preenchidos.

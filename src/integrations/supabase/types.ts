@@ -1391,7 +1391,6 @@ export type Database = {
           data: Json;
           file_path: string | null;
           id: string;
-          imported_from: string | null;
           kind: string;
           lote: string | null;
           occurred_on: string;
@@ -1408,7 +1407,6 @@ export type Database = {
           data?: Json;
           file_path?: string | null;
           id?: string;
-          imported_from?: string | null;
           kind: string;
           lote?: string | null;
           occurred_on: string;
@@ -1425,7 +1423,6 @@ export type Database = {
           data?: Json;
           file_path?: string | null;
           id?: string;
-          imported_from?: string | null;
           kind?: string;
           lote?: string | null;
           occurred_on?: string;

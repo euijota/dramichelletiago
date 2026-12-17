@@ -4,7 +4,7 @@
 
 Nova aba do painel, **Rotinas e Boas Práticas**. Ela guarda a Série de Documentos de Boas Práticas de Funcionamento (SDBPF), exigida pela RDC Anvisa 1.002/2025 (arts. 110 a 113).
 
-É a pasta que a vigilância sanitária pede para ver. Até agora existia só no app avulso "Kit RDC" (HTML no aparelho). Esta fase leva os documentos para o sistema, com login e dados no Supabase, e o mesmo conteúdo fica disponível no celular e no computador.
+É a pasta que a vigilância sanitária pede para ver, com login e dados no Supabase, disponível no celular e no computador. Rotinas e Boas Práticas é a única ferramenta do consultório para isso: o app avulso anterior foi descontinuado.
 
 ## Por quê
 
@@ -29,7 +29,7 @@ Nova aba do painel, **Rotinas e Boas Práticas**. Ela guarda a Série de Documen
 
 ## Fora do escopo (próximas fases)
 
-- **Fase 2:** registros (cargas da autoclave, livros, validades, log do pen-drive) e importação do backup do Kit RDC v13. Até lá, os registros continuam no v13.
+- **Fase 2:** registros (cargas da autoclave, livros, validades, log do pen-drive).
 - **Fase 3:** checklist dos 51 itens e relatório para a vigilância.
 - **Perfil "equipe":** hoje só o administrador acessa, e a ASB não usa esta área.
 
@@ -56,13 +56,13 @@ Nova aba do painel, **Rotinas e Boas Práticas**. Ela guarda a Série de Documen
 
 ## O quê
 
-- **Registros:** os registros do dia a dia, que antes ficavam no Kit RDC v13.
+- **Registros:** os registros do dia a dia da RDC.
   - Cargas da autoclave (arts. 88 a 92), com indicador biológico, Bowie & Dick (quando a autoclave tem bomba de vácuo), parâmetros, relação dos pacotes, operador e arquivo do ciclo.
-  - Os 11 livros de registro do v13. Imersão e tecido só aparecem conforme as rotinas do consultório.
+  - 11 livros de registro. Imersão e tecido só aparecem conforme as rotinas do consultório.
   - Log do pen-drive da autoclave, com a comparação entre ciclos e cargas.
   - Validades. O teste semanal é calculado das cargas (art. 89).
 - **Avisos no topo:** teste semanal, notificação de eventos adversos do mês anterior (art. 120) e validades vencendo em 30 dias.
-- **Importação do backup do v13:** de uma vez, tudo ou nada, uma única vez, com as anulações antigas.
+- **Sem importação de dados antigos:** o consultório começa do zero no sistema (decisão de 17/12/2026).
 
 ## Perfil "equipe" (`staff`), decidido com o responsável do projeto
 

@@ -2,12 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { importV13Backup, type PracticeProfile, type V13Import } from "@/lib/practice-records";
+import type { PracticeProfile } from "@/lib/practice-records";
 import { inviteStaff, listStaff, renewStaffLink, revokeStaff } from "@/lib/staff-accounts";
 import { cn } from "@/lib/utils";
 import {
-  DEADLINES_KEY,
-  RECORDS_KEY,
   SETTINGS_KEY,
   cardClass,
   ghostBtn,
@@ -17,13 +15,12 @@ import {
   primaryBtn,
 } from "./PracticeRecords";
 
-/** Só da Dra.: equipe com acesso, perfil do consultório e importação do Kit RDC v13. */
+/** Só da Dra.: equipe com acesso e rotinas do consultório. */
 export function PracticeAdmin() {
   return (
     <div className="space-y-5">
       <StaffManager />
       <ProfileForm />
-      <ImportV13 />
     </div>
   );
 }
@@ -281,119 +278,6 @@ function ProfileForm() {
       >
         Salvar rotinas
       </button>
-    </section>
-  );
-}
-
-function ImportV13() {
-  const qc = useQueryClient();
-  const [preview, setPreview] = useState<{ file: string; data: V13Import } | null>(null);
-  const run = useMutation({
-    mutationFn: async (imp: V13Import) => {
-      const { count, error: e0 } = await supabase
-        .from("practice_records")
-        .select("id", { count: "exact", head: true })
-        .not("imported_from", "is", null);
-      if (e0) throw new Error(e0.message);
-      if (count)
-        throw new Error(
-          "O backup do Kit RDC já foi importado antes. Importar de novo duplicaria os registros.",
-        );
-      // Um único INSERT: ou entra o backup inteiro, ou nada (um lote repetido barra tudo).
-      // ponytail: um pedido só; se o backup passar de alguns MB (arquivos de ciclo), dividir.
-      if (imp.rows.length) {
-        const { error } = await supabase.from("practice_records").insert(imp.rows as never);
-        if (error)
-          throw new Error(
-            error.code === "23505"
-              ? "Um lote do backup já existe no sistema. Nada foi importado."
-              : `Nada foi importado: ${error.message}`,
-          );
-      }
-      if (imp.deadlines.length) {
-        const { error } = await supabase.from("practice_deadlines").insert(imp.deadlines);
-        if (error) throw new Error(error.message);
-      }
-      const { error } = await supabase
-        .from("practice_settings")
-        .upsert({ id: 1, profile: imp.profile, updated_at: new Date().toISOString() });
-      if (error) throw new Error(error.message);
-    },
-    onSuccess: () => {
-      toast.success("Backup importado.");
-      setPreview(null);
-      return Promise.all(
-        [RECORDS_KEY, DEADLINES_KEY, SETTINGS_KEY].map((queryKey) =>
-          qc.invalidateQueries({ queryKey }),
-        ),
-      );
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const count = (k: string) => preview?.data.rows.filter((r) => r.kind === k).length ?? 0;
-
-  return (
-    <section className={cn(cardClass, "space-y-4")}>
-      <div>
-        <h3 className="text-sm font-bold text-foreground">Importar o backup do Kit RDC v13</h3>
-        <p className="text-xs text-muted-foreground">
-          No Kit RDC, use "Exportar backup" e escolha aqui o arquivo .json. Cargas, livros, logs,
-          validades e rotinas vêm com as anulações. Depois disso, lance tudo só aqui.
-        </p>
-      </div>
-      <input
-        type="file"
-        accept=".json,application/json"
-        aria-label="Arquivo de backup do Kit RDC"
-        className="block text-xs"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          try {
-            const data = importV13Backup(JSON.parse(await f.text()));
-            if (!data) throw new Error();
-            setPreview({ file: f.name, data });
-          } catch {
-            toast.error("Este arquivo não é um backup do Kit RDC.");
-          }
-        }}
-      />
-      {preview && (
-        <div className="rounded-2xl border border-border bg-muted/40 p-4 text-xs space-y-2">
-          <p className="font-semibold text-sm">{preview.file}</p>
-          <p>
-            {count("carga")} carga(s), {count("livro")} registro(s) de livro, {count("log")} log(s)
-            e {preview.data.deadlines.length} validade(s).
-          </p>
-          {preview.data.skipped.length > 0 && (
-            <div>
-              <p className="font-semibold text-amber-800 dark:text-amber-300">
-                {preview.data.skipped.length} item(ns) não serão importados:
-              </p>
-              <ul className="list-disc pl-5">
-                {preview.data.skipped.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={run.isPending}
-              onClick={() => run.mutate(preview.data)}
-              className={primaryBtn}
-            >
-              {run.isPending ? "Importando…" : "Importar"}
-            </button>
-            <button type="button" onClick={() => setPreview(null)} className={ghostBtn}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

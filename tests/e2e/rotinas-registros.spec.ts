@@ -3,7 +3,7 @@ import { expect, test, devices, type Page } from "@playwright/test";
 import { createAdmin, db, loginAdmin } from "./helpers";
 
 // Rotinas e Boas Práticas, Fase 2: equipe convidada lança registros no celular; a Dra. anula,
-// configura e importa o backup do Kit RDC v13.
+// configura e desativa a equipe.
 
 const mobile = { ...devices["Pixel 7"], viewport: { width: 375, height: 812 } };
 const PORT = 5180;
@@ -201,89 +201,6 @@ test("Dra. anula com motivo, configura a rotina e desativa a equipe", async ({ b
 
   await page.getByRole("button", { name: "Registros" }).click();
   await expect(page.getByLabel(/Bowie & Dick/)).toBeVisible();
-
-  expect(errors).toEqual([]);
-  await context.close();
-});
-
-test("Dra. importa o backup do Kit RDC v13 uma única vez", async ({ browser }) => {
-  const { count } = await db
-    .from("practice_records")
-    .select("id", { count: "exact", head: true })
-    .not("imported_from", "is", null);
-  test.skip(!!count, "O banco local já tem uma importação (rode `supabase db reset`).");
-
-  const backup = {
-    perfil: { vacuo: "sim", imersao: "sim", tecido: "nao", raiox: "sim" },
-    cargas: [
-      {
-        data: "2026-12-10",
-        lote: "V13-L1",
-        equip: "Autoclave",
-        resultado: "Aprovado",
-        ib: true,
-        operador: "Ana",
-        parametros: "134 °C",
-        pacotes: "Kit",
-      },
-      {
-        data: "2026-12-11",
-        lote: "V13-L2",
-        equip: "Autoclave",
-        resultado: "Aprovado",
-        ib: false,
-        operador: "Ana",
-        parametros: "134 °C",
-        pacotes: "Kit",
-        anulado: { em: "2026-12-11T15:00:00Z", motivo: "lote errado", por: "Dra. Michelle" },
-      },
-    ],
-    registros: [
-      {
-        id: "r1",
-        livro: "pragas",
-        data: "2026-12-01",
-        executor: "Dedetiza Ltda",
-        documento: "CERT-9",
-        registradoEm: "2026-12-01T10:00:00Z",
-      },
-    ],
-    logsAutoclave: [],
-    validades: [{ id: "v1", nome: "Licença sanitária V13", data: "2027-05-01" }],
-    migracao: 12,
-  };
-  const admin = await createAdmin();
-  const context = await browser.newContext(mobile);
-  const page = await context.newPage();
-  const errors = watchErrors(page);
-  await loginAdmin(page, admin);
-  await page.getByRole("button", { name: "Boas Práticas", exact: true }).click();
-  await page.getByRole("button", { name: "Equipe e configurações" }).click();
-  const file = {
-    name: "backup-kit-rdc1002.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(backup)),
-  };
-  await page.getByLabel("Arquivo de backup do Kit RDC").setInputFiles(file);
-  await expect(
-    page.getByText("2 carga(s), 1 registro(s) de livro, 0 log(s) e 1 validade(s)."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Importar", exact: true }).click();
-  await expect(page.getByText("Backup importado.")).toBeVisible();
-
-  await page.getByRole("button", { name: "Registros" }).click();
-  const anulada = page.getByRole("listitem").filter({ hasText: "Lote V13-L2" });
-  await expect(anulada.getByText(/lote errado/)).toBeVisible();
-  await expect(anulada.getByText(/importado do Kit RDC v13/)).toBeVisible();
-  // Perfil veio junto: imersão liga o livro do desinfetante.
-  await page.getByRole("tab", { name: "Livros de registro" }).click();
-  await expect(page.getByLabel("Livro").locator("option", { hasText: /imersão/ })).toHaveCount(1);
-
-  // Segunda importação é recusada.
-  await page.getByRole("button", { name: "Equipe e configurações" }).click();
-  await page.getByLabel("Arquivo de backup do Kit RDC").setInputFiles(file);
-  await page.getByRole("button", { name: "Importar", exact: true }).click();
-  await expect(page.getByText(/já foi importado antes/)).toBeVisible();
 
   expect(errors).toEqual([]);
   await context.close();

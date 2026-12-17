@@ -37,7 +37,7 @@ export const SETTINGS_KEY = ["practice-settings"];
 export const DEADLINES_KEY = ["practice-deadlines"];
 const BUCKET = "practice-documents";
 const COLS =
-  "id, kind, book, occurred_on, lote, data, file_path, imported_from, created_at, created_by_name, annulled_at, annulled_by_name, annul_reason";
+  "id, kind, book, occurred_on, lote, data, file_path, created_at, created_by_name, annulled_at, annulled_by_name, annul_reason";
 const MAX_TEXT_FILE = 256 * 1024;
 
 export const inputClass =
@@ -343,7 +343,6 @@ function RecordMeta({ r }: { r: PracticeRecord }) {
   return (
     <p className="text-[11px] text-muted-foreground">
       Lançado em {dateTime(r.created_at)} por {r.created_by_name ?? "-"}
-      {r.imported_from ? " (importado do Kit RDC v13)" : ""}
     </p>
   );
 }
