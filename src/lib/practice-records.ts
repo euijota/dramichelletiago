@@ -4,10 +4,27 @@
 import { daysBetween } from "./practice-documents";
 
 export type PracticeProfile = {
+  // Rotinas (mudam os registros e o checklist)
   vacuo?: "sim" | "nao";
   imersao?: "sim" | "nao";
   tecido?: "sim" | "nao";
   raiox?: "sim" | "nao";
+  consultorios?: string;
+  dentistas?: string;
+  processamento?: "interno" | "terceirizado";
+  compartilhado?: "sim" | "nao";
+  /** Já funcionava em 16/12/2025 (liminar do Capítulo III). */
+  anterior?: "sim" | "nao";
+  // Identificação (cabeçalho do relatório)
+  nome?: string;
+  doc?: string;
+  endereco?: string;
+  licenca?: string;
+  rl?: string;
+  rt?: string;
+  rtCro?: string;
+  sub?: string;
+  subCro?: string;
 };
 
 export type PracticeRecord = {

@@ -1357,6 +1357,27 @@ export type Database = {
           },
         ];
       };
+      practice_checklist: {
+        Row: {
+          item_id: number;
+          status: string;
+          updated_at: string;
+          updated_by_name: string | null;
+        };
+        Insert: {
+          item_id: number;
+          status: string;
+          updated_at?: string;
+          updated_by_name?: string | null;
+        };
+        Update: {
+          item_id?: number;
+          status?: string;
+          updated_at?: string;
+          updated_by_name?: string | null;
+        };
+        Relationships: [];
+      };
       practice_deadlines: {
         Row: {
           created_at: string;
