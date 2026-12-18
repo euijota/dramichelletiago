@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { timingSafeEqual } from "node:crypto";
 import { executeConfirmationReminders } from "@/lib/cron-reminders";
 
 export const Route = createFileRoute("/api/cron/confirmation-20h")({
@@ -7,8 +8,13 @@ export const Route = createFileRoute("/api/cron/confirmation-20h")({
       GET: async ({ request }) => {
         // Validação de segurança com CRON_SECRET (fail-closed: sem segredo, recusa qualquer chamada)
         const cronSecret = process.env.CRON_SECRET;
-        const authHeader = request.headers.get("authorization");
-        if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+        const actual = Buffer.from(request.headers.get("authorization") || "");
+        const expected = Buffer.from(`Bearer ${cronSecret}`);
+        if (
+          !cronSecret ||
+          actual.length !== expected.length ||
+          !timingSafeEqual(actual, expected)
+        ) {
           return new Response(JSON.stringify({ error: "Unauthorized" }), {
             status: 401,
             headers: { "Content-Type": "application/json" },

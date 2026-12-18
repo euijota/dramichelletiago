@@ -23,6 +23,7 @@ import {
   draftSkeleton,
   formatDateBR,
   nextVersion,
+  attachmentType,
   storagePath,
   type DocStatus,
   type DocTemplate,
@@ -261,7 +262,7 @@ function DocumentEditor({
         const path = storagePath(entry.key, file.name, crypto.randomUUID());
         const up = await supabase.storage
           .from(BUCKET)
-          .upload(path, file, { contentType: file.type || undefined });
+          .upload(path, file, { contentType: attachmentType(file.name, file.type) });
         if (up.error) throw new Error(`Anexo não enviado: ${up.error.message}`);
         file_path = path;
         file_name = file.name;
