@@ -413,5 +413,24 @@ export function storagePath(docKey: string, fileName: string, id: string) {
   return `${docKey}/${id}${ext ? `.${ext}` : ""}`;
 }
 
+const TYPES_BY_EXT: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+/**
+ * Tipo do anexo para o bucket: o do navegador ou, se vier vazio (HEIC em alguns
+ * aparelhos), o da extensão. Desconhecido vira octet-stream, que o bucket recusa.
+ */
+export function attachmentType(fileName: string, browserType: string) {
+  const ext = fileName.slice(fileName.lastIndexOf(".") + 1).toLowerCase();
+  return browserType || TYPES_BY_EXT[ext] || "application/octet-stream";
+}
+
 /** AAAA-MM-DD → DD/MM/AAAA (o ano importa: prazos de 2 anos). */
 export const formatDateBR = (iso: string) => iso.split("-").reverse().join("/");

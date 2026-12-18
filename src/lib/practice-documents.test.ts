@@ -6,6 +6,7 @@ import {
   draftSkeleton,
   formatDateBR,
   nextVersion,
+  attachmentType,
   storagePath,
   type PracticeDocument,
 } from "./practice-documents";
@@ -72,6 +73,12 @@ describe("versões e nomes", () => {
   it("arquivo vai para o bucket sem o nome original", () => {
     expect(storagePath("pgrss", "PGRSS assinado (final).PDF", "abc")).toBe("pgrss/abc.pdf");
     expect(storagePath("pgrss", "sem-extensao", "abc")).toBe("pgrss/abc");
+  });
+
+  it("tipo do anexo vem da extensão quando o navegador não informa", () => {
+    expect(attachmentType("foto.HEIC", "")).toBe("image/heic");
+    expect(attachmentType("doc.pdf", "application/pdf")).toBe("application/pdf");
+    expect(attachmentType("planilha.xlsx", "")).toBe("application/octet-stream");
   });
 
   it("rascunho começa com as seções do roteiro", () => {
