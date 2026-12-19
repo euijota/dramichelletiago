@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   EVIDENCE_AREAS,
   evidenceLinks,
+  evidenceSearchHref,
   evidenceReferences,
   evidenceTopics,
 } from "./clinical-evidence";
 
 describe("Biblioteca Clínica", () => {
-  it("exibe ao menos um tema de estudo nas três áreas", () => {
+  it("mantém temas opcionais por área e exclui o atalho de terceiro molar", () => {
     for (const area of EVIDENCE_AREAS) {
-      expect(evidenceTopics(area).length).toBeGreaterThan(0);
       expect(evidenceTopics(area).every((topic) => topic.area === area)).toBe(true);
     }
+    expect(evidenceTopics("Laserterapia")).toEqual([]);
+    expect(evidenceLinks("laser-terceiro-molar")).toBeNull();
   });
 
   it("envia somente termos predefinidos e filtra a BVS pela BBO", () => {
@@ -26,6 +28,33 @@ describe("Biblioteca Clínica", () => {
     expect(bbo.searchParams.get("filter[db][]")).toBe("BBO");
     expect(bbo.searchParams.get("q")).toBe(links.bbo.query);
     expect(evidenceLinks("nome-cpf-ou-identificador-de-prontuario")).toBeNull();
+  });
+
+  it("envia os termos livres exatamente como digitados, sem filtro obrigatório por área", () => {
+    const query = 'fotobiomodulação & ("aftas" OR mucosite)';
+    const pubmed = new URL(evidenceSearchHref("pubmed", "  " + query + "  ")!);
+    expect(pubmed.origin).toBe("https://pubmed.ncbi.nlm.nih.gov");
+    expect([...pubmed.searchParams.entries()]).toEqual([["term", query]]);
+    const bbo = new URL(evidenceSearchHref("bbo", query)!);
+    expect(bbo.origin).toBe("https://pesquisa.bvsalud.org");
+    expect(bbo.searchParams.get("filter[db][]")).toBe("BBO");
+    expect(bbo.searchParams.get("q")).toBe(query);
+  });
+
+  it("recusa busca vazia, longa demais ou com identificadores óbvios", () => {
+    for (const term of [
+      "   ",
+      "a".repeat(301),
+      "teste+ficticio@example.com",
+      "000.000.000-00",
+      "00000000000",
+      "(00) 00000-0000",
+      "00 00000-0000",
+      "+55 00 00000 0000",
+    ]) {
+      expect(evidenceSearchHref("pubmed", term)).toBeNull();
+      expect(evidenceSearchHref("bbo", term)).toBeNull();
+    }
   });
 
   it("separa diretrizes por área e inclui revisões em todas", () => {

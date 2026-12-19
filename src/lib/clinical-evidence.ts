@@ -9,7 +9,7 @@ type Topic = {
   bbo: string;
 };
 
-// Somente temas públicos pré-definidos. Nunca derivar termos dos dados do prontuário.
+// Atalhos opcionais. Nunca derivar termos dos dados do prontuário.
 const topics: Topic[] = [
   {
     id: "carie-infantil",
@@ -25,13 +25,6 @@ const topics: Topic[] = [
     label: "Bruxismo do sono em adultos e placa oclusal",
     pubmed: '"sleep bruxism" AND ("occlusal splint" OR "occlusal splints") AND adult',
     bbo: '("bruxismo do sono" OR bruxismo) AND ("placa oclusal" OR "placa estabilizadora" OR "occlusal splint")',
-  },
-  {
-    id: "laser-terceiro-molar",
-    area: "Laserterapia",
-    label: "Fotobiomodulação e dor após extração de terceiro molar",
-    pubmed: '("photobiomodulation" OR "low-level laser therapy") AND "third molar" AND pain',
-    bbo: '(fotobiomodulação OR "terapia a laser" OR photobiomodulation) AND ("terceiro molar" OR "third molar")',
   },
 ];
 
@@ -83,17 +76,39 @@ export function evidenceReferences(area: EvidenceArea) {
   return references.filter((reference) => reference.area === area || reference.area === "Todas");
 }
 
+export const EVIDENCE_QUERY_MAX_LENGTH = 300;
+type EvidenceSource = "pubmed" | "bbo";
+
+// Barreira para alguns identificadores óbvios, não um anonimimizador.
+const obviousIdentifier =
+  /[\w.%+-]+@[\w.-]+\.[a-z]{2,}|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{10,14}\b|(?:\+55[ .-]?)?(?:\(\d{2}\)|\b\d{2})[ .-]?\d{4,5}[ .-]?\d{4}\b/i;
+
+function buildEvidenceHref(source: EvidenceSource, terms: string) {
+  if (source === "pubmed") {
+    const url = new URL("https://pubmed.ncbi.nlm.nih.gov/");
+    url.searchParams.set("term", terms);
+    return url.href;
+  }
+  const url = new URL("https://pesquisa.bvsalud.org/portal/");
+  url.searchParams.set("lang", "pt");
+  url.searchParams.set("filter[db][]", "BBO");
+  url.searchParams.set("q", terms);
+  return url.href;
+}
+
+export function evidenceSearchHref(source: EvidenceSource, input: string) {
+  const terms = input.trim();
+  if (!terms || terms.length > EVIDENCE_QUERY_MAX_LENGTH || obviousIdentifier.test(terms)) {
+    return null;
+  }
+  return buildEvidenceHref(source, terms);
+}
+
 export function evidenceLinks(topicId: string) {
   const topic = topics.find((item) => item.id === topicId);
   if (!topic) return null;
-  const pubmed = new URL("https://pubmed.ncbi.nlm.nih.gov/");
-  pubmed.searchParams.set("term", topic.pubmed);
-  const bbo = new URL("https://pesquisa.bvsalud.org/portal/");
-  bbo.searchParams.set("lang", "pt");
-  bbo.searchParams.set("filter[db][]", "BBO");
-  bbo.searchParams.set("q", topic.bbo);
   return {
-    pubmed: { query: topic.pubmed, href: pubmed.href },
-    bbo: { query: topic.bbo, href: bbo.href },
+    pubmed: { query: topic.pubmed, href: buildEvidenceHref("pubmed", topic.pubmed) },
+    bbo: { query: topic.bbo, href: buildEvidenceHref("bbo", topic.bbo) },
   };
 }
