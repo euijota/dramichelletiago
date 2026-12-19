@@ -117,6 +117,7 @@ import { archiveClinical, logClinicalAccess } from "@/lib/clinical-archive";
 import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
 import { AnamnesisInbox } from "@/components/clinical/AnamnesisInbox";
 import { AccessHistory } from "@/components/clinical/AccessHistory";
+import { ClinicalEvidenceDialog } from "./ClinicalEvidenceDialog";
 
 export interface Patient {
   id: string;
@@ -2270,6 +2271,7 @@ export function PatientsManager({
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <ClinicalEvidenceDialog />
             <button
               onClick={() => handleExportPatientLgpd(selectedPatient)}
               disabled={isExportingLgpd}
