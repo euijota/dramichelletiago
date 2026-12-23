@@ -383,3 +383,11 @@
 - **Checklist:** marca N/A sozinho conforme o perfil. A liminar de 13/12/2026 tira 8 itens do Capítulo III da porcentagem.
 - **Banco:** `practice_checklist`, migration `20261217183702`.
 - **Interface:** a seção se chama "Relatório RDC" para não confundir com a aba "Relatórios" da agenda.
+
+## 2026-12-22 — Relato do atendimento
+
+- **O quê:** "Contar atendimento" no prontuário transforma o relato da Dra. em odontograma, evolução, orçamento, pagamento, alerta e retorno, sempre depois da revisão dela. Spec: `docs/spec-relato-atendimento.md`.
+- **Leitura por regras** (`src/lib/visit-narrative.ts`), sem IA: não há custo nem envio do prontuário a terceiros. A escolha do item da tabela reaproveita o ditado (`parseOdontogramVoiceInput`).
+- **Sem migration:** a gravação é em etapas (`src/lib/visit-narrative-save.ts`), com ids gerados na tela, e pode ser repetida sem duplicar.
+- **Uma evolução por relato**, com o nome do que foi feito no título. É o que mantém o retorno de 6 meses após limpeza.
+- **Parcelamento só no cartão:** a aprovação de orçamento segue lançando o valor inteiro como pago. Não existe parcela a receber do paciente, então não há controle de parcelas.
