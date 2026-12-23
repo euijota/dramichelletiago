@@ -316,6 +316,7 @@ const ALPHABET = [
 
 interface PatientsManagerProps {
   initialPatientId?: string | null;
+  initialTab?: ClinicorpTab;
   onPatientLoaded?: () => void;
   hideTopBar?: boolean;
   onSelectedPatientChange?: (patient: Patient | null) => void;
@@ -323,6 +324,7 @@ interface PatientsManagerProps {
 
 export function PatientsManager({
   initialPatientId,
+  initialTab = "visao_geral",
   onPatientLoaded,
   hideTopBar = false,
   onSelectedPatientChange,
@@ -552,11 +554,11 @@ export function PatientsManager({
       .then(({ data: p }) => {
         if (p) {
           setSelectedPatient(p as Patient);
-          setActiveTab("visao_geral");
+          setActiveTab(initialTab);
         }
         if (onPatientLoaded) onPatientLoaded();
       });
-  }, [initialPatientId, onPatientLoaded]);
+  }, [initialPatientId, initialTab, onPatientLoaded]);
 
   function openCreatePatientModal() {
     setPatientForm({
