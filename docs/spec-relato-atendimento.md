@@ -10,13 +10,21 @@ Hoje esses registros ficam em abas diferentes. A ideia veio da análise do siste
 
 ## Regras
 
-- **Nada é gravado antes da revisão.** O relato é lido no navegador por regras fixas, sem IA e sem enviar o texto a terceiros. O botão Ditar usa o reconhecimento de voz do navegador, como o ditado que já existe.
+- **Nada é gravado antes da revisão.** Por padrão, o relato é lido no navegador por regras fixas, sem enviar o texto a terceiros. A leitura por IA é opcional (abaixo). O botão Ditar usa o reconhecimento de voz do navegador, como o ditado que já existe.
 - **Sempre no prontuário aberto.** O sistema não escolhe o paciente pelo nome. Se o relato citar outra pessoa, aparece um aviso. O rascunho some ao trocar de paciente.
 - **Sem passos clínicos inventados.** A evolução leva o texto da Dra. e a lista de procedimentos, sem o texto-modelo da tabela.
 - **Sem duplicar o plano.** Procedimento em aberto no mesmo dente é atualizado. O que já está planejado não se repete nem entra em novo orçamento.
 - **Alertas de saúde só somam** e são gravados primeiro. Se falharem, nada mais é gravado.
 - **Falha no meio:** "Salvar o restante" continua de onde parou. Ids fixos e a chave de idempotência do pagamento evitam duplicidade.
 - **Retorno:** a data dita pela Dra. substitui o alerta atual, inclusive o automático de 6 meses após limpeza.
+
+## Leitura por IA (opcional)
+
+- **Desligada por padrão.** Só funciona com `ANTHROPIC_API_KEY` e `VISIT_AI_ENABLED=true` no servidor. O segundo registra que a Dra. autorizou o envio.
+- **Só organiza.** Não diagnostica, não sugere tratamento e não grava. O resultado cai na mesma revisão.
+- **Dados mínimos.** Antes do envio saem o nome do paciente e do responsável, CPF, telefone e e-mail. Vão o texto e os nomes da tabela de procedimentos, sem preços. A tela avisa que a IA está em uso.
+- **Conferido pelo painel.** Preço, contagem de faces e data de retorno são calculados aqui. Dente que não foi dito recebe aviso. Alergia achada pelas regras nunca se perde.
+- **Se falhar,** as regras assumem e a tela avisa. O conteúdo do relato nunca vai para o log.
 
 ## Critérios de aceite
 

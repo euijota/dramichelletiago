@@ -398,3 +398,10 @@
 - **Só leitura:** a tela não grava nada. "Registrar" abre a ficha, onde fica o "Contar atendimento".
 - **Datas:** `clinical_records.record_date` tem hora e vem em UTC. O dia mostrado é sempre o de Belém.
 - **Retorno de menor:** a mensagem é para o responsável, quando ele está no cadastro.
+
+## 2026-12-22 — Leitura do relato por IA (desligada)
+
+- **O quê:** o "Contar atendimento" pode usar a API do Claude para organizar o texto. Spec: `docs/spec-relato-atendimento.md`.
+- **Duas travas:** a chave e `VISIT_AI_ENABLED=true`. Cadastrar a chave não basta: relato é dado de saúde e a Dra. precisa autorizar o envio.
+- **Quem calcula é o painel:** a IA não recebe nem devolve preço de tabela. As regras locais continuam como reserva e como segunda conferência de alergias.
+- **Pendente:** autorização da Dra., contrato de dados da Anthropic e validação jurídica (inventário LGPD, operação 15).

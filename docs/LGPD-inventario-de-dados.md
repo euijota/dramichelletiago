@@ -22,6 +22,7 @@
 | 12 | Rotinas e Boas Práticas (SDBPF, RDC 1.002/2025) | Equipe e responsáveis do consultório; terceirizados | Texto dos POPs, protocolos e planos; anexos (PDF assinado, licenças, contratos). No item II podem entrar fichas funcionais, formação e **saúde ocupacional dos funcionários** | Cumprir a RDC e mostrar à vigilância sanitária | Art. 7º, II; dados de saúde: art. 11, II, "a" | Supabase (`practice_documents` e bucket privado `practice-documents`, com link assinado de 5 min) | Só contas de administrador, com verificação em duas etapas quando ativada | Versão aprovada e anexo **não podem ser apagados**: são o histórico que a vigilância pode pedir. **Sem prazo de descarte definido.** Anexar só o necessário de saúde ocupacional |
 | 13 | Contas da equipe e registros da RDC | Equipe do consultório | Nome e e-mail da conta; nome de quem lançou ou anulou cada registro (cargas, livros, logs da autoclave) | Dar acesso só ao necessário e provar quem fez cada registro (RDC 1.002/2025) | Art. 7º, II | Supabase Auth, `user_roles`, `practice_records` | Dra. (lista e desativa); a equipe vê os nomes nos registros | Conta: até a desativação (o login é bloqueado, o cadastro fica para manter a autoria). Registros: **mínimo de 5 anos** (art. 92), sem apagar |
 | 14 | Identificação do serviço no relatório da RDC | Responsável legal, RT e substituto | Nome, CPF (se pessoa física), CRO, endereço e licença do serviço | Identificar o serviço no relatório para a vigilância sanitária | Art. 7º, II | Supabase (`practice_settings`) | Dra.; a equipe vê no relatório | Enquanto o serviço funcionar; atualizar quando mudar o RT |
+| 15 | Leitura do relato do atendimento por IA (**desligada até a Dra. autorizar**) | Pacientes | Texto do atendimento, com dados de saúde. Nome do paciente e do responsável, CPF, telefone e e-mail são retirados antes do envio; **outros nomes ou detalhes ditados podem passar** | Organizar o relato em campos, que a Dra. revisa antes de salvar | Art. 11, II, "f" (validar) | Anthropic (API do Claude), só para processar; o resultado fica no Supabase | Dra. | No fornecedor: o modelo usado exige retenção de 30 dias (conferir no contrato). No sistema: segue o prontuário |
 
 ## 2. Fornecedores (operadores)
 
@@ -33,6 +34,7 @@
 | Google Fonts | Fontes do painel (o site público usa fontes próprias) | IP de quem usa o painel | Sim | ☐ |
 | Formspree | E-mail de aviso de agendamento | Protocolo, data e hora | Sim (EUA) | ☐ |
 | Resend (se configurado) | E-mails (código de assinatura) | E-mail do paciente e o código | Sim (EUA) | ☐ |
+| Anthropic (se a leitura por IA for ligada) | Organizar o relato do atendimento | Texto do atendimento sem os dados de identificação da operação 15 | Sim (EUA) | ☐ |
 | Meta (WhatsApp) | Mensagens com pacientes | Telefone e o conteúdo das mensagens enviadas | Sim | ☐ |
 
 ## 3. Medidas de segurança já implementadas

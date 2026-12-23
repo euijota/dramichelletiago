@@ -15,7 +15,7 @@ import {
 
 /**
  * Lê o relato livre de um atendimento e devolve um rascunho para a Dra. revisar.
- * Só regras locais: o texto não sai do navegador e nada é gravado aqui.
+ * Só regras locais: este leitor não envia o texto a ninguém e nada é gravado aqui.
  */
 
 /** `preexisting`: já estava na boca antes da consulta (não entra em orçamento nem evolução). */
@@ -46,6 +46,8 @@ export interface VisitDraft {
   paymentMethod: PaymentMethod | null;
   /** Nome dito no relato que não bate com o paciente aberto. */
   otherPatientName: string | null;
+  /** O que a leitura por IA achou ambíguo. As regras locais não preenchem. */
+  doubts?: string[];
 }
 
 export interface OpenProcedure {
@@ -424,6 +426,12 @@ function findOtherPatientName(original: string, patientName: string): string | n
   if (!match) return null;
   const known = fold(patientName).split(/\s+/);
   return known.includes(fold(match[1])) ? null : match[1];
+}
+
+/** Números ditos no relato, em algarismo ou por extenso. */
+export function mentionedNumbers(original: string): Set<number> {
+  const text = spokenNumbersToDigits(fold(original.normalize("NFC")));
+  return new Set((text.match(/\d+/g) ?? []).map(Number));
 }
 
 export function parseVisitNarrative(

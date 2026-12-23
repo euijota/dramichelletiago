@@ -52,15 +52,15 @@ Processador → check-ins no Sentry → alerta operacional
 
 ### Rotas e pontos de entrada
 
-| Caminho                                                   | Função                                                                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/`, `/sobre`, `/tratamentos`, `/contato`, `/privacidade` | Conteúdo público.                                                                                        |
-| `/agendar`                                                | Consulta de disponibilidade e solicitação de horário.                                                    |
-| `/anamnese`                                               | Pré-atendimento por link ou protocolo.                                                                   |
-| `/confirmar/:token`, `/cancelar/:token`                   | Prévia e ação explícita do paciente.                                                                     |
-| `/auth`, `/login`                                         | Login Supabase. A Vercel redireciona `/login` para `/auth`.                                              |
-| `/painel`                                                 | Área autenticada com operações administrativas.                                                          |
-| `POST /api/internal/clinical-notifications/process`       | Consome eventos persistidos, com segredo Bearer e corpo `{}`.                                            |
+| Caminho                                                   | Função                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`, `/sobre`, `/tratamentos`, `/contato`, `/privacidade` | Conteúdo público.                                                                                                                                                                                                                  |
+| `/agendar`                                                | Consulta de disponibilidade e solicitação de horário.                                                                                                                                                                              |
+| `/anamnese`                                               | Pré-atendimento por link ou protocolo.                                                                                                                                                                                             |
+| `/confirmar/:token`, `/cancelar/:token`                   | Prévia e ação explícita do paciente.                                                                                                                                                                                               |
+| `/auth`, `/login`                                         | Login Supabase. A Vercel redireciona `/login` para `/auth`.                                                                                                                                                                        |
+| `/painel`                                                 | Área autenticada com operações administrativas.                                                                                                                                                                                    |
+| `POST /api/internal/clinical-notifications/process`       | Consome eventos persistidos, com segredo Bearer e corpo `{}`.                                                                                                                                                                      |
 | `/api/cron/confirmation-20h`                              | Cron horário (Vercel): envia mensagem de confirmação com link revogável 20h antes de consultas `pending` não confirmadas, protegida por `CRON_SECRET`. Requer `WHATSAPP_WEBHOOK_URL`; sem ele, o envio permanece assistido no CRC. |
 
 ### Mapa do repositório
@@ -145,6 +145,8 @@ npm audit
 | `CLINICAL_PROCESS_SECRET`                             | Segredo de servidor + Vault   | Autentica o job de processamento.                                |
 | `RESEND_API_KEY`                                      | Segredo de servidor           | Permissão de envio do Resend.                                    |
 | `CLINICAL_EMAIL_FROM`, `CLINICAL_EMAIL_TO`            | Servidor                      | Remetente em domínio verificado e caixa autorizada da clínica.   |
+| `ANTHROPIC_API_KEY`                                   | Segredo de servidor           | Leitura do relato do atendimento por IA. Uso cobrado à parte.    |
+| `VISIT_AI_ENABLED`                                    | Servidor                      | `true` só com a autorização da Dra. Sem ele, valem as regras.    |
 | `SENTRY_DSN`                                          | Servidor                      | Projeto de ingestão dos check-ins.                               |
 | `VITE_SENTRY_DSN`                                     | Build / navegador, opcional   | Telemetria do navegador.                                         |
 | `CRON_SECRET`, `WHATSAPP_WEBHOOK_URL`                 | Servidor, conforme integração | Autenticação e canal do fluxo de lembretes.                      |

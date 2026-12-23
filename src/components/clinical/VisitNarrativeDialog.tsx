@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, Copy, MessageCircle, Mic, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -48,6 +49,8 @@ import {
   type VisitItem,
   type VisitItemKind,
 } from "@/lib/visit-narrative";
+import { getVisitAiStatus, readVisitWithAi } from "@/lib/visit-ai";
+import { redactVisitText, visitDraftFromReading } from "@/lib/visit-ai-draft";
 import { saveVisit } from "@/lib/visit-narrative-save";
 
 const KIND_LABELS: Record<VisitItemKind, string> = {
@@ -113,11 +116,22 @@ export function VisitNarrativeDialog({
   const [discountInput, setDiscountInput] = useState("");
   const [createBudget, setCreateBudget] = useState(true);
   const [customMessage, setCustomMessage] = useState<string | null>(null);
+  const [isReading, setIsReading] = useState(false);
+  const [aiFailed, setAiFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [partlySaved, setPartlySaved] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const doneSteps = useRef(new Set<string>());
   const ids = useRef({ evolution: "", budget: "", payment: "" });
+
+  const { data: ai } = useQuery({
+    queryKey: ["visit_ai_status"],
+    queryFn: () => getVisitAiStatus(),
+    enabled: open,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const aiEnabled = ai?.enabled === true;
 
   const voice = useOdontogramVoice({
     onFinalTranscript: (heard) =>
@@ -222,18 +236,40 @@ export function VisitNarrativeDialog({
     patchDraft({ items: [...draft.items, item] });
   };
 
-  const organize = () => {
+  const readWithAi = async (options: Parameters<typeof visitDraftFromReading>[2]) => {
+    const { otherPatientName } = parseVisitNarrative(text, options);
+    try {
+      const reading = await readVisitWithAi({
+        data: {
+          text: redactVisitText(text, [patient.name, guardianName, otherPatientName]),
+          catalog: catalog.map(({ id, name }) => ({ id, name })),
+        },
+      });
+      return reading ? visitDraftFromReading(reading, text, options) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const organize = async () => {
+    if (isReading) return;
     if (!text.trim()) {
       toast.error("Escreva ou dite como foi o atendimento.");
       return;
     }
     voice.stopListening();
-    const parsed = parseVisitNarrative(text, {
+    const options = {
       catalog,
       patientName: patient.name,
       patientInsurance: patient.insurance,
       openProcedures: procedures,
-    });
+      todayIso: getTodayBelemIso(),
+    };
+    setIsReading(aiEnabled);
+    const fromAi = aiEnabled ? await readWithAi(options) : null;
+    setIsReading(false);
+    setAiFailed(aiEnabled && !fromAi);
+    const parsed = fromAi ?? parseVisitNarrative(text, options);
     ids.current = {
       evolution: crypto.randomUUID(),
       budget: crypto.randomUUID(),
@@ -380,10 +416,17 @@ export function VisitNarrativeDialog({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={EXAMPLE}
+              disabled={isReading}
             />
             {voice.interimTranscript && (
               <p className="text-sm italic text-muted-foreground" aria-live="polite">
                 {voice.interimTranscript}
+              </p>
+            )}
+            {aiEnabled && (
+              <p className="text-sm text-muted-foreground">
+                O texto é organizado pela IA Claude, da Anthropic. O nome do paciente, CPF, telefone
+                e e-mail são retirados antes do envio. Evite citar outras pessoas.
               </p>
             )}
             {voice.error && (
@@ -392,8 +435,8 @@ export function VisitNarrativeDialog({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={PRIMARY} onClick={organize}>
-                Organizar
+              <button type="button" className={PRIMARY} onClick={organize} disabled={isReading}>
+                {isReading ? "Organizando..." : "Organizar"}
               </button>
               {voice.isSupported && (
                 <button
@@ -421,6 +464,23 @@ export function VisitNarrativeDialog({
                   de <strong>{patient.name}</strong>. Confira antes de salvar.
                 </span>
               </p>
+            )}
+
+            {aiFailed && (
+              <p role="status" className="rounded-xl bg-muted/50 p-3 text-sm text-foreground">
+                A IA não respondeu. O texto foi lido pelas regras do painel: confira com mais
+                atenção.
+              </p>
+            )}
+            {draft.doubts && draft.doubts.length > 0 && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/15 p-3 text-sm text-foreground">
+                <p className="font-semibold">Confira com atenção</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {draft.doubts.map((doubt) => (
+                    <li key={doubt}>{doubt}</li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             <section className="space-y-3">
