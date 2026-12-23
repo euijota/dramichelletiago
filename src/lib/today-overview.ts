@@ -1,5 +1,6 @@
 import { parseOrcamentoInfo } from "./crc";
-import { getEffectiveCashDate, parseBRLToCents } from "./finance";
+import { getEffectiveCashDate, getTodayBelemIso, parseBRLToCents } from "./finance";
+import { isMinorPatient, parsePatientNotes } from "./patient-guardians";
 
 export interface TodayAppointment {
   id: string;
@@ -15,6 +16,8 @@ export interface TodayReturn {
   id: string;
   name: string;
   phone: string | null;
+  birth_date: string | null;
+  notes: string | null;
   return_alert_date: string | null;
   return_alert_notes: string | null;
 }
@@ -24,6 +27,7 @@ export interface TodayBudget {
   patient_id: string;
   title: string | null;
   content: string;
+  /** Data com hora, em UTC. */
   record_date: string;
   patients: { name: string } | null;
 }
@@ -44,6 +48,19 @@ export function daysFromToday(date: string, today: string): number {
   return Math.round(
     (Date.parse(`${date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000,
   );
+}
+
+/** Dia do orçamento em Belém: às 22h daqui, em UTC já é o dia seguinte. */
+export function budgetDay(budget: Pick<TodayBudget, "record_date">): string {
+  return getTodayBelemIso(new Date(budget.record_date));
+}
+
+/** Menor de idade: a conversa é com o responsável, se ele estiver no cadastro. */
+export function buildRecallMessage(row: Pick<TodayReturn, "name" | "birth_date" | "notes">) {
+  const guardian = isMinorPatient(row.birth_date)
+    ? parsePatientNotes(row.notes, row.birth_date).guardianName
+    : "";
+  return `Olá, ${guardian || row.name}! Aqui é do consultório da Dra. Michelle. Vamos agendar ${guardian ? `o retorno de ${row.name}` : "seu retorno"}?`;
 }
 
 export function budgetAmountCents(budget: Pick<TodayBudget, "title" | "content">): number | null {

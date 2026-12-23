@@ -34,7 +34,7 @@ describe("consultas da visão do dia", () => {
     await loadTodayReturns("2026-12-22");
     expect(query.lte).toHaveBeenCalledWith("return_alert_date", "2027-01-21");
     expect(query.select).toHaveBeenCalledWith(
-      "id, name, phone, return_alert_date, return_alert_notes",
+      "id, name, phone, birth_date, notes, return_alert_date, return_alert_notes",
     );
   });
 

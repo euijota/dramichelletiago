@@ -87,7 +87,7 @@ export async function mockClinic(
     title: "Plano de restaurações",
     content: "Valor Total: R$ 1.680,00\nStatus: Em Aberto",
     record_type: "orcamento",
-    record_date: yesterday,
+    record_date: `${yesterday}T15:00:00.123+00:00`,
     patients: { name: patient.name },
   };
   const tx = {
@@ -117,6 +117,7 @@ export async function mockClinic(
           },
           { ...appointment, id: "a3", patient_name: "Paciente Cancelado", status: "cancelled" },
         ],
+    odontograms: [{ id: "00000000-0000-4000-8000-000000000003", patient_id: patient.id }],
     clinical_records: options.empty ? [] : [budget],
     financial_transactions: options.empty
       ? []

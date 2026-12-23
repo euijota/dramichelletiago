@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   budgetAmountCents,
+  budgetDay,
+  buildRecallMessage,
   buildTodayOverview,
   daysFromToday,
   type TodayAppointment,
@@ -20,6 +22,8 @@ const appointment: TodayAppointment = {
   status: "confirmed",
 };
 const recall: TodayReturn = {
+  birth_date: null,
+  notes: null,
   id: "p",
   name: "Paciente fictício",
   phone: null,
@@ -133,5 +137,23 @@ describe("valor do orçamento", () => {
     ["Sem valor informado", null],
   ])("extrai o total com segurança: %s", (content, expected) => {
     expect(budgetAmountCents({ title: "Plano", content })).toBe(expected);
+  });
+});
+
+describe("dados como vêm do banco", () => {
+  it("lê a data com hora do orçamento no dia de Belém", () => {
+    expect(budgetDay({ record_date: "2026-12-23T01:30:00.123+00:00" })).toBe("2026-12-22");
+    expect(budgetDay({ record_date: "2026-12-22T15:00:00+00:00" })).toBe("2026-12-22");
+  });
+
+  it("chama o responsável quando o paciente é menor", () => {
+    const child = {
+      name: "Pedro Souza",
+      birth_date: "2020-05-10",
+      notes: "[RESPONSÁVEL LEGAL] Nome: Ana Souza | Parentesco: Mãe",
+    };
+    expect(buildRecallMessage(child)).toMatch(/^Olá, Ana Souza!.*o retorno de Pedro Souza\?$/);
+    expect(buildRecallMessage({ ...child, notes: null })).toMatch(/^Olá, Pedro Souza!/);
+    expect(buildRecallMessage({ ...child, birth_date: "1990-01-01" })).toMatch(/seu retorno/);
   });
 });

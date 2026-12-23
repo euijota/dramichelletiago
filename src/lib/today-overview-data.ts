@@ -29,7 +29,7 @@ export async function loadTodayReturns(today: string) {
   return fetchAll<TodayReturn>((from, to) =>
     supabase
       .from("patients")
-      .select("id, name, phone, return_alert_date, return_alert_notes")
+      .select("id, name, phone, birth_date, notes, return_alert_date, return_alert_notes")
       .not("return_alert_date", "is", null)
       .lte("return_alert_date", end.toISOString().slice(0, 10))
       .order("return_alert_date")

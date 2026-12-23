@@ -16,6 +16,8 @@ import { formatCentsToBRL, getTodayBelemIso } from "@/lib/finance";
 import { buildWhatsAppUniversalUrl } from "@/lib/crc";
 import {
   budgetAmountCents,
+  budgetDay,
+  buildRecallMessage,
   buildTodayOverview,
   daysFromToday,
   type TodayOverviewData,
@@ -299,7 +301,7 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
                     {row.patients?.name || "Abrir prontuário"}
                   </span>
                   <span className="mt-1 block break-words text-xs text-muted-foreground">
-                    {row.title || "Orçamento"} · {dateLabel(row.record_date, today)}
+                    {row.title || "Orçamento"} · {dateLabel(budgetDay(row), today)}
                   </span>
                 </span>
                 <span className="shrink-0 text-sm font-semibold text-primary">
@@ -319,10 +321,7 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
           onRetry={() => onRetry("returns")}
         >
           {data.recalls.slice(0, 5).map((row) => {
-            const url = buildWhatsAppUniversalUrl(
-              row.phone,
-              `Olá, ${row.name}! Aqui é do consultório da Dra. Michelle. Vamos agendar seu retorno?`,
-            );
+            const url = buildWhatsAppUniversalUrl(row.phone, buildRecallMessage(row));
             return (
               <div key={row.id} className="flex items-center justify-between gap-3 py-4">
                 <button
