@@ -401,7 +401,9 @@
 
 ## 2026-12-22 — Leitura do relato por IA (desligada)
 
-- **O quê:** o "Contar atendimento" pode usar a API do Claude para organizar o texto. Spec: `docs/spec-relato-atendimento.md`.
+- **O quê:** o "Contar atendimento" pode usar a API do Gemini (`gemini-helium`) para organizar o texto. Spec: `docs/spec-relato-atendimento.md`.
 - **Duas travas:** a chave e `VISIT_AI_ENABLED=true`. Cadastrar a chave não basta: relato é dado de saúde e a Dra. precisa autorizar o envio.
+- **Por que o Gemini:** a assinatura Google AI Pro que já existe pode dar créditos mensais para a API. Chamada direta por HTTP, sem biblioteca nova.
+- **Faturamento obrigatório:** chave gratuita só com pacientes fictícios, porque o Google pode usar e revisar o texto.
 - **Quem calcula é o painel:** a IA não recebe nem devolve preço de tabela. As regras locais continuam como reserva e como segunda conferência de alergias.
-- **Pendente:** autorização da Dra., contrato de dados da Anthropic e validação jurídica (inventário LGPD, operação 15).
+- **Pendente:** autorização da Dra., termos de dados do Google e validação jurídica (inventário LGPD, operação 15).

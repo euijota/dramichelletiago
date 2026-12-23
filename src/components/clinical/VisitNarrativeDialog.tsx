@@ -425,8 +425,8 @@ export function VisitNarrativeDialog({
             )}
             {aiEnabled && (
               <p className="text-sm text-muted-foreground">
-                O texto é organizado pela IA Claude, da Anthropic. O nome do paciente, CPF, telefone
-                e e-mail são retirados antes do envio. Evite citar outras pessoas.
+                O texto é organizado pela IA Gemini, do Google. O nome do paciente, CPF, telefone e
+                e-mail são retirados antes do envio. Evite citar outras pessoas.
               </p>
             )}
             {voice.error && (

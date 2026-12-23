@@ -145,7 +145,7 @@ npm audit
 | `CLINICAL_PROCESS_SECRET`                             | Segredo de servidor + Vault   | Autentica o job de processamento.                                |
 | `RESEND_API_KEY`                                      | Segredo de servidor           | Permissão de envio do Resend.                                    |
 | `CLINICAL_EMAIL_FROM`, `CLINICAL_EMAIL_TO`            | Servidor                      | Remetente em domínio verificado e caixa autorizada da clínica.   |
-| `ANTHROPIC_API_KEY`                                   | Segredo de servidor           | Leitura do relato do atendimento por IA. Uso cobrado à parte.    |
+| `GEMINI_API_KEY`                                      | Segredo de servidor           | Leitura do relato por IA. Pacientes reais exigem faturamento.    |
 | `VISIT_AI_ENABLED`                                    | Servidor                      | `true` só com a autorização da Dra. Sem ele, valem as regras.    |
 | `SENTRY_DSN`                                          | Servidor                      | Projeto de ingestão dos check-ins.                               |
 | `VITE_SENTRY_DSN`                                     | Build / navegador, opcional   | Telemetria do navegador.                                         |

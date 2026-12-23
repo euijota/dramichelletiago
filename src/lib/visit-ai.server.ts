@@ -1,11 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
 import { visitReadingSchema, type VisitReading, type VisitReadingRequest } from "@/lib/visit-ai";
 
-const MODEL = "claude-opus-5-6";
+const MODEL = "gemini-helium";
+const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const TIMEOUT_MS = 40_000;
 
 export function isVisitAiEnabled(): boolean {
-  return process.env.VISIT_AI_ENABLED === "true" && Boolean(process.env.ANTHROPIC_API_KEY);
+  return process.env.VISIT_AI_ENABLED === "true" && Boolean(process.env.GEMINI_API_KEY);
 }
 
 const SYSTEM = `Você organiza o relato que uma cirurgiã-dentista fez de um atendimento, para ela revisar antes de salvar no prontuário. Você só transcreve para campos o que ela disse. Não diagnostica, não sugere tratamento, não receita e não completa informação que falta.
@@ -26,57 +27,90 @@ discount, installments: só se ditos.
 paid_today: só o que ela disse que foi pago neste atendimento. method é null se a forma não foi dita.
 doubts: o que ficou ambíguo e ela precisa conferir, uma frase curta cada. Vazio se tudo estiver claro.`;
 
+// O Gemini não lista "$schema" entre os campos aceitos.
+const { $schema: _, ...responseJsonSchema } = z.toJSONSchema(visitReadingSchema);
+
+const geminiResponseSchema = z.object({
+  promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
+  candidates: z
+    .array(
+      z.object({
+        finishReason: z.string().optional(),
+        content: z
+          .object({
+            parts: z
+              .array(z.object({ text: z.string().optional(), thought: z.boolean().optional() }))
+              .optional(),
+          })
+          .optional(),
+      }),
+    )
+    .optional(),
+});
+
+const discard = (reason: string) => {
+  // O relato é dado de saúde: só o motivo vai para o log, nunca o conteúdo.
+  console.error(`[visit-ai] ${reason}`);
+  return null;
+};
+
 export async function readVisit(
   request: VisitReadingRequest,
-  client?: Pick<Anthropic, "beta">,
+  fetcher: typeof fetch = fetch,
 ): Promise<VisitReading | null> {
   if (!isVisitAiEnabled()) return null;
   const { getTodayBelemIso } = await import("@/lib/finance");
-  // O relato é dado de saúde: o conteúdo nunca vai para o log.
-  const anthropic =
-    client ??
-    new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 40_000, maxRetries: 1 });
+  const prompt = `Hoje é ${getTodayBelemIso()}.\n\n<tabela>\n${request.catalog
+    .map((c) => `${c.id}: ${c.name}`)
+    .join("\n")}\n</tabela>\n\n<relato>\n${request.text}\n</relato>`;
 
   try {
-    const response = await anthropic.beta.messages.parse({
-      model: MODEL,
-      max_tokens: 16_000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      output_config: { effort: "low", format: betaZodOutputFormat(visitReadingSchema) },
-      messages: [
-        {
-          role: "user",
-          content: `Hoje é ${getTodayBelemIso()}.\n\n<tabela>\n${request.catalog
-            .map((c) => `${c.id}: ${c.name}`)
-            .join("\n")}\n</tabela>\n\n<relato>\n${request.text}\n</relato>`,
+    const response = await fetcher(ENDPOINT, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": process.env.GEMINI_API_KEY ?? "",
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          // O limite soma raciocínio e resposta.
+          maxOutputTokens: 32_768,
+          thinkingConfig: { thinkingLevel: "LOW" },
+          responseFormat: {
+            text: { mimeType: "APPLICATION_JSON", schema: responseJsonSchema },
+          },
         },
-      ],
+        // Pede ao Google para não registrar a chamada nos logs do projeto.
+        store: false,
+      }),
     });
-    if (response.stop_reason !== "end_turn") {
-      console.error(`[visit-ai] resposta sem uso: ${response.stop_reason}`);
-      return null;
+    if (response.status === 429) return discard("limite de uso atingido");
+    // O Google devolve 400 também para chave inválida.
+    if (response.status === 400) return discard("erro 400: confira GEMINI_API_KEY");
+    if (response.status === 401 || response.status === 403) {
+      return discard("chave recusada: confira GEMINI_API_KEY");
     }
-    const parsed = visitReadingSchema.safeParse(response.parsed_output);
-    if (!parsed.success) {
-      console.error("[visit-ai] resposta fora do formato");
-      return null;
+    if (!response.ok) return discard(`erro ${response.status} da API`);
+
+    const body = geminiResponseSchema.parse(await response.json());
+    const candidate = body.candidates?.[0];
+    if (candidate?.finishReason !== "STOP") {
+      return discard(
+        `resposta sem uso: ${candidate?.finishReason ?? body.promptFeedback?.blockReason ?? "vazia"}`,
+      );
     }
-    return parsed.data;
+    const text = (candidate.content?.parts ?? [])
+      .filter((part) => !part.thought)
+      .map((part) => part.text ?? "")
+      .join("");
+    return visitReadingSchema.parse(JSON.parse(text));
   } catch (error) {
-    // Só o tipo e o status: a mensagem de erro pode repetir trechos do relato.
-    if (error instanceof Anthropic.AuthenticationError) {
-      console.error("[visit-ai] chave recusada: confira ANTHROPIC_API_KEY");
-    } else if (error instanceof Anthropic.RateLimitError) {
-      console.error("[visit-ai] limite de uso atingido");
-    } else if (error instanceof Anthropic.APIConnectionError) {
-      console.error("[visit-ai] sem conexão ou tempo esgotado");
-    } else if (error instanceof Anthropic.APIError) {
-      console.error(`[visit-ai] erro ${error.status} da API`);
-    } else {
-      console.error("[visit-ai] falha ao ler a resposta");
+    if (error instanceof z.ZodError || error instanceof SyntaxError) {
+      return discard("resposta fora do formato");
     }
-    return null;
+    return discard("sem conexão ou tempo esgotado");
   }
 }

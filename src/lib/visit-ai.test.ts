@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PROCEDURE_CATALOG } from "@/lib/procedures";
 import type { VisitReading } from "@/lib/visit-ai";
@@ -116,51 +115,72 @@ describe("visitDraftFromReading", () => {
 
 describe("readVisit", () => {
   const request = { text: "RELATO-SECRETO", catalog: [{ id: "a", name: "Limpeza" }] };
-  const parse = vi.fn();
-  const client = { beta: { messages: { parse } } } as unknown as Anthropic;
+  const fetcher = vi.fn<typeof fetch>();
+  const reply = (body: unknown, status = 200) =>
+    fetcher.mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  const finished = (text: string, finishReason = "STOP") => ({
+    candidates: [
+      { finishReason, content: { parts: [{ text: "rascunho", thought: true }, { text }] } },
+    ],
+  });
   let logged: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    parse.mockReset();
+    fetcher.mockReset();
     logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubEnv("ANTHROPIC_API_KEY", "teste");
+    vi.stubEnv("GEMINI_API_KEY", "chave-teste");
     vi.stubEnv("VISIT_AI_ENABLED", "true");
   });
   afterEach(() => {
+    expect(JSON.stringify(logged.mock.calls)).not.toMatch(/SECRETO|chave-teste/);
     vi.unstubAllEnvs();
     logged.mockRestore();
   });
 
   it("não chama a API sem a chave ou sem a autorização", async () => {
     vi.stubEnv("VISIT_AI_ENABLED", "");
-    expect(await readVisit(request, client)).toBeNull();
+    expect(await readVisit(request, fetcher)).toBeNull();
     vi.stubEnv("VISIT_AI_ENABLED", "true");
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
-    expect(await readVisit(request, client)).toBeNull();
-    expect(parse).not.toHaveBeenCalled();
+    vi.stubEnv("GEMINI_API_KEY", "");
+    expect(await readVisit(request, fetcher)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("devolve a leitura e não envia preços", async () => {
-    parse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: EMPTY });
-    expect(await readVisit(request, client)).toEqual(EMPTY);
-    expect(parse.mock.calls[0][0].messages[0].content).toContain("a: Limpeza");
+  it("devolve a leitura, com a chave só no cabeçalho", async () => {
+    reply(finished(JSON.stringify(EMPTY)));
+    expect(await readVisit(request, fetcher)).toEqual(EMPTY);
+    const [url, init] = fetcher.mock.calls[0];
+    expect(String(url)).not.toContain("chave-teste");
+    expect(new Headers(init?.headers).get("x-goog-api-key")).toBe("chave-teste");
+    const body = JSON.parse(String(init?.body));
+    expect(body.contents[0].parts[0].text).toContain("a: Limpeza");
+    expect(body.store).toBe(false);
   });
 
-  it.each(["refusal", "max_tokens", "schema_enforcement_failed"])(
+  it.each(["SAFETY", "MAX_TOKENS", "PROHIBITED_CONTENT"])(
     "descarta a resposta com %s",
-    async (stop_reason) => {
-      parse.mockResolvedValue({ stop_reason, parsed_output: EMPTY });
-      expect(await readVisit(request, client)).toBeNull();
+    async (reason) => {
+      reply(finished(JSON.stringify(EMPTY), reason));
+      expect(await readVisit(request, fetcher)).toBeNull();
     },
   );
 
-  it("em erro, cai para as regras e não registra o relato", async () => {
-    parse.mockRejectedValue(
-      new Anthropic.APIConnectionError({ message: "falhou em RELATO-SECRETO" }),
-    );
-    expect(await readVisit(request, client)).toBeNull();
-    parse.mockRejectedValue(new Error("RELATO-SECRETO"));
-    expect(await readVisit(request, client)).toBeNull();
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("SECRETO");
+  it("descarta pedido bloqueado e resposta fora do formato", async () => {
+    reply({ promptFeedback: { blockReason: "SAFETY" } });
+    expect(await readVisit(request, fetcher)).toBeNull();
+    reply(finished("RELATO-SECRETO"));
+    expect(await readVisit(request, fetcher)).toBeNull();
+    reply(finished('{"items":"RELATO-SECRETO"}'));
+    expect(await readVisit(request, fetcher)).toBeNull();
+  });
+
+  it.each([400, 403, 429, 500])("em erro %s, cai para as regras", async (status) => {
+    reply({ error: { message: "RELATO-SECRETO" } }, status);
+    expect(await readVisit(request, fetcher)).toBeNull();
+  });
+
+  it("em falha de rede, cai para as regras", async () => {
+    fetcher.mockRejectedValue(new Error("RELATO-SECRETO"));
+    expect(await readVisit(request, fetcher)).toBeNull();
   });
 });

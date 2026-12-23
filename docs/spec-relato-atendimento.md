@@ -20,7 +20,8 @@ Hoje esses registros ficam em abas diferentes. A ideia veio da análise do siste
 
 ## Leitura por IA (opcional)
 
-- **Desligada por padrão.** Só funciona com `ANTHROPIC_API_KEY` e `VISIT_AI_ENABLED=true` no servidor. O segundo registra que a Dra. autorizou o envio.
+- **Desligada por padrão.** Só funciona com `GEMINI_API_KEY` e `VISIT_AI_ENABLED=true` no servidor. O segundo registra que a Dra. autorizou o envio.
+- **Só com faturamento.** Com pacientes reais, a chave precisa ser de um projeto com faturamento ativo: pelos termos do Google, no uso gratuito o texto pode ser lido por revisores e usado para melhorar produtos. O painel não consegue conferir isso sozinho.
 - **Só organiza.** Não diagnostica, não sugere tratamento e não grava. O resultado cai na mesma revisão.
 - **Dados mínimos.** Antes do envio saem o nome do paciente e do responsável, CPF, telefone e e-mail. Vão o texto e os nomes da tabela de procedimentos, sem preços. A tela avisa que a IA está em uso.
 - **Conferido pelo painel.** Preço, contagem de faces e data de retorno são calculados aqui. Dente que não foi dito recebe aviso. Alergia achada pelas regras nunca se perde.
