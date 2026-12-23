@@ -83,7 +83,8 @@ export function mapChartPaymentMethod(raw: string | null | undefined): PaymentMe
   if (normalized.includes("pix")) return "pix";
   if (normalized.includes("dinheiro")) return "cash";
   if (normalized.includes("debito")) return "debit";
-  if (normalized.includes("credito") || normalized.includes("cartao")) return "credit";
+  // O consultório só parcela no cartão: "Parcelado", sozinho, é crédito.
+  if (/credito|cartao|parcelad/.test(normalized)) return "credit";
   if (normalized.includes("transfer") || normalized.includes("ted") || normalized.includes("doc")) {
     return "transfer";
   }

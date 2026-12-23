@@ -62,6 +62,8 @@ describe("finance pure utilities", () => {
     it("maps chart and budget payment labels to structured payment methods", () => {
       expect(mapChartPaymentMethod("PIX")).toBe("pix");
       expect(mapChartPaymentMethod("PIX / À vista")).toBe("pix");
+      expect(mapChartPaymentMethod("Parcelado")).toBe("credit");
+      expect(mapChartPaymentMethod("Parcelado em 4x no cartão")).toBe("credit");
       expect(mapChartPaymentMethod("Dinheiro")).toBe("cash");
       expect(mapChartPaymentMethod("Cartão de Débito")).toBe("debit");
       expect(mapChartPaymentMethod("Cartão de Crédito")).toBe("credit");

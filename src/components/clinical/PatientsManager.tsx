@@ -118,6 +118,7 @@ import { ArchivedPatients } from "@/components/clinical/ArchivedPatients";
 import { AnamnesisInbox } from "@/components/clinical/AnamnesisInbox";
 import { AccessHistory } from "@/components/clinical/AccessHistory";
 import { ClinicalEvidenceDialog } from "./ClinicalEvidenceDialog";
+import { VisitNarrativeDialog } from "./VisitNarrativeDialog";
 
 export interface Patient {
   id: string;
@@ -351,6 +352,7 @@ export function PatientsManager({
     resetPaymentIdempotencyKey();
   }, [selectedPatient?.id]);
   const [showAppointmentModal, setShowAppointmentModal] = useState(false);
+  const [showVisitNarrative, setShowVisitNarrative] = useState(false);
   const [activeTab, setActiveTab] = useState<ClinicorpTab>("visao_geral");
   const [signaturePrefill, setSignaturePrefill] = useState<SignaturePrefill | null>(null);
   const [infoSubTab, setInfoSubTab] = useState<"cadastro" | "contato" | "complemento">("cadastro");
@@ -1004,6 +1006,31 @@ export function PatientsManager({
       .single();
     if (createErr) throw createErr;
     return created.id;
+  }
+
+  /** O relato mexe em prontuário, odontograma, caixa e cadastro: recarrega os quatro. */
+  async function handleVisitSaved(patientId: string) {
+    for (const queryKey of [
+      ["clinical_records", patientId],
+      ["odontogram", patientId],
+      ["odontogram_procedures"],
+      ["patients"],
+      ["funnel_counts"],
+      ["crc_orcamento_records"],
+      ["clinic_financial_records"],
+      ["financial_transactions"],
+      ["xray_financial_transactions"],
+    ]) {
+      queryClient.invalidateQueries({ queryKey });
+    }
+    const { data: updated } = await supabase
+      .from("patients")
+      .select("*")
+      .eq("id", patientId)
+      .single();
+    if (updated) {
+      setSelectedPatient((current) => (current?.id === patientId ? (updated as Patient) : current));
+    }
   }
 
   // Filtros do Catálogo para Orçamentos e Execução Clínica
@@ -2234,6 +2261,18 @@ export function PatientsManager({
           </div>
         )}
 
+        <VisitNarrativeDialog
+          key={selectedPatient.id}
+          open={showVisitNarrative}
+          onOpenChange={setShowVisitNarrative}
+          patient={selectedPatient}
+          guardianName={selectedPatientIsMinor ? parsedSelectedGuardians.guardianName : null}
+          catalog={procedureCatalog}
+          procedures={patientProcedures}
+          ensureOdontogramId={ensurePatientOdontogramId}
+          onSaved={() => handleVisitSaved(selectedPatient.id)}
+        />
+
         {/* IDENTIFICAÇÃO DO PACIENTE ATIVO */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-card border border-border shadow-petal">
           <div className="flex items-center gap-3 flex-wrap">
@@ -2271,6 +2310,13 @@ export function PatientsManager({
             )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => setShowVisitNarrative(true)}
+              className="min-h-10 px-4 py-2 rounded-full bg-primary hover:bg-primary-deep text-primary-foreground text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              <span>Contar atendimento</span>
+            </button>
             <ClinicalEvidenceDialog />
             <button
               onClick={() => handleExportPatientLgpd(selectedPatient)}
