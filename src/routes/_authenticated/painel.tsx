@@ -1008,6 +1008,7 @@ function Painel() {
                 setNewAppointmentMode("existing");
                 setShowNewAppointmentModal(true);
               }}
+              aria-label="Agendar Consulta"
               className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-white text-primary hover:bg-white/90 px-4 py-2 text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               <Plus className="h-4 w-4" />
