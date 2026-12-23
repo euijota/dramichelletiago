@@ -59,3 +59,4 @@ supabase/.branches/
 # Playwright
 /test-results/
 /playwright-report/
+/artifacts/

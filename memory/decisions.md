@@ -391,3 +391,12 @@
 - **Sem migration:** a gravação é em etapas (`src/lib/visit-narrative-save.ts`), com ids gerados na tela, e pode ser repetida sem duplicar.
 - **Uma evolução por relato**, com o nome do que foi feito no título. É o que mantém o retorno de 6 meses após limpeza.
 - **Parcelamento só no cartão:** a aprovação de orçamento segue lançando o valor inteiro como pago. Não existe parcela a receber do paciente, então não há controle de parcelas.
+
+## 2026-12-22 — Tela Hoje como entrada do painel
+
+- **O quê:** `/painel` abre em Hoje (consultas, recebimentos, orçamentos em aberto e retornos). A Agenda continua no menu. Spec: `docs/designs/hoje-consultorio.md`.
+- **Só leitura:** a tela não grava nada. "Registrar" abre a ficha, onde fica o "Contar atendimento".
+- **Datas:** `clinical_records.record_date` tem hora e vem em UTC. O dia mostrado é sempre o de Belém.
+- **Retorno de menor:** a mensagem é para o responsável, quando ele está no cadastro.
+- **Ajustes de 22/12:** "Pagamentos em atraso" só aparece quando há atraso ou falha ao carregar; quem já foi atendido mostra "Ver prontuário"; "Novo agendamento" fica só no celular, porque o cabeçalho já tem o botão por extenso.
+- **IA descartada por ora:** a leitura do relato por IA (PR #76) foi fechada sem merge. O "Contar atendimento" segue só com as regras locais.

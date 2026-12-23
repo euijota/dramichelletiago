@@ -1,5 +1,7 @@
 # SPEC.md — MVP Agenda Dra. Michelle Tiago
 
+> **Evolução de 22/12/2026:** a aba Hoje reaproveita os módulos clínicos existentes. Escopo e critérios em [docs/designs/hoje-consultorio.md](docs/designs/hoje-consultorio.md). O MVP abaixo permanece como referência histórica.
+
 > **Escopo:** Apenas agendamentos — criar/editar/cancelar, visualização semana/dia, conflitos, notificações
 > **Prazo:** 3 semanas
 > **Definição de Pronto:** Deploy preview Vercel + testes unit/e2e verdes + Lighthouse > 90 + console limpo

@@ -2,6 +2,7 @@ import { NotificationBell } from "@/components/clinical/NotificationBell";
 import { BirthdaysCard } from "@/components/clinical/BirthdaysCard";
 import { FinanceManager } from "@/components/clinical/FinanceManager";
 import { DailyXRayCard } from "@/components/clinical/DailyXRayCard";
+import { ConsultationToday, type TodayPatientTab } from "@/components/clinical/ConsultationToday";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -99,6 +100,7 @@ import {
   CalendarOff,
   BarChart3,
   ShieldCheck,
+  House,
 } from "lucide-react";
 import { PatientsManager, type Patient } from "@/components/clinical/PatientsManager";
 import { findPatientForAppointment, guardianNotesForAppointment } from "@/lib/appointment-patient";
@@ -198,9 +200,10 @@ function Painel() {
     "existing",
   );
   const [mainTab, setMainTab] = useState<
-    "agenda" | "pacientes" | "crc" | "financeiro" | "estoque" | "relatorios" | "rotinas"
-  >("agenda");
+    "hoje" | "agenda" | "pacientes" | "crc" | "financeiro" | "estoque" | "relatorios" | "rotinas"
+  >("hoje");
   const [selectedPatientIdForChart, setSelectedPatientIdForChart] = useState<string | null>(null);
+  const [selectedPatientTab, setSelectedPatientTab] = useState<TodayPatientTab>("visao_geral");
   const [activeChartPatient, setActiveChartPatient] = useState<Patient | null>(null);
   const [globalSmartSearch, setGlobalSmartSearch] = useState("");
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
@@ -700,6 +703,12 @@ function Painel() {
                   </div>
                   {[
                     {
+                      id: "hoje" as const,
+                      label: "Hoje",
+                      desc: "Atendimentos e pendências do consultório",
+                      icon: <House className="h-4 w-4 text-primary" />,
+                    },
+                    {
                       id: "agenda" as const,
                       label: "Agenda",
                       desc: "Consultas, confirmações e bloqueios",
@@ -780,7 +789,7 @@ function Painel() {
             <button
               type="button"
               onClick={() => {
-                setMainTab("agenda");
+                setMainTab("hoje");
                 setActiveChartPatient(null);
               }}
               className="clinic-panel-logo flex items-center gap-2.5 pr-2 border-r border-white/15 cursor-pointer"
@@ -806,6 +815,11 @@ function Painel() {
                 aria-label="Módulos do sistema"
               >
                 {[
+                  {
+                    id: "hoje" as const,
+                    label: "Hoje",
+                    icon: <House className="h-3.5 w-3.5" />,
+                  },
                   {
                     id: "agenda" as const,
                     label: "Agenda",
@@ -870,8 +884,8 @@ function Painel() {
               type="text"
               value={globalSmartSearch}
               onChange={(e) => setGlobalSmartSearch(e.target.value)}
-              placeholder="Encontre pacientes ou funções do sistema"
-              aria-label="Encontre pacientes ou funções do sistema"
+              placeholder="Buscar paciente ou função"
+              aria-label="Buscar paciente ou função"
               className="clinic-panel-header-search w-full min-h-11 rounded-full bg-card text-foreground pl-10 pr-9 py-2 text-xs sm:text-sm font-medium placeholder:text-muted-foreground/80 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/60"
             />
             {globalSmartSearch && (
@@ -987,13 +1001,14 @@ function Painel() {
           </div>
 
           {/* Lado Direito: Ações Rápidas + Notificações + Perfil Dra. Michelle */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               onClick={() => {
                 setNewAppointmentDate(undefined);
                 setNewAppointmentMode("existing");
                 setShowNewAppointmentModal(true);
               }}
+              aria-label="Agendar Consulta"
               className="min-h-11 inline-flex items-center gap-1.5 rounded-full bg-white text-primary hover:bg-white/90 px-4 py-2 text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -1070,6 +1085,7 @@ function Painel() {
         {/* Sub-barra mobile para alternar entre Agenda, Pacientes, CRC e Financeiro */}
         <div className="clinic-panel-module-nav flex lg:hidden items-center gap-1.5 px-4 pb-3 pt-1 overflow-x-auto">
           {[
+            { id: "hoje" as const, label: "Hoje" },
             { id: "agenda" as const, label: "Agenda" },
             { id: "pacientes" as const, label: "Pacientes" },
             { id: "crc" as const, label: "CRC" },
@@ -1095,10 +1111,50 @@ function Painel() {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-4 sm:px-6 py-6">
-        {mainTab === "pacientes" ? (
+        {mainTab === "hoje" ? (
+          <ConsultationToday
+            onOpenPatient={(patientId, tab = "visao_geral") => {
+              setSelectedPatientTab(tab);
+              setSelectedPatientIdForChart(patientId);
+              setMainTab("pacientes");
+            }}
+            onOpenAppointment={async (appointmentId) => {
+              const { data, error } = await supabase
+                .from("appointments")
+                .select(APPOINTMENT_FIELDS)
+                .eq("id", appointmentId)
+                .single();
+              if (error || !data) {
+                toast.error(
+                  "Não foi possível abrir este agendamento. Atualize a tela e tente novamente.",
+                );
+                return;
+              }
+              setSelected(data as Appointment);
+            }}
+            onOpenModule={(module) => {
+              if (module === "retornos" || module === "orcamentos") {
+                setCrcSubTab(module);
+                setMainTab("crc");
+              } else {
+                setMainTab(module);
+                if (module === "agenda") setWeekStart(startOfWeek(new Date()));
+              }
+            }}
+            onNewAppointment={() => {
+              setNewAppointmentDate(undefined);
+              setNewAppointmentMode("existing");
+              setShowNewAppointmentModal(true);
+            }}
+          />
+        ) : mainTab === "pacientes" ? (
           <PatientsManager
             initialPatientId={selectedPatientIdForChart}
-            onPatientLoaded={() => setSelectedPatientIdForChart(null)}
+            initialTab={selectedPatientTab}
+            onPatientLoaded={() => {
+              setSelectedPatientIdForChart(null);
+              setSelectedPatientTab("visao_geral");
+            }}
             hideTopBar={true}
             onSelectedPatientChange={setActiveChartPatient}
           />
