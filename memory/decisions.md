@@ -398,3 +398,5 @@
 - **Só leitura:** a tela não grava nada. "Registrar" abre a ficha, onde fica o "Contar atendimento".
 - **Datas:** `clinical_records.record_date` tem hora e vem em UTC. O dia mostrado é sempre o de Belém.
 - **Retorno de menor:** a mensagem é para o responsável, quando ele está no cadastro.
+- **Ajustes de 22/12:** "Pagamentos em atraso" só aparece quando há atraso ou falha ao carregar; quem já foi atendido mostra "Ver prontuário"; "Novo agendamento" fica só no celular, porque o cabeçalho já tem o botão por extenso.
+- **IA descartada por ora:** a leitura do relato por IA (PR #76) foi fechada sem merge. O "Contar atendimento" segue só com as regras locais.

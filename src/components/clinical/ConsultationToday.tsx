@@ -51,6 +51,7 @@ function Board({
   empty,
   onSeeAll,
   onRetry,
+  className = "",
   children,
 }: {
   title: string;
@@ -59,12 +60,13 @@ function Board({
   empty: string;
   onSeeAll: () => void;
   onRetry: () => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       aria-label={title}
-      className="min-w-0 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6"
+      className={`min-w-0 rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6 ${className}`}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
@@ -152,6 +154,8 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
       icon: ClipboardList,
     },
   ];
+  // O paciente só parcela no cartão: atraso é exceção, então o quadro só aparece quando há o que ver.
+  const showOverdue = states.finance === "error" || data.overdue.length > 0;
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -164,9 +168,10 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
             Dra. Michelle, seus atendimentos e o que precisa de atenção, em um só lugar.
           </p>
         </div>
+        {/* A partir de sm, o cabeçalho já mostra "Agendar Consulta" por extenso. */}
         <button
           onClick={actions.onNewAppointment}
-          className={`${actionStyle} bg-primary text-primary-foreground hover:bg-primary/90`}
+          className={`${actionStyle} sm:hidden bg-primary text-primary-foreground hover:bg-primary/90`}
         >
           Novo agendamento <ArrowRight className="h-4 w-4" aria-hidden />
         </button>
@@ -242,7 +247,7 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
         </div>
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <Board
           title="Atendimentos de hoje"
           count={data.schedule.length}
@@ -270,10 +275,19 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
               {row.patient_id && (
                 <button
                   onClick={() => actions.onOpenPatient(row.patient_id!, "plano_ficha")}
-                  className={actionStyle}
-                  aria-label={`Registrar atendimento de ${row.patient_name}`}
+                  className={
+                    row.status === "completed"
+                      ? actionStyle
+                      : `${actionStyle} bg-primary text-primary-foreground hover:bg-primary/90`
+                  }
+                  aria-label={
+                    row.status === "completed"
+                      ? `Ver prontuário de ${row.patient_name}`
+                      : `Registrar atendimento de ${row.patient_name}`
+                  }
                 >
-                  Registrar <ArrowRight className="h-4 w-4" aria-hidden />
+                  {row.status === "completed" ? "Ver prontuário" : "Registrar"}{" "}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
               )}
             </div>
@@ -319,6 +333,7 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
           empty="Nenhum retorno vencido ou previsto nos próximos 30 dias."
           onSeeAll={() => actions.onOpenModule("retornos")}
           onRetry={() => onRetry("returns")}
+          className={showOverdue ? "" : "xl:col-span-2"}
         >
           {data.recalls.slice(0, 5).map((row) => {
             const url = buildWhatsAppUniversalUrl(row.phone, buildRecallMessage(row));
@@ -352,38 +367,40 @@ export function TodayOverview({ today, data, states, onRetry, ...actions }: Toda
           })}
         </Board>
 
-        <Board
-          title="Pagamentos em atraso"
-          count={data.overdue.length}
-          state={states.finance}
-          empty="Nenhum recebimento em atraso no caixa."
-          onSeeAll={() => actions.onOpenModule("financeiro")}
-          onRetry={() => onRetry("finance")}
-        >
-          {data.overdue.slice(0, 5).map((row) => (
-            <button
-              key={row.id}
-              onClick={() =>
-                row.patient_id
-                  ? actions.onOpenPatient(row.patient_id, "financeiro")
-                  : actions.onOpenModule("financeiro")
-              }
-              className="flex min-h-20 w-full items-center justify-between gap-3 py-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="min-w-0">
-                <span className="block break-words text-sm font-semibold text-foreground">
-                  {row.patients?.name || row.description}
+        {showOverdue && (
+          <Board
+            title="Pagamentos em atraso"
+            count={data.overdue.length}
+            state={states.finance}
+            empty="Nenhum recebimento em atraso no caixa."
+            onSeeAll={() => actions.onOpenModule("financeiro")}
+            onRetry={() => onRetry("finance")}
+          >
+            {data.overdue.slice(0, 5).map((row) => (
+              <button
+                key={row.id}
+                onClick={() =>
+                  row.patient_id
+                    ? actions.onOpenPatient(row.patient_id, "financeiro")
+                    : actions.onOpenModule("financeiro")
+                }
+                className="flex min-h-20 w-full items-center justify-between gap-3 py-4 text-left focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="min-w-0">
+                  <span className="block break-words text-sm font-semibold text-foreground">
+                    {row.patients?.name || row.description}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {row.description} · {dateLabel(row.occurred_on, today)}
+                  </span>
                 </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {row.description} · {dateLabel(row.occurred_on, today)}
+                <span className="shrink-0 text-sm font-semibold text-primary">
+                  {formatCentsToBRL(row.amount_cents)}
                 </span>
-              </span>
-              <span className="shrink-0 text-sm font-semibold text-primary">
-                {formatCentsToBRL(row.amount_cents)}
-              </span>
-            </button>
-          ))}
-        </Board>
+              </button>
+            ))}
+          </Board>
+        )}
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Retornos: vencidos e próximos 30 dias. As mensagens são preparadas para você revisar e

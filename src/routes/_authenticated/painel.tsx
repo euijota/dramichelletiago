@@ -884,8 +884,8 @@ function Painel() {
               type="text"
               value={globalSmartSearch}
               onChange={(e) => setGlobalSmartSearch(e.target.value)}
-              placeholder="Encontre pacientes ou funções do sistema"
-              aria-label="Encontre pacientes ou funções do sistema"
+              placeholder="Buscar paciente ou função"
+              aria-label="Buscar paciente ou função"
               className="clinic-panel-header-search w-full min-h-11 rounded-full bg-card text-foreground pl-10 pr-9 py-2 text-xs sm:text-sm font-medium placeholder:text-muted-foreground/80 shadow-inner focus:outline-none focus:ring-2 focus:ring-white/60"
             />
             {globalSmartSearch && (

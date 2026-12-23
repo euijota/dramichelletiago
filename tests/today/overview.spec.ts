@@ -40,6 +40,13 @@ for (const width of [1440, 768, 390, 375, 414]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
+    const schedule = page.getByRole("region", { name: "Atendimentos de hoje" });
+    await expect(
+      schedule.getByRole("button", { name: "Ver prontuário de Paciente Atendido" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo agendamento" })).toHaveCount(
+      width < 640 ? 1 : 0,
+    );
     await page.screenshot({ path: `artifacts/hoje-${width}.png`, fullPage: true });
     await page
       .getByRole("button", { name: "Ver todos: Atendimentos de hoje", exact: true })
@@ -53,7 +60,8 @@ test("base vazia mostra estados vazios sem dados fictícios", async ({ context, 
   await page.goto("/painel");
   await expect(page.getByText("Nenhuma consulta agendada para hoje.")).toBeVisible();
   await expect(page.getByText("Nenhum orçamento em aberto para acompanhar.")).toBeVisible();
-  await expect(page.getByText("Nenhum recebimento em atraso no caixa.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^A receber/ })).toContainText("R$");
+  await expect(page.getByRole("region", { name: "Pagamentos em atraso" })).toHaveCount(0);
 });
 
 test("falha financeira não esconde os atendimentos nem exibe zero", async ({ context, page }) => {
