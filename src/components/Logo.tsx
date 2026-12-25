@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
-import logoWineImg from "@/assets/logo-wine.png";
-import logoWhiteImg from "@/assets/logo-white.png";
-import toothWineImg from "@/assets/tooth-wine.png";
-import toothWhiteImg from "@/assets/tooth.png";
+import logoWineImg from "@/assets/brand/logo-vinho.svg";
+import logoWhiteImg from "@/assets/brand/logo-marfim.svg";
+import toothWineImg from "@/assets/brand/dente-vinho.svg";
+import toothWhiteImg from "@/assets/brand/dente-marfim.svg";
 
 /** Marca da borboleta/dente oficial da Dra. Michelle */
 export function ToothMark({ className, onWine = false }: { className?: string; onWine?: boolean }) {
@@ -26,17 +26,14 @@ export function Logo({
   showName?: boolean;
 }) {
   if (!showName) {
-    return <ToothMark className="h-8" onWine={onWine} />;
+    return <ToothMark className={cn("h-8", className)} onWine={onWine} />;
   }
 
   return (
     <img
       src={onWine ? logoWhiteImg : logoWineImg}
-      alt="Dra. Michelle Barbosa Tiago — Odontologia Estética"
-      className={cn(
-        "h-10 w-auto max-w-[200px] shrink-0 object-contain sm:h-14 sm:max-w-[260px]",
-        className,
-      )}
+      alt="Dra. Michelle Barbosa Tiago — Odontologia Humanizada"
+      className={cn("h-auto w-[180px] shrink-0 object-contain sm:w-[220px]", className)}
     />
   );
 }

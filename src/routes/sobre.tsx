@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Reveal } from "@/components/Reveal";
 import { ArchPhoto, BookLink, SubHero, WhatsAppLink } from "@/components/site";
 import portraitImage from "@/assets/dra-michelle-consultorio.webp";
-import toothWine from "@/assets/tooth-wine.png";
+import toothWine from "@/assets/brand/dente-vinho.svg";
 
 export const Route = createFileRoute("/sobre")({
   head: () => ({

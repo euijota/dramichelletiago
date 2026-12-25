@@ -78,7 +78,7 @@ function Invite() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-blush px-6 py-10">
       <div className="w-full max-w-md rounded-3xl bg-card p-8 sm:p-10 shadow-bloom border border-border/60">
-        <Logo className="h-12 mb-6" />
+        <Logo className="mb-6 w-[180px] sm:w-[220px]" />
         <h1 className="font-display text-3xl text-foreground">Criar senha</h1>
         {state === "checking" ? (
           <p className="mt-4 text-sm text-muted-foreground">Conferindo o convite…</p>
