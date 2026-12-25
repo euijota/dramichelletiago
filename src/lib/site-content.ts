@@ -35,9 +35,9 @@ export const TREATMENTS = [
     text: "Facetas em resina para ajustar a forma e a cor dos dentes, com atenção à forma natural do sorriso.",
   },
   {
-    name: "Esthetic Aligner",
+    name: "Alinhadores invisíveis",
     tag: "Alinhadores estéticos",
-    text: "Alinhadores transparentes para alinhar os dentes com discrição. Na avaliação, você entende as opções e tira suas dúvidas antes de decidir pelo tratamento.",
+    text: "Alinhadores transparentes da Esthetic Aligner para alinhar os dentes com discrição. Na avaliação, você entende as opções e tira suas dúvidas antes de decidir pelo tratamento.",
   },
   {
     name: "Harmonização Orofacial",
@@ -52,7 +52,7 @@ export const TREATMENTS = [
 ] as const;
 
 /** Serviços do banco já apresentados em TREATMENTS, com outro nome. */
-const ALREADY_PRESENTED = /avalia|clareamento|resina|aligner|hof|harmoniza|laser/i;
+const ALREADY_PRESENTED = /avalia|clareamento|resina|aligner|alinhador|hof|harmoniza|laser/i;
 export function isExtraService(name: string): boolean {
   return !ALREADY_PRESENTED.test(name);
 }

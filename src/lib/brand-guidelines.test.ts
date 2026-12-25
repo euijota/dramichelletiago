@@ -69,3 +69,24 @@ describe("topo da home", () => {
     );
   });
 });
+
+describe("refinamento do conteúdo público", () => {
+  const home = read("routes/index.tsx");
+  it("remove a repetição do selo e conserva apenas a marca no cabeçalho", () => {
+    expect(home).toContain("Explicação de cada etapa");
+    expect(home).not.toContain("Avaliação cuidadosa, sem pressa");
+    expect(home).toContain("showBadge={false}");
+  });
+  it("marca cada seção para a navegação e adapta a orientação ao dispositivo", () => {
+    expect(home).toContain('data-home-section="/tratamentos"');
+    expect(home).toContain('data-home-section="/sobre"');
+    expect(home).toContain('data-home-section="/contato"');
+    expect(home).toContain("Escolha um tratamento para saber mais");
+    expect(home).toContain("Toque em um item para saber mais");
+  });
+  it("mantém os CTAs no card e o rodapé compacto apenas na home", () => {
+    expect(home).toContain('className="hero-ctas contact-actions"');
+    expect(home).toContain("<SiteFooter compact />");
+    expect(read("routes/agendar.tsx")).toContain("<SiteFooter />");
+  });
+});

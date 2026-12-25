@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Reveal } from "@/components/Reveal";
 import { ArchPhoto, Arrow, BookLink, WhatsAppLink } from "@/components/site";
 import { INSURANCE_PLANS } from "@/lib/clinic";
+import { useHomeScrollSpy } from "@/lib/home-navigation";
 import {
   ADDRESS_TEXT,
   FAQS,
@@ -129,11 +130,12 @@ function TreatmentExplorer() {
 }
 
 function Home() {
+  const homeSection = useHomeScrollSpy();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader homeSection={homeSection} />
       <main>
-        <div className="hero">
+        <div className="hero" data-home-section="/">
           <div className="hero-glow px-down" aria-hidden="true" />
           <div className="wrap hero-grid">
             <div className="rise">
@@ -179,11 +181,12 @@ function Home() {
                   alt="Dra. Michelle Barbosa Tiago sorrindo, de blazer azul-marinho"
                   width={788}
                   height={788}
+                  showBadge={false}
                 />
                 <div className="glass-pos glass-a px-up">
                   <div className="glass float-a">
                     <small>Na primeira consulta</small>
-                    <strong>Avaliação cuidadosa, sem pressa</strong>
+                    <strong>Explicação de cada etapa</strong>
                   </div>
                 </div>
                 <div className="glass-pos glass-b px-down">
@@ -199,7 +202,7 @@ function Home() {
         </div>
 
         {/* Chamada curta: "Como atendemos" completo fica só em /sobre. */}
-        <section className="section py-22!">
+        <section className="section py-22!" data-home-section="/sobre">
           <Reveal className="wrap sec-head mb-0!">
             <div>
               <p className="kicker">Como atendemos</p>
@@ -221,7 +224,7 @@ function Home() {
           </Reveal>
         </section>
 
-        <section className="section treat">
+        <section className="section treat" data-home-section="/tratamentos">
           <div className="wrap">
             <Reveal className="sec-head">
               <div>
@@ -233,8 +236,11 @@ function Home() {
                 </h2>
               </div>
               <p>
-                A avaliação ajuda a escolher o tratamento para o seu caso. Toque em um item para
-                saber mais.
+                A avaliação ajuda a escolher o tratamento para o seu caso.{" "}
+                <span className="treat-instruction-desktop">
+                  Escolha um tratamento para saber mais.
+                </span>
+                <span className="treat-instruction-touch">Toque em um item para saber mais.</span>
               </p>
             </Reveal>
             <TreatmentExplorer />
@@ -246,7 +252,7 @@ function Home() {
           </div>
         </section>
 
-        <section className="wine-band relative">
+        <section className="wine-band relative" data-home-section="/sobre">
           <span className="ghost-word" aria-hidden="true">
             sorrir · sorrir · sorrir
           </span>
@@ -272,7 +278,7 @@ function Home() {
           </div>
         </section>
 
-        <section className="reviews" aria-labelledby="avaliacoes-titulo">
+        <section className="reviews" aria-labelledby="avaliacoes-titulo" data-home-section="/sobre">
           <Reveal className="wrap">
             <div className="reviews-inner">
               <div className="reviews-score" aria-hidden="true">
@@ -304,7 +310,7 @@ function Home() {
           </Reveal>
         </section>
 
-        <section className="section">
+        <section className="section" data-home-section="/contato">
           <div className="wrap faq-grid">
             <div className="faq-side">
               <p className="kicker">Antes de vir</p>
@@ -332,7 +338,11 @@ function Home() {
 
         <div className="wrap">
           <Reveal>
-            <section className="contact" aria-labelledby="conversar-titulo">
+            <section
+              className="contact"
+              aria-labelledby="conversar-titulo"
+              data-home-section="/contato"
+            >
               <div className="contact-grid">
                 <div>
                   <img
@@ -354,7 +364,7 @@ function Home() {
                   <h2 id="conversar-titulo">
                     Vamos <em>conversar?</em>
                   </h2>
-                  <div className="hero-ctas">
+                  <div className="hero-ctas contact-actions">
                     <BookLink light />
                     <WhatsAppLink light />
                   </div>
@@ -380,7 +390,7 @@ function Home() {
           </Reveal>
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter compact />
     </>
   );
 }

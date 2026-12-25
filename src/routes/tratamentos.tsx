@@ -15,12 +15,13 @@ export const Route = createFileRoute("/tratamentos")({
       {
         name: "description",
         content:
-          "Esthetic Aligner, HOF, clareamento dental, facetas em resina e laserterapia em Macapá/AP. Atendimento para adultos e crianças com a Dra. Michelle Barbosa Tiago.",
+          "Alinhadores invisíveis, HOF, clareamento dental, facetas em resina e laserterapia em Macapá/AP. Atendimento para adultos e crianças com a Dra. Michelle Barbosa Tiago.",
       },
       { property: "og:title", content: "Tratamentos | Dra. Michelle Tiago" },
       {
         property: "og:description",
-        content: "Esthetic Aligner, HOF, clareamento, facetas em resina e laserterapia em Macapá.",
+        content:
+          "Alinhadores invisíveis, HOF, clareamento, facetas em resina e laserterapia em Macapá.",
       },
       {
         property: "og:image",

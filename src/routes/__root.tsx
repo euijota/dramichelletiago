@@ -115,17 +115,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Alinhadores invisíveis, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         property: "og:description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Alinhadores invisíveis, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         name: "twitter:description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Alinhadores invisíveis, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         property: "og:image",

@@ -92,11 +92,13 @@ export function ArchPhoto({
   alt,
   width,
   height,
+  showBadge = true,
 }: {
   src: string;
   alt: string;
   width: number;
   height: number;
+  showBadge?: boolean;
 }) {
   return (
     <>
@@ -105,9 +107,11 @@ export function ArchPhoto({
       <figure className="photo-frame">
         <img src={src} alt={alt} width={width} height={height} fetchPriority="high" />
       </figure>
-      <div className="marca-badge" aria-hidden="true">
-        <img src={toothWine} alt="" width={256} height={240} />
-      </div>
+      {showBadge && (
+        <div className="marca-badge" aria-hidden="true">
+          <img src={toothWine} alt="" width={256} height={240} />
+        </div>
+      )}
     </>
   );
 }

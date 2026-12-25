@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import logoWine from "@/assets/brand/logo-vinho.svg";
 import { CLINIC } from "@/lib/clinic";
 import { WHATSAPP_QUESTION_URL } from "@/lib/site-content";
+import type { HomeSection } from "@/lib/home-navigation";
 import whatsappIcon from "@/assets/brand/whatsapp-vinho.svg";
 
 const PAGES = [
@@ -11,13 +12,24 @@ const PAGES = [
   ["/contato", "Contato"],
 ] as const;
 
-export function SiteHeader({ showContact = true }: { showContact?: boolean }) {
+export function SiteHeader({
+  showContact = true,
+  homeSection,
+}: {
+  showContact?: boolean;
+  homeSection?: HomeSection;
+}) {
   return (
     <header className={`site-nav${showContact ? " has-contact" : ""}`}>
       <div className="wrap nav-inner">
         <nav className="nav-links" aria-label="Navegação principal">
           {PAGES.map(([to, label]) => (
-            <Link key={to} to={to} activeOptions={{ exact: true }}>
+            <Link
+              key={to}
+              to={to}
+              activeOptions={{ exact: true }}
+              data-section-current={homeSection === undefined ? undefined : homeSection === to}
+            >
               {label}
             </Link>
           ))}
