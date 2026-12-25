@@ -13,7 +13,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import displayFont from "@/assets/fonts/CormorantGaramond.woff2?url";
-import sansFont from "@/assets/fonts/Manrope.woff2?url";
+import sansFont from "@/assets/fonts/Jost-Variable.ttf?url";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -115,17 +115,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Especialista em transformar sorrisos com Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         property: "og:description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Especialista em transformar sorrisos com Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         name: "twitter:description",
         content:
-          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Especialista em transformar sorrisos com Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
+          "Agende sua consulta com a Dra. Michelle Barbosa Tiago. Atendimento odontológico humanizado, incluindo Esthetic Aligner, Clareamento, Facetas em Resina, HOF e Laserterapia. Atendimento para adultos e crianças em Macapá, Amapá.",
       },
       {
         property: "og:image",
@@ -162,7 +162,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             {
               rel: "preload",
               as: "font",
-              type: "font/woff2",
+              type: "font/ttf",
               href: sansFont,
               crossOrigin: "anonymous" as const,
             },

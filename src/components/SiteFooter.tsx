@@ -1,4 +1,4 @@
-import logoWine from "@/assets/logo-wine.png";
+import logoWine from "@/assets/brand/logo-vinho.svg";
 import { CLINIC } from "@/lib/clinic";
 import { HOURS_LINES } from "@/lib/site-content";
 import { ContactIcons, WhatsAppLink } from "@/components/site";
@@ -12,8 +12,8 @@ export function SiteFooter() {
           <img
             src={logoWine}
             alt={`Marca ${CLINIC.name}`}
-            width={760}
-            height={187}
+            width={19552}
+            height={5873}
             loading="lazy"
           />
           <p>

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import toothWine from "@/assets/tooth-wine.png";
+import toothWine from "@/assets/brand/dente-vinho.svg";
+import instagramIcon from "@/assets/brand/instagram-vinho.svg";
+import whatsappIcon from "@/assets/brand/whatsapp-vinho.svg";
+import enderecoIcon from "@/assets/brand/endereco-vinho.svg";
 import {
   ADDRESS_TEXT,
   GOOGLE_PROFILE_URL,
@@ -41,16 +44,6 @@ export function WhatsAppLink({ light = false }: { light?: boolean }) {
   );
 }
 
-const iconProps = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-} as const;
-
 export function ContactIcons() {
   return (
     <div className="contact-icons" role="group" aria-label="Canais de contato">
@@ -61,11 +54,7 @@ export function ContactIcons() {
         rel="noopener noreferrer"
         aria-label={`Instagram ${INSTAGRAM_HANDLE}`}
       >
-        <svg {...iconProps}>
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <circle cx="12" cy="12" r="4" />
-          <circle cx="17.2" cy="6.8" r=".6" fill="currentColor" stroke="none" />
-        </svg>
+        <img src={instagramIcon} alt="" aria-hidden="true" width={24} height={24} />
         <span>{INSTAGRAM_HANDLE}</span>
       </a>
       <a
@@ -75,15 +64,7 @@ export function ContactIcons() {
         rel="noopener noreferrer"
         aria-label="Tirar dúvida no WhatsApp"
       >
-        <svg {...iconProps}>
-          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-          <g transform="translate(6.4 5.8) scale(.5)">
-            <path
-              strokeWidth="3.6"
-              d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"
-            />
-          </g>
-        </svg>
+        <img src={whatsappIcon} alt="" aria-hidden="true" width={24} height={24} />
       </a>
       <a
         className="contact-icon"
@@ -92,10 +73,7 @@ export function ContactIcons() {
         rel="noopener noreferrer"
         aria-label={`Ver localização no mapa: ${ADDRESS_TEXT}`}
       >
-        <svg {...iconProps}>
-          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-          <circle cx="12" cy="10" r="3" />
-        </svg>
+        <img src={enderecoIcon} alt="" aria-hidden="true" width={24} height={24} />
       </a>
     </div>
   );

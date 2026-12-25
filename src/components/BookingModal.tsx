@@ -536,7 +536,7 @@ export function BookingModal({
         <h2 className="sr-only">Agendamento Dra. Michelle Barbosa Tiago</h2>
       ) : (
         <div className="flex flex-col items-center justify-center bg-primary px-6 py-6 text-center">
-          <Logo onWine className="h-11 w-auto max-w-[320px]" />
+          <Logo onWine className="w-[180px] sm:w-[220px]" />
           <DialogTitle className="sr-only">Agendamento Dra. Michelle Barbosa Tiago</DialogTitle>
           <DialogDescription className="mt-2 text-xs text-primary-foreground/80">
             CRO-AP 596 · Macapá

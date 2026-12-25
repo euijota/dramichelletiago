@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import logoWine from "@/assets/logo-wine.png";
+import logoWine from "@/assets/brand/logo-vinho.svg";
 import { CLINIC } from "@/lib/clinic";
 
 const PAGES = [
@@ -21,7 +21,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <Link className="brand" to="/" aria-label={`${CLINIC.name}, início`}>
-          <img src={logoWine} alt={`Marca ${CLINIC.name}`} width={760} height={187} />
+          <img src={logoWine} alt={`Marca ${CLINIC.name}`} width={19552} height={5873} />
         </Link>
       </div>
     </header>

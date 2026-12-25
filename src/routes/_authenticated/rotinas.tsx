@@ -29,7 +29,7 @@ function Rotinas() {
     <div className="min-h-screen bg-background">
       <header className="clinic-panel-header sticky top-0 z-40 text-white border-b border-white/15">
         <div className="mx-auto flex min-h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 py-2">
-          <Logo onWine className="h-9 max-w-[160px]" />
+          <Logo onWine showName={false} className="h-9" />
           <div className="flex items-center gap-2 text-xs">
             <span className="hidden sm:inline text-white/85">{userName}</span>
             {access.data?.isAdmin && (

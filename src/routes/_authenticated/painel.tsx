@@ -696,7 +696,7 @@ function Painel() {
               {showHamburgerMenu && (
                 <div className="absolute left-0 top-full mt-2 w-72 rounded-2xl bg-card text-foreground border border-border shadow-bloom p-2.5 z-50 space-y-1">
                   <div className="px-3 py-2 border-b border-border/60 mb-1 flex items-center justify-between">
-                    <Logo className="h-9" />
+                    <Logo showName={false} className="h-9" />
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
                       Sistema Clínico
                     </span>
@@ -795,7 +795,8 @@ function Painel() {
               className="clinic-panel-logo flex items-center gap-2.5 pr-2 border-r border-white/15 cursor-pointer"
               title="Início do Sistema — Dra. Michelle Barbosa Tiago"
             >
-              <Logo onWine className="h-7 sm:h-11 max-w-[130px] sm:max-w-[190px]" />
+              <Logo onWine showName={false} className="h-8 sm:hidden" />
+              <Logo onWine className="hidden sm:inline-block sm:w-[180px]" />
             </button>
 
             {mainTab === "pacientes" && activeChartPatient ? (

@@ -4,6 +4,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { BookLink, ContactIcons, SubHero, WhatsAppLink } from "@/components/site";
 import { INSURANCE_PLANS } from "@/lib/clinic";
 import { ADDRESS_TEXT, HOURS_LINES } from "@/lib/site-content";
+import enderecoIcon from "@/assets/brand/endereco-vinho.svg";
+import horarioIcon from "@/assets/brand/horario-vinho.svg";
 
 export const Route = createFileRoute("/contato")({
   head: () => ({
@@ -54,11 +56,17 @@ function Contato() {
           <div className="wrap">
             <div className="info-rows">
               <div className="info-row">
-                <small>Endereço</small>
+                <small className="flex items-center gap-2">
+                  <img src={enderecoIcon} alt="" aria-hidden="true" width={24} height={24} />
+                  Endereço
+                </small>
                 <div>{ADDRESS_TEXT}</div>
               </div>
               <div className="info-row">
-                <small>Horários</small>
+                <small className="flex items-center gap-2">
+                  <img src={horarioIcon} alt="" aria-hidden="true" width={24} height={24} />
+                  Horários
+                </small>
                 <div>
                   {HOURS_LINES[0]}
                   <br />

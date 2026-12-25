@@ -95,7 +95,7 @@ function Auth() {
 
       <div className="flex flex-1 items-center justify-center px-6 pb-20">
         <div className="w-full max-w-md rounded-3xl bg-card p-10 shadow-bloom border border-border/60">
-          <Logo className="h-12 mb-6" />
+          <Logo className="mb-6 w-[180px] sm:w-[220px]" />
           <p className="text-kicker text-primary">Sistema Clínico & Prontuário</p>
           <h1 className="mt-3 font-display text-4xl text-foreground">Entrar no painel</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

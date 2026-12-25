@@ -29,7 +29,8 @@ function Privacidade() {
             aria-label="Voltar para a página inicial"
             className="inline-flex min-h-11 shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
           >
-            <Logo className="h-8" />
+            <Logo showName={false} className="sm:hidden h-9" />
+            <Logo className="hidden sm:inline-block sm:w-[180px]" />
           </Link>
           <Link
             to="/"

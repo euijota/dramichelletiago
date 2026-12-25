@@ -14,7 +14,8 @@ import {
   TREATMENTS,
 } from "@/lib/site-content";
 import draMichelleImg from "@/assets/dra-michelle.webp";
-import logoWhite from "@/assets/logo-white.png";
+import logoWhite from "@/assets/brand/logo-ouro-rose.svg";
+import toothRose from "@/assets/brand/dente-ouro-rose.svg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -338,8 +339,16 @@ function Home() {
                     className="marca-branca"
                     src={logoWhite}
                     alt="Marca Dra. Michelle Barbosa Tiago"
-                    width={760}
-                    height={187}
+                    width={19552}
+                    height={5873}
+                    loading="lazy"
+                  />
+                  <img
+                    className="marca-compacta"
+                    src={toothRose}
+                    alt="Marca Dra. Michelle Barbosa Tiago"
+                    width={1857}
+                    height={1752}
                     loading="lazy"
                   />
                   <h2 id="conversar-titulo">
