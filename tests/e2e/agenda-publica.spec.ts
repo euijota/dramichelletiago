@@ -10,7 +10,9 @@ test("agenda pública bloqueia horário já ocupado", async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 
   await page.goto("/agendar");
-  const slot = page.locator('button[aria-pressed="true"]');
+  const slot = page
+    .getByRole("button", { name: /^\d{2}:\d{2}$/ })
+    .and(page.locator('button[aria-pressed="true"]'));
   await expect(slot).toBeVisible();
   const date = await page.locator('button[data-day-active="true"]').getAttribute("data-date");
   const time = (await slot.textContent())!.trim();

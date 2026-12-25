@@ -58,6 +58,11 @@ interface DayItem {
   holiday?: Holiday;
 }
 
+// Rolagem pedida por script ignora o CSS de movimento reduzido; por isso é decidida aqui.
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
 export function BookingModal({
   open,
   onOpenChange,
@@ -97,6 +102,24 @@ export function BookingModal({
       window.removeEventListener("resize", updateMonthTabsOverflow);
     };
   }, [availableMonths, updateMonthTabsOverflow]);
+
+  // Após a busca automática (ou troca manual de mês), mantenha a aba ativa visível.
+  useEffect(() => {
+    const container = monthTabsRef.current;
+    const active = container?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+    if (!container || !active) return;
+    const containerRect = container.getBoundingClientRect();
+    const buttonRect = active.getBoundingClientRect();
+    if (buttonRect.left >= containerRect.left && buttonRect.right <= containerRect.right) return;
+    container.scrollTo({
+      left:
+        container.scrollLeft +
+        buttonRect.left -
+        containerRect.left -
+        (container.clientWidth - active.clientWidth) / 2,
+      behavior: scrollBehavior(),
+    });
+  }, [selectedMonth, availableMonths]);
 
   // Form State
   const [patientName, setPatientName] = useState("");
@@ -313,7 +336,7 @@ export function BookingModal({
         const container = carouselRef.current;
         const scrollLeft =
           activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
-        container.scrollTo({ left: Math.max(0, scrollLeft), behavior: "smooth" });
+        container.scrollTo({ left: Math.max(0, scrollLeft), behavior: scrollBehavior() });
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -377,7 +400,7 @@ export function BookingModal({
   function scrollCarousel(direction: "left" | "right") {
     if (carouselRef.current) {
       const scrollAmount = direction === "left" ? -240 : 240;
-      carouselRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+      carouselRef.current.scrollBy({ left: scrollAmount, behavior: scrollBehavior() });
     }
   }
 
@@ -729,6 +752,7 @@ export function BookingModal({
                         <button
                           key={month}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => {
                             setSelectedMonth(month);
                             const firstDayOfMonth =
@@ -742,7 +766,7 @@ export function BookingModal({
                               setSelectedDay(firstDayOfMonth);
                             }
                           }}
-                          className={`flex-none px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                          className={`flex-none min-h-11 min-w-11 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                             isSelected
                               ? "bg-primary text-primary-foreground"
                               : "text-muted-foreground hover:text-foreground"
@@ -756,19 +780,22 @@ export function BookingModal({
                 </div>
               </div>
 
-              <div className="relative group">
+              {/* Setas ao lado das datas (computador) ou abaixo (celular), nunca sobre os cartões. */}
+              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-1">
                 <button
                   type="button"
                   onClick={() => scrollCarousel("left")}
-                  className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-background/90 border border-border shadow-sm items-center justify-center text-foreground hover:bg-accent transition-all"
-                  aria-label="Anterior"
+                  className="group flex h-11 w-11 cursor-pointer items-center justify-center"
+                  aria-label="Datas anteriores"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-sm transition-all group-hover:bg-accent">
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  </span>
                 </button>
 
                 <div
                   ref={carouselRef}
-                  className="flex min-h-28 gap-2.5 overflow-x-auto px-6 py-1 scrollbar-none scroll-smooth"
+                  className="relative order-first col-span-3 flex min-h-28 min-w-0 gap-2.5 overflow-x-auto px-1 py-1 scrollbar-none scroll-smooth motion-reduce:scroll-auto sm:order-none sm:col-span-1"
                 >
                   {filteredDays.map((day) => {
                     const isActive = selectedDay?.dateString === day.dateString;
@@ -781,6 +808,7 @@ export function BookingModal({
                         type="button"
                         data-day-active={isActive ? "true" : "false"}
                         data-date={day.dateString}
+                        aria-pressed={isActive}
                         disabled={isBlockedDay}
                         title={
                           recess
@@ -813,13 +841,19 @@ export function BookingModal({
                   })}
                 </div>
 
+                <p className="text-center text-[11px] text-muted-foreground sm:hidden">
+                  Arraste para ver mais datas
+                </p>
+
                 <button
                   type="button"
                   onClick={() => scrollCarousel("right")}
-                  className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-background/90 border border-border shadow-sm items-center justify-center text-foreground hover:bg-accent transition-all"
-                  aria-label="Próximo"
+                  className="group flex h-11 w-11 cursor-pointer items-center justify-center"
+                  aria-label="Próximas datas"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-sm transition-all group-hover:bg-accent">
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </span>
                 </button>
               </div>
             </div>
@@ -829,6 +863,10 @@ export function BookingModal({
               <h3 className="mb-3 font-display text-lg text-foreground">
                 2. Horário{selectedDay ? ` · ${selectedDay.fullFormatted}` : ""}
               </h3>
+
+              <p role="status" className="sr-only">
+                {isLoadingSlots ? "Verificando disponibilidade de horários..." : ""}
+              </p>
 
               {isLoadingSlots ? (
                 <div className="flex min-h-12 items-center justify-center text-center text-xs text-muted-foreground animate-pulse">
@@ -850,7 +888,7 @@ export function BookingModal({
                         disabled={isBooked}
                         aria-pressed={isSelected}
                         onClick={() => setSelectedSlot(time)}
-                        className={`py-2.5 px-2 rounded-lg text-sm font-bold border text-center transition-silk ${
+                        className={`min-h-11 py-2.5 px-2 rounded-lg text-sm font-bold border text-center transition-silk ${
                           isBooked
                             ? "bg-muted text-muted-foreground border-border line-through opacity-40 cursor-not-allowed"
                             : isSelected
@@ -879,12 +917,16 @@ export function BookingModal({
                     value={attendanceType}
                     onValueChange={(v: "particular" | "convenio") => setAttendanceType(v)}
                   >
-                    <SelectTrigger id="type" className="rounded-lg">
+                    <SelectTrigger id="type" className="min-h-11 rounded-lg">
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="particular">Particular</SelectItem>
-                      <SelectItem value="convenio">Plano de Saúde (Convênio)</SelectItem>
+                      <SelectItem value="particular" className="min-h-11">
+                        Particular
+                      </SelectItem>
+                      <SelectItem value="convenio" className="min-h-11">
+                        Plano de Saúde (Convênio)
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -895,12 +937,12 @@ export function BookingModal({
                       Convênio
                     </Label>
                     <Select value={healthPlan} onValueChange={setHealthPlan}>
-                      <SelectTrigger id="plan" className="rounded-lg">
+                      <SelectTrigger id="plan" className="min-h-11 rounded-lg">
                         <SelectValue placeholder="Selecione o plano" />
                       </SelectTrigger>
                       <SelectContent>
                         {INSURANCE_PLANS.map((p) => (
-                          <SelectItem key={p} value={p}>
+                          <SelectItem key={p} value={p} className="min-h-11">
                             {p}
                           </SelectItem>
                         ))}

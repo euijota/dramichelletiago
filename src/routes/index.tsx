@@ -136,7 +136,9 @@ function Home() {
           <div className="hero-glow px-down" aria-hidden="true" />
           <div className="wrap hero-grid">
             <div className="rise">
-              <p className="eyebrow mt-0!">Cirurgiã-dentista · CRO-AP 596</p>
+              <p className="eyebrow mt-0!">
+                Cirurgiã-dentista · <span className="whitespace-nowrap">CRO-AP&nbsp;596</span>
+              </p>
               <h1>
                 Seu sorriso,
                 <br />

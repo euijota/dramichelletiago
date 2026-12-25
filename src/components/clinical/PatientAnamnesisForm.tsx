@@ -22,6 +22,40 @@ export interface PatientAnamnesisFormProps {
   inline?: boolean;
 }
 
+/**
+ * Quantas perguntas obrigatórias já estão respondidas, pela mesma regra do envio.
+ * `announce` avisa o leitor de tela só a cada 5 respostas e ao completar.
+ */
+export function AnamnesisProgress({
+  answers,
+  announce = false,
+}: {
+  answers: Partial<AnamnesisAnswers>;
+  announce?: boolean;
+}) {
+  const total = ANAMNESIS_QUESTIONS.length;
+  const done = total - missingAnamnesisAnswers(answers).length;
+  const label = `${done} de ${total} perguntas obrigatórias respondidas`;
+  const milestone = done === total ? total : done - (done % 5);
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium text-foreground">{label}</p>
+      <progress
+        value={done}
+        max={total}
+        aria-label={label}
+        className="block h-2 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
+      />
+      {announce && (
+        <p role="status" className="sr-only">
+          {milestone > 0 ? `${milestone} de ${total} perguntas obrigatórias respondidas.` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PatientAnamnesisForm({
   token,
   patientId,
@@ -125,8 +159,11 @@ export function PatientAnamnesisForm({
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-8 text-left">
       <p className="text-base leading-relaxed text-muted-foreground">
         São {ANAMNESIS_QUESTIONS.length} perguntas, todas obrigatórias. Suas respostas são sigilosas
-        e ajudam a Dra. Michelle a planejar a sua consulta.
+        e ajudam a Dra. Michelle a planejar a sua consulta. Preencha antes da consulta; em caso de
+        dúvida, fale com a equipe.
       </p>
+
+      <AnamnesisProgress answers={answers} announce />
 
       {/* Identificação caso não venha de agendamento logado */}
       {!patientId && (
@@ -192,6 +229,9 @@ export function PatientAnamnesisForm({
           em vermelho acima.
         </p>
       )}
+
+      {/* Repetido perto do envio: no celular o topo da ficha já saiu da tela. */}
+      <AnamnesisProgress answers={answers} />
 
       {/* Botões de Ação */}
       <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">

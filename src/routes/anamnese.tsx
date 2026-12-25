@@ -188,10 +188,13 @@ function AnamnesePage() {
 
         <div className="form-wrap">
           <h2 className="sr-only">Perguntas da ficha</h2>
+          <p role="status" className="sr-only">
+            {isLoading ? "Carregando informações do agendamento..." : ""}
+          </p>
           {/* Loading State */}
           {isLoading ? (
             <div className="form-card p-12 text-center space-y-3">
-              <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" aria-hidden="true" />
               <p className="text-xs text-muted-foreground">
                 Carregando informações do agendamento com segurança...
               </p>

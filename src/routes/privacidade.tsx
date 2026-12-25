@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/privacidade")({
@@ -23,8 +23,21 @@ function Privacidade() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/60 bg-background/85 backdrop-blur-xl sticky top-0 z-40">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
-          <Logo className="h-8" />
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-6">
+          <Link
+            to="/"
+            aria-label="Voltar para a página inicial"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+          >
+            <Logo className="h-8" />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground"
+          >
+            <span aria-hidden="true">←</span>
+            Voltar ao site
+          </Link>
         </div>
       </header>
 

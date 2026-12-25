@@ -42,7 +42,7 @@ function Agendar() {
           }
         >
           <p className="hero-sub">
-            Escolha o horário, preencha a ficha e receba a confirmação pelo WhatsApp.
+            Escolha o horário, informe os dados do paciente e receba a confirmação pelo WhatsApp.
           </p>
         </SubHero>
 
@@ -70,10 +70,10 @@ function Agendar() {
                 <span className="num" aria-hidden="true">
                   02
                 </span>
-                <h3>Preencha a ficha</h3>
+                <h3>Informe os dados do paciente</h3>
                 <p>
-                  Uma ficha rápida de pré-atendimento, para a Dra. Michelle já conhecer você antes
-                  da consulta.
+                  Nome, data de nascimento e contato para o agendamento. A ficha de saúde é uma
+                  etapa própria, antes da consulta, se orientado pela equipe.
                 </p>
               </article>
               <article className="step">
