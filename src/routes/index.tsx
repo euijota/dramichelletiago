@@ -149,9 +149,9 @@ function Home() {
                 O cuidado começa com uma conversa. Planejamos cada tratamento respeitando o seu
                 tempo e o que faz seu sorriso ser seu.
               </p>
-              <div className="hero-ctas">
+              <div className="hero-ctas hero-actions">
                 <BookLink />
-                <WhatsAppLink />
+                <WhatsAppLink compact />
               </div>
               <div className="hero-meta">
                 <p className="eyebrow">Odontologia Humanizada</p>

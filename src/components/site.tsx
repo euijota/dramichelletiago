@@ -31,15 +31,22 @@ export function BookLink({
   );
 }
 
-export function WhatsAppLink({ light = false }: { light?: boolean }) {
+export function WhatsAppLink({
+  light = false,
+  compact = false,
+}: {
+  light?: boolean;
+  compact?: boolean;
+}) {
   return (
     <a
       className={`btn ${light ? "btn-outline-light" : "btn-ghost"}`}
       href={WHATSAPP_QUESTION_URL}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label="Tirar dúvida no WhatsApp"
     >
-      Tirar dúvida no WhatsApp
+      {compact ? "Tirar dúvida" : "Tirar dúvida no WhatsApp"}
     </a>
   );
 }

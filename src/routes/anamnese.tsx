@@ -158,7 +158,7 @@ function AnamnesePage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader showContact={false} />
 
       <main>
         <SubHero

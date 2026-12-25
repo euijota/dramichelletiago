@@ -47,3 +47,25 @@ describe("manual de identidade visual", () => {
     expect(read("routes/__root.tsx")).not.toMatch(/especialista/i);
   });
 });
+
+describe("topo da home", () => {
+  it("oferece contato no cabeçalho público, sem inserir atalho nos formulários", () => {
+    const header = read("components/SiteHeader.tsx");
+    expect(header).toContain("WHATSAPP_QUESTION_URL");
+    expect(header).toContain('aria-label="Tirar dúvida no WhatsApp"');
+    expect(header).toContain("brand/whatsapp-vinho.svg");
+    expect(header).toContain("showContact");
+    expect(read("routes/agendar.tsx")).toContain("<SiteHeader showContact={false} />");
+    expect(read("routes/anamnese.tsx")).toContain("<SiteHeader showContact={false} />");
+  });
+  it("mantém os dois CTAs da home compactos, com o destino de dúvidas explícito", () => {
+    expect(read("routes/index.tsx")).toContain('className="hero-ctas hero-actions"');
+    expect(read("routes/index.tsx")).toContain("<WhatsAppLink compact />");
+    expect(read("components/site.tsx")).toContain(
+      'compact ? "Tirar dúvida" : "Tirar dúvida no WhatsApp"',
+    );
+    expect(css).toMatch(
+      /\.hero-actions\s*\{[^}]*grid-template-columns: minmax\(0, 1\.1fr\) minmax\(0, 1fr\)/,
+    );
+  });
+});
