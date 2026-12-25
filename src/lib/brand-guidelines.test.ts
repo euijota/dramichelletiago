@@ -49,14 +49,12 @@ describe("manual de identidade visual", () => {
 });
 
 describe("topo da home", () => {
-  it("oferece contato no cabeçalho público, sem inserir atalho nos formulários", () => {
+  it("mantém o cabeçalho sem botão de WhatsApp em todas as páginas", () => {
     const header = read("components/SiteHeader.tsx");
-    expect(header).toContain("WHATSAPP_QUESTION_URL");
-    expect(header).toContain('aria-label="Tirar dúvida no WhatsApp"');
-    expect(header).toContain("brand/whatsapp-vinho.svg");
-    expect(header).toContain("showContact");
-    expect(read("routes/agendar.tsx")).toContain("<SiteHeader showContact={false} />");
-    expect(read("routes/anamnese.tsx")).toContain("<SiteHeader showContact={false} />");
+    expect(header).not.toContain("WHATSAPP_QUESTION_URL");
+    expect(header).not.toContain("nav-whatsapp");
+    expect(read("routes/agendar.tsx")).toContain("<SiteHeader />");
+    expect(read("routes/anamnese.tsx")).toContain("<SiteHeader />");
   });
   it("mantém os dois CTAs da home compactos, com o destino de dúvidas explícito", () => {
     expect(read("routes/index.tsx")).toContain('className="hero-ctas hero-actions"');
