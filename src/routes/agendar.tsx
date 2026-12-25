@@ -31,7 +31,7 @@ export const Route = createFileRoute("/agendar")({
 function Agendar() {
   return (
     <>
-      <SiteHeader showContact={false} />
+      <SiteHeader />
       <main>
         <SubHero
           eyebrow="Agendamento"

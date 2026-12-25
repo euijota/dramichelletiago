@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { getOccupiedSlots } from "@/lib/ical-server";
+import { unavailablePublicSlots } from "@/lib/public-booking-availability";
 import { saveAppointmentAndNotify } from "@/lib/notify-server";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -251,7 +252,6 @@ export function BookingModal({
         const map: Record<string, string[]> = {};
 
         const now = new Date();
-        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
         const [slots, recessList] = await Promise.all([
           getOccupiedSlots(),
           getRecesses().catch(() => [] as RecessPeriod[]),
@@ -280,25 +280,8 @@ export function BookingModal({
           const occupiedForDay = cleanMap[day.dateString] || [];
           const isRecess = Boolean(recessFor(day.dateString, recessList));
           const allSlots = day.holiday || isRecess ? [] : buildTimeSlots(day.weekday);
-          const isToday = day.dateString === todayIso;
-
-          const avail = allSlots.filter((slot) => {
-            if (occupiedForDay.includes(slot)) return false;
-            if (isToday) {
-              const [slotH, slotM] = slot.split(":").map(Number);
-              const slotTime = new Date(
-                now.getFullYear(),
-                now.getMonth(),
-                now.getDate(),
-                slotH,
-                slotM || 0,
-              ).getTime();
-              // Regra oficial Clinicorp: Antecedência mínima de 3 horas
-              const minNotice = now.getTime() + 3 * 60 * 60 * 1000;
-              if (slotTime < minNotice) return false;
-            }
-            return true;
-          });
+          const blocked = unavailablePublicSlots(day.dateString, day.weekday, occupiedForDay, now);
+          const avail = allSlots.filter((slot) => !blocked.includes(slot));
 
           if (avail.length > 0) {
             firstAvailableDay = day;
@@ -354,35 +337,15 @@ export function BookingModal({
       selectedDay.holiday || recessFor(dateKey, recesses)
         ? []
         : buildTimeSlots(selectedDay.weekday);
-    const now = new Date();
-    const year = now.getFullYear();
-    const monthStr = String(now.getMonth() + 1).padStart(2, "0");
-    const dateNum = String(now.getDate()).padStart(2, "0");
-    const todayIso = `${year}-${monthStr}-${dateNum}`;
-    const isToday = selectedDay.dateString === todayIso;
-    const minNotice = now.getTime() + 3 * 60 * 60 * 1000;
+    const blocked = unavailablePublicSlots(
+      dateKey,
+      selectedDay.weekday,
+      occupiedForDay,
+      new Date(),
+    );
+    const availableSlots = allSlots.filter((slot) => !blocked.includes(slot));
 
-    const blockedSet = new Set(occupiedForDay);
-    const availableSlots = allSlots.filter((slot) => {
-      if (blockedSet.has(slot)) return false;
-      if (isToday) {
-        const [slotH, slotM] = slot.split(":").map(Number);
-        const slotTime = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate(),
-          slotH,
-          slotM || 0,
-        ).getTime();
-        if (slotTime < minNotice) {
-          blockedSet.add(slot);
-          return false;
-        }
-      }
-      return true;
-    });
-
-    setBookedSlots(Array.from(blockedSet));
+    setBookedSlots(blocked);
 
     if (availableSlots.length > 0) {
       setSelectedSlot(availableSlots[0]);
@@ -396,6 +359,19 @@ export function BookingModal({
       ? []
       : buildTimeSlots(selectedDay.weekday)
     : [];
+
+  // Only classify a day as full after the occupied slots have been loaded.
+  // A partially booked day must remain selectable.
+  function dayHasNoFreeSlots(day: DayItem) {
+    if (!isFeedLoaded || isLoadingSlots) return false;
+    const blocked = unavailablePublicSlots(
+      day.dateString,
+      day.weekday,
+      occupiedMap[day.dateString] || [],
+      new Date(),
+    );
+    return buildTimeSlots(day.weekday).every((slot) => blocked.includes(slot));
+  }
 
   function scrollCarousel(direction: "left" | "right") {
     if (carouselRef.current) {
@@ -760,7 +736,8 @@ export function BookingModal({
                                 (d) =>
                                   d.monthYear === month &&
                                   !d.holiday &&
-                                  !recessFor(d.dateString, recesses),
+                                  !recessFor(d.dateString, recesses) &&
+                                  !dayHasNoFreeSlots(d),
                               ) ?? days.find((d) => d.monthYear === month);
                             if (firstDayOfMonth) {
                               setSelectedDay(firstDayOfMonth);
@@ -801,21 +778,24 @@ export function BookingModal({
                     const isActive = selectedDay?.dateString === day.dateString;
                     const recess = recessFor(day.dateString, recesses);
                     const isHoliday = Boolean(day.holiday);
-                    const isBlockedDay = isHoliday || Boolean(recess);
+                    const isFull = !isHoliday && !recess && dayHasNoFreeSlots(day);
+                    const isBlockedDay = isHoliday || Boolean(recess) || isFull;
                     return (
                       <button
                         key={day.dateString}
                         type="button"
-                        data-day-active={isActive ? "true" : "false"}
+                        data-day-active={isActive && !isBlockedDay ? "true" : "false"}
                         data-date={day.dateString}
-                        aria-pressed={isActive}
+                        aria-pressed={isActive && !isBlockedDay}
                         disabled={isBlockedDay}
                         title={
                           recess
                             ? `${recess.name} (recesso): dia sem atendimento`
                             : day.holiday
                               ? `${day.holiday.name}: dia sem atendimento`
-                              : day.fullFormatted
+                              : isFull
+                                ? `${day.fullFormatted}: sem horários disponíveis`
+                                : day.fullFormatted
                         }
                         onClick={() => {
                           setSelectedDay(day);
@@ -834,7 +814,13 @@ export function BookingModal({
                         </div>
                         <div className="text-xl font-extrabold my-0.5">{day.dayNumber}</div>
                         <div className="text-[11px] opacity-80">
-                          {recess ? "Recesso" : isHoliday ? "Feriado" : day.monthName}
+                          {recess
+                            ? "Recesso"
+                            : isHoliday
+                              ? "Feriado"
+                              : isFull
+                                ? "Sem vagas"
+                                : day.monthName}
                         </div>
                       </button>
                     );

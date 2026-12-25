@@ -59,7 +59,7 @@ describe("agendamento público: alvos de toque e estado selecionado", () => {
 
   it("meses e dias anunciam a seleção e os meses têm 44px", () => {
     expect(modal).toContain("aria-pressed={isSelected}");
-    expect(modal).toContain("aria-pressed={isActive}");
+    expect(modal).toContain("aria-pressed={isActive && !isBlockedDay}");
     expect(modal).toContain("flex-none min-h-11 min-w-11");
   });
 
