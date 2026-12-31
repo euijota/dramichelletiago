@@ -1488,7 +1488,7 @@ export function InventoryManager() {
                   <input
                     type="number"
                     min="0"
-                    step="0.01"
+                    step="any"
                     value={entryForm.unit_cost}
                     onChange={(e) =>
                       setEntryForm((prev) => ({
@@ -1987,7 +1987,7 @@ export function InventoryManager() {
                   <input
                     type="number"
                     min="0"
-                    step="0.01"
+                    step="any"
                     value={productForm.unit_cost}
                     onChange={(e) =>
                       setProductForm((prev) => ({
