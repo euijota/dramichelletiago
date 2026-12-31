@@ -71,6 +71,7 @@ const COMMON_SERVICES = [
   "Odontopediatria (Atendimento Infantil)",
   "Profilaxia & Limpeza Dental",
   "Restauração Estética em Resina",
+  "Restauração em Ionômero de Vidro",
   "Clareamento Dental Consultório/Caseiro",
   "Aplicação Tópica de Flúor",
   "Selante Dental Preventivo",

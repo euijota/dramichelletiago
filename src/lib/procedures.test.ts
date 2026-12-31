@@ -3,6 +3,7 @@ import {
   PROCEDURE_CATEGORIES,
   DEFAULT_PROCEDURE_CATALOG,
   STORAGE_KEY,
+  LEGACY_STORAGE_KEY,
   loadProcedureCatalog,
   saveProcedureCatalog,
   upsertCatalogProcedure,
@@ -105,6 +106,32 @@ describe("Procedures Catalog & Treatment Plan Utilities", () => {
       const reset = resetProcedureCatalogToDefaults();
       expect(reset.length).toBe(DEFAULT_PROCEDURE_CATALOG.length);
       expect(localStorage.getItem(STORAGE_KEY)).toBeTruthy();
+    });
+  });
+
+  describe("Restaurações em ionômero de vidro", () => {
+    const ionomerIds = [1, 2, 3].map((n) => `proc-restauracao-ionomero-${n}f`);
+
+    it("entram na tabela já personalizada sem desfazer preços nem exclusões", () => {
+      const saved = DEFAULT_PROCEDURE_CATALOG.filter(
+        (p) => !ionomerIds.includes(p.id) && p.id !== "proc-dente-ausente",
+      ).map((p) =>
+        p.id === "proc-restauracao-resina-1f" ? { ...p, defaultPriceParticular: 999 } : p,
+      );
+      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(saved));
+
+      const loaded = loadProcedureCatalog();
+      const ids = loaded.map((p) => p.id);
+      const afterResin = ids.indexOf("proc-restauracao-resina-3f") + 1;
+      expect(ids.slice(afterResin, afterResin + 3)).toEqual(ionomerIds);
+      expect(loaded).toHaveLength(saved.length + 3);
+      expect(ids).not.toContain("proc-dente-ausente");
+      expect(
+        loaded.find((p) => p.id === "proc-restauracao-resina-1f")?.defaultPriceParticular,
+      ).toBe(999);
+
+      deleteCatalogProcedure(ionomerIds[0]);
+      expect(loadProcedureCatalog().map((p) => p.id)).not.toContain(ionomerIds[0]);
     });
   });
 

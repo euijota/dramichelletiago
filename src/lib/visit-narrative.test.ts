@@ -110,6 +110,31 @@ describe("parseVisitNarrative", () => {
     expect(budgetItemsOf(draft.items).map((i) => i.toothNumber)).toEqual([15]);
   });
 
+  it("respeita o material da restauração dito antes ou depois do dente", () => {
+    const materials = (text: string) =>
+      parse(text).items.map((i) => [i.toothNumber, i.catalogItemId.split("-").slice(2).join("-")]);
+    expect(materials("Fiz restauração em ionômero no 36 oclusal e no 75 mesial")).toEqual([
+      [36, "ionomero-1f"],
+      [75, "ionomero-1f"],
+    ]);
+    expect(materials("Restaurei o 36 oclusal e mesial com ionômero de vidro")).toEqual([
+      [36, "ionomero-2f"],
+    ]);
+    expect(
+      materials("Fiz restauração em resina no 36 oclusal e em ionômero no 37 oclusal"),
+    ).toEqual([
+      [36, "resina-1f"],
+      [37, "ionomero-1f"],
+    ]);
+    expect(materials("Restaurei o 36 oclusal com resina e o 37 oclusal com ionômero")).toEqual([
+      [36, "resina-1f"],
+      [37, "ionomero-1f"],
+    ]);
+    expect(materials("Cárie no 36 oclusal, fiz curativo com ionômero")).toEqual([
+      [36, "resina-1f"],
+    ]);
+  });
+
   it("implante fora da tabela não vira restauração", () => {
     const [item] = parse("Implante no 46").items;
     expect(item).toMatchObject({ procedureName: "Implante", catalogItemId: "", cost: 0 });

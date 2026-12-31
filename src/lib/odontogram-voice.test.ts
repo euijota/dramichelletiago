@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROCEDURE_CATALOG, type ClinicalProcedureCatalogItem } from "@/lib/procedures";
 import {
   parseOdontogramVoiceInput,
+  restorativeMaterialOf,
   selectRestorativeProcedureByFaceCount,
 } from "@/lib/odontogram-voice";
 
@@ -171,6 +172,33 @@ describe("odontogram-voice — Ditado pt-BR para Dentística", () => {
     expect(res.entries[0].surfaces).toEqual(["O"]);
     expect(res.entries[0].declaredFaceCount).toBe(2);
     expect(res.entries[0].warning).toBeTruthy();
+  });
+
+  it("seleciona a restauração em ionômero pela quantidade de faces e mantém o material", () => {
+    const pick = (phrase: string) => {
+      const res = parseOdontogramVoiceInput(phrase, { catalog: DEFAULT_PROCEDURE_CATALOG });
+      return res.kind === "entries"
+        ? res.entries.map((e) => [e.toothNumber, e.catalogItemId, e.surfaces.join("")])
+        : res.kind;
+    };
+    expect(pick("dente 36 restauração em ionômero oclusal")).toEqual([
+      [36, "proc-restauracao-ionomero-1f", "O"],
+    ]);
+    expect(pick("dente 75 restauração de ionômero de vidro mesial e oclusal")).toEqual([
+      [75, "proc-restauracao-ionomero-2f", "MO"],
+    ]);
+    expect(pick("dente 46 restauração em CIV 3 faces MOD")).toEqual([
+      [46, "proc-restauracao-ionomero-3f", "MOD"],
+    ]);
+    expect(pick("dente 36 curativo de ionômero oclusal")).toEqual([[36, "proc-curativo-civ", "O"]]);
+
+    const { item } = selectRestorativeProcedureByFaceCount(
+      DEFAULT_PROCEDURE_CATALOG,
+      2,
+      null,
+      restorativeMaterialOf("proc-restauracao-ionomero-1f"),
+    );
+    expect(item?.id).toBe("proc-restauracao-ionomero-2f");
   });
 
   it("seleciona outros procedimentos da tabela (faceta, selante, curativo, ausente, extrações, canal por anatomia, coroa)", () => {

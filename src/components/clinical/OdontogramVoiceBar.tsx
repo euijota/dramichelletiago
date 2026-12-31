@@ -13,6 +13,7 @@ import {
 import { useOdontogramVoice } from "@/hooks/useOdontogramVoice";
 import {
   isRestorativeCatalogItem,
+  restorativeMaterialOf,
   selectRestorativeProcedureByFaceCount,
   type ParsedOdontogramDraft,
   type SurfaceCode,
@@ -479,6 +480,7 @@ export function OdontogramVoiceBar({
                               catalog,
                               draft.surfaces.length,
                               patientInsurance,
+                              restorativeMaterialOf(draft.catalogItemId || draft.procedureName),
                             );
                             if (item) {
                               onUpdateDraft(draft.id, {

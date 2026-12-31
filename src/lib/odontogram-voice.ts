@@ -815,24 +815,33 @@ function findCatalogItem(
   return byTokens || null;
 }
 
+export type RestorativeMaterial = "resina" | "ionomero";
+
+/** Material da restauração já escolhida, para manter ao trocar a quantidade de faces. */
+export function restorativeMaterialOf(itemIdOrName: string): RestorativeMaterial {
+  return normalizeVoiceText(itemIdOrName).includes("ionomero") ? "ionomero" : "resina";
+}
+
+/** "restauração em ionômero/CIV", sem confundir com o curativo provisório de CIV. */
+function isIonomerRestoration(normSegment: string): boolean {
+  return (
+    /\b(?:restauracao|restaurar)\b/.test(normSegment) &&
+    /\b(?:ionomero|civ)\b/.test(normSegment) &&
+    !/\b(?:curativo|forramento|dycal|provisori[oa])\b/.test(normSegment)
+  );
+}
+
 export function selectRestorativeProcedureByFaceCount(
   catalog: ClinicalProcedureCatalogItem[],
   faceCount: number,
   patientInsurance?: string | null,
+  material: RestorativeMaterial = "resina",
 ): { item: ClinicalProcedureCatalogItem | null; cost: number } {
-  let item: ClinicalProcedureCatalogItem | null = null;
-
-  if (faceCount >= 3) {
-    item = findCatalogItem(catalog, "proc-restauracao-resina-3f", ["restauracao", "resina", "3"]);
-  } else if (faceCount === 2) {
-    item = findCatalogItem(catalog, "proc-restauracao-resina-2f", ["restauracao", "resina", "2"]);
-  } else {
-    item = findCatalogItem(catalog, "proc-restauracao-resina-1f", ["restauracao", "resina", "1"]);
-  }
-
-  if (!item) {
-    item = findCatalogItem(catalog, "proc-restauracao-resina-1f", ["restauracao", "resina"]);
-  }
+  const faces = faceCount >= 3 ? "3" : faceCount === 2 ? "2" : "1";
+  const idPrefix = `proc-restauracao-${material}-`;
+  const item =
+    findCatalogItem(catalog, `${idPrefix}${faces}f`, ["restauracao", material, faces]) ??
+    findCatalogItem(catalog, `${idPrefix}1f`, ["restauracao", material]);
 
   const cost = item ? getSuggestedProcedurePrice(item, patientInsurance) : 0;
   return { item, cost };
@@ -911,7 +920,7 @@ function selectSpecificProcedure(
     return findCatalogItem(catalog, "proc-selante-preventivo", ["selante"]);
   }
   if (/\b(?:curativo|forramento|civ|dycal|provisorio|ionomero)\b/.test(normSegment)) {
-    if (!/\bcoroa\b/.test(normSegment)) {
+    if (!/\bcoroa\b/.test(normSegment) && !isIonomerRestoration(normSegment)) {
       return findCatalogItem(catalog, "proc-curativo-civ", ["curativo"]);
     }
   }
@@ -1062,8 +1071,8 @@ function extractNotes(normSegment: string): string {
 export function isRestorativeCatalogItem(itemIdOrName: string): boolean {
   const norm = normalizeVoiceText(itemIdOrName);
   return (
-    norm.startsWith("proc-restauracao-resina-") ||
-    (norm.includes("restauracao") && norm.includes("resina composta"))
+    /^proc-restauracao-(?:resina|ionomero)-/.test(norm) ||
+    (norm.includes("restauracao") && /resina composta|ionomero de vidro/.test(norm))
   );
 }
 
@@ -1122,10 +1131,15 @@ export function parseOdontogramVoiceInput(
       const rawSurfaces = extractSurfaces(normSegment, afterToothText);
 
       if (!catalogItem) {
-        // Fallback Dentística (restauração em resina por quantidade de faces)
+        // Fallback Dentística (restauração em resina ou ionômero por quantidade de faces)
         const effectiveFaceCount =
           rawSurfaces.length > 0 ? rawSurfaces.length : (declaredFaceCount ?? 1);
-        catalogItem = selectRestorativeProcedureByFaceCount(catalog, effectiveFaceCount).item;
+        catalogItem = selectRestorativeProcedureByFaceCount(
+          catalog,
+          effectiveFaceCount,
+          options.patientInsurance,
+          isIonomerRestoration(normSegment) ? "ionomero" : "resina",
+        ).item;
       }
 
       if (!catalogItem) {

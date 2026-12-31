@@ -400,3 +400,11 @@
 - **Retorno de menor:** a mensagem é para o responsável, quando ele está no cadastro.
 - **Ajustes de 22/12:** "Pagamentos em atraso" só aparece quando há atraso ou falha ao carregar; quem já foi atendido mostra "Ver prontuário"; "Novo agendamento" fica só no celular, porque o cabeçalho já tem o botão por extenso.
 - **IA descartada por ora:** a leitura do relato por IA (PR #76) foi fechada sem merge. O "Contar atendimento" segue só com as regras locais.
+
+## 2026-12-30 — Restaurações em ionômero de vidro na tabela
+
+- **O quê:** três itens novos (1, 2 e 3+ faces), com o mesmo comportamento das restaurações em resina na tabela, no odontograma, no ditado, no "Contar atendimento" e no atalho de evolução.
+- **Por quê:** a Dra. procurou o procedimento e só havia "Curativo / Forramento (CIV/Dycal)", que continua existindo para o provisório.
+- **Tabela já personalizada:** ela fica no navegador e escondia itens novos. A chave passou para `v2`; a leitura da `v1` só acrescenta os três itens e mantém preços e exclusões.
+- **Preços:** iguais aos da resina, por decisão do responsável do projeto.
+- **A revisar com a Dra.:** textos de evolução e códigos. Os códigos `CLIN-CIV-*` são internos, não TUSS.
