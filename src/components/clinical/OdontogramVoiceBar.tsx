@@ -452,7 +452,7 @@ export function OdontogramVoiceBar({
                     <div className="sm:col-span-3">
                       <input
                         type="number"
-                        step="0.01"
+                        step="any"
                         min="0"
                         value={Number.isFinite(draft.cost) ? draft.cost : 0}
                         onChange={(e) =>

@@ -280,7 +280,7 @@ export function ProcedureCatalogModal({
                   </label>
                   <input
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     value={form.defaultPriceParticular}
                     onChange={(e) => setForm({ ...form, defaultPriceParticular: e.target.value })}
@@ -295,7 +295,7 @@ export function ProcedureCatalogModal({
                   </label>
                   <input
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     value={form.defaultPriceConvenio}
                     onChange={(e) => setForm({ ...form, defaultPriceConvenio: e.target.value })}

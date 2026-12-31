@@ -1223,7 +1223,7 @@ export function OdontogramView({
               </label>
               <input
                 type="number"
-                step="0.01"
+                step="any"
                 placeholder="Ex: 230.00"
                 value={procCost}
                 onChange={(e) => setProcCost(e.target.value)}
