@@ -70,7 +70,9 @@ export const DECIDUOUS_TOOTH_NUMBERS: number[] = [
   55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 85, 84, 83, 82, 81, 71, 72, 73, 74, 75,
 ];
 
-export const STORAGE_KEY = "dra_michelle_procedure_catalog_v1";
+export const STORAGE_KEY = "dra_michelle_procedure_catalog_v2";
+/** Tabela salva antes das restaurações em ionômero; só é lida enquanto não houver a v2. */
+export const LEGACY_STORAGE_KEY = "dra_michelle_procedure_catalog_v1";
 
 export const DEFAULT_PROCEDURE_CATALOG: ClinicalProcedureCatalogItem[] = [
   // 1. Clínica Geral & Prevenção
@@ -166,6 +168,45 @@ export const DEFAULT_PROCEDURE_CATALOG: ClinicalProcedureCatalogItem[] = [
     defaultStatus: "planned",
     evolutionTemplate:
       "Anestesia local, isolamento do campo operatório e estabilização com matriz e cunha. Remoção de lesão extensa, proteção do complexo dentino-pulpar, condicionamento ácido, adesivagem e reconstrução em resina composta multi-incremento (3+ faces). Ajuste oclusal e polimento final.",
+  },
+  {
+    id: "proc-restauracao-ionomero-1f",
+    code: "CLIN-CIV-1F",
+    name: "Restauração em Ionômero de Vidro (1 Face)",
+    category: "Dentística & Estética",
+    defaultTargetType: "tooth",
+    requiresSurfaces: true,
+    defaultPriceParticular: 230,
+    defaultPriceConvenio: 115,
+    defaultStatus: "planned",
+    evolutionTemplate:
+      "Isolamento do campo operatório. Remoção de tecido cariado/restauração deficiente, condicionamento da superfície dentária e restauração com cimento de ionômero de vidro (CIV) em 1 face. Proteção superficial do material, remoção de excessos e ajuste oclusal.",
+  },
+  {
+    id: "proc-restauracao-ionomero-2f",
+    code: "CLIN-CIV-2F",
+    name: "Restauração em Ionômero de Vidro (2 Faces)",
+    category: "Dentística & Estética",
+    defaultTargetType: "tooth",
+    requiresSurfaces: true,
+    defaultPriceParticular: 290,
+    defaultPriceConvenio: 145,
+    defaultStatus: "planned",
+    evolutionTemplate:
+      "Isolamento do campo operatório e adaptação de matriz e cunha quando indicadas. Remoção de tecido cariado/restauração deficiente, condicionamento da superfície dentária e restauração com cimento de ionômero de vidro (CIV) em 2 faces. Proteção superficial do material, remoção de excessos e ajuste oclusal.",
+  },
+  {
+    id: "proc-restauracao-ionomero-3f",
+    code: "CLIN-CIV-3F",
+    name: "Restauração em Ionômero de Vidro (3+ Faces / Complexa)",
+    category: "Dentística & Estética",
+    defaultTargetType: "tooth",
+    requiresSurfaces: true,
+    defaultPriceParticular: 360,
+    defaultPriceConvenio: 180,
+    defaultStatus: "planned",
+    evolutionTemplate:
+      "Isolamento do campo operatório e adaptação de matriz e cunha quando indicadas. Remoção de lesão extensa/restauração deficiente, condicionamento da superfície dentária e restauração com cimento de ionômero de vidro (CIV) em 3 ou mais faces. Proteção superficial do material, remoção de excessos e ajuste oclusal.",
   },
   {
     id: "proc-faceta-resina",
@@ -606,17 +647,31 @@ function getStorage(): Storage | null {
   return null;
 }
 
+/** Inclui as restaurações em ionômero na tabela já personalizada, sem mexer no resto. */
+function addIonomerRestorations(
+  saved: ClinicalProcedureCatalogItem[],
+): ClinicalProcedureCatalogItem[] {
+  const missing = DEFAULT_PROCEDURE_CATALOG.filter(
+    (d) => d.id.startsWith("proc-restauracao-ionomero-") && !saved.some((p) => p.id === d.id),
+  );
+  const afterResin = saved.findIndex((p) => p.id === "proc-restauracao-resina-3f") + 1;
+  const at = afterResin || saved.length;
+  return [...saved.slice(0, at), ...missing, ...saved.slice(at)];
+}
+
 export function loadProcedureCatalog(): ClinicalProcedureCatalogItem[] {
   const storage = getStorage();
   if (!storage) return DEFAULT_PROCEDURE_CATALOG;
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const current = storage.getItem(STORAGE_KEY);
+    const raw = current ?? storage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return DEFAULT_PROCEDURE_CATALOG;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return DEFAULT_PROCEDURE_CATALOG;
     }
-    return parsed as ClinicalProcedureCatalogItem[];
+    // A primeira edição grava a v2; daí em diante, o que ela remover continua removido.
+    return current === null ? addIonomerRestorations(parsed) : parsed;
   } catch {
     return DEFAULT_PROCEDURE_CATALOG;
   }

@@ -32,6 +32,7 @@ import { ProcedureCatalogModal } from "./ProcedureCatalogModal";
 import { OdontogramVoiceBar } from "./OdontogramVoiceBar";
 import {
   isRestorativeCatalogItem,
+  restorativeMaterialOf,
   parseOdontogramVoiceInput,
   selectRestorativeProcedureByFaceCount,
   type ParsedOdontogramDraft,
@@ -447,6 +448,7 @@ export function OdontogramView({
             activeCatalog,
             Math.max(1, nextSurfaces.length),
             patientInsurance,
+            restorativeMaterialOf(d.catalogItemId || d.procedureName),
           );
           if (item) {
             nextPatch = {

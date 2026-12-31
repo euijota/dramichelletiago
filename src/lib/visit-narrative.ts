@@ -168,6 +168,7 @@ interface Finding {
   condition: Condition;
   surfaces: SurfaceCode[];
   kind: VisitItemKind;
+  ionomer?: boolean;
 }
 
 const CONDITION_WORDS = CONDITIONS.map((c) => c.words).join("|");
@@ -175,6 +176,7 @@ const TOKEN_SOURCE = [
   "\\b(?:",
   "(?<verb>ja tem|ja fez|ja tinha|fiz|fizemos|realizei|conclui|terminei|restaurei|extrai|falta|precisa|planej\\w*|orcamento|vai fazer|tem que|mandei|enviei)",
   `|(?<cond>${CONDITION_WORDS})`,
+  "|(?<material>resina|ionomero|civ)",
   // Número FDI que não seja idade, prazo, parcela, valor, hora ou data
   "|(?<tooth>[1-4][1-8]|[5-8][1-5])(?!\\d|\\s*(?:anos?\\b|dias?\\b|mes\\b|meses\\b|semanas?\\b|vezes\\b|x\\b|parcelas?\\b|reais\\b|h\\b|horas?\\b|%|[/:]\\d)|[.,]\\d)",
   "|(?<face>oclusal|incisal|mesial|distal|vestibular|lingual|palatina)",
@@ -208,6 +210,23 @@ function extractFindings(text: string): Finding[] {
     let kind: VisitItemKind = "planned";
     let subjectTooth: number | null = null; // "o 26 já tem canal e falta a coroa"
     let last: Finding | null = null;
+    // Material dito antes do dente ("em ionômero no 36") ou depois ("no 36 com ionômero")
+    const isDressing = /curativo|forramento|provisori[oa]/.test(sentence);
+    let materialFirst = false;
+    let ionomer = false;
+    let awaitingMaterial: Finding[] = [];
+    const track = (finding: Finding): Finding => {
+      if (finding.condition === "carie" || finding.condition === "restauracao") {
+        if (ionomer) finding.ionomer = true;
+        awaitingMaterial.push(finding);
+      }
+      return finding;
+    };
+    const resetMaterial = () => {
+      materialFirst = false;
+      ionomer = false;
+      awaitingMaterial = [];
+    };
 
     for (const match of sentence.matchAll(new RegExp(TOKEN_SOURCE, "g"))) {
       const groups = match.groups ?? {};
@@ -216,12 +235,29 @@ function extractFindings(text: string): Finding[] {
 
       if (groups.verb) {
         kind = kindOfVerb(groups.verb, sendsToLab);
-        if (groups.verb === "restaurei") condition = "restauracao";
+        if (groups.verb === "restaurei") {
+          condition = "restauracao";
+          resetMaterial();
+        }
         if (groups.verb === "extrai") condition = "extracao";
         continue;
       }
 
+      if (groups.material) {
+        if (isDressing) continue;
+        const isIonomer = groups.material !== "resina";
+        if (awaitingMaterial.length > 0 && !materialFirst) {
+          if (isIonomer) for (const finding of awaitingMaterial) finding.ionomer = true;
+          awaitingMaterial = [];
+        } else {
+          materialFirst = true;
+          ionomer = isIonomer;
+        }
+        continue;
+      }
+
       if (groups.cond) {
+        resetMaterial();
         if (/\b(?:sem|nega|nao tem|nao ha)\s+(?:\w+\s+)?$/.test(before)) {
           condition = null;
           continue;
@@ -236,7 +272,7 @@ function extractFindings(text: string): Finding[] {
           if (!/\b(?:retorno|voltar|proxima)\b[^,]*$/.test(before)) add(0, condition, kind);
           condition = null;
         } else if (subjectTooth !== null && !hasOwnTooth) {
-          last = add(subjectTooth, condition, kind);
+          last = track(add(subjectTooth, condition, kind));
         }
         continue;
       }
@@ -249,7 +285,7 @@ function extractFindings(text: string): Finding[] {
         );
         if (condition && !isSubject) {
           subjectTooth = null;
-          last = add(tooth, condition, kind);
+          last = track(add(tooth, condition, kind));
         } else {
           subjectTooth = tooth;
           condition = null;
@@ -320,7 +356,7 @@ function toVisitItem(
     catalog.some((c) => normalizeVoiceText(c.name).startsWith("implante"));
   if (inCatalog) {
     const phrase = [
-      VOICE_PHRASE[finding.condition],
+      finding.ionomer ? "restauracao em ionomero" : VOICE_PHRASE[finding.condition],
       isTooth ? `dente ${finding.toothNumber}` : "",
       ...finding.surfaces.map((s) => SURFACE_WORD[s]),
     ]

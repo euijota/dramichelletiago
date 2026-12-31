@@ -53,6 +53,7 @@ import { OdontogramView } from "./OdontogramView";
 import { OdontogramVoiceBar } from "./OdontogramVoiceBar";
 import {
   isRestorativeCatalogItem,
+  restorativeMaterialOf,
   parseOdontogramVoiceInput,
   selectRestorativeProcedureByFaceCount,
   type ParsedOdontogramDraft,
@@ -1508,6 +1509,7 @@ export function PatientsManager({
             procedureCatalog,
             Math.max(1, nextSurfaces.length),
             selectedPatient?.insurance,
+            restorativeMaterialOf(d.catalogItemId || d.procedureName),
           );
           if (item) {
             nextPatch = {
@@ -4025,6 +4027,17 @@ export function PatientsManager({
                         procedureName: "Restauração em Resina Composta (1 Face)",
                         catalogItem: procedureCatalog.find(
                           (p) => p.id === "proc-restauracao-resina-1f",
+                        ),
+                        toothNumber: 11,
+                      }),
+                    },
+                    {
+                      label: "+ Restauração em Ionômero",
+                      title: "Restauração em Ionômero de Vidro",
+                      text: buildProcedureEvolutionText({
+                        procedureName: "Restauração em Ionômero de Vidro (1 Face)",
+                        catalogItem: procedureCatalog.find(
+                          (p) => p.id === "proc-restauracao-ionomero-1f",
                         ),
                         toothNumber: 11,
                       }),

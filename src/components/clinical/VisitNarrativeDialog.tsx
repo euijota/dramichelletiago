@@ -21,6 +21,7 @@ import {
 } from "@/lib/finance";
 import {
   isRestorativeCatalogItem,
+  restorativeMaterialOf,
   selectRestorativeProcedureByFaceCount,
   type SurfaceCode,
 } from "@/lib/odontogram-voice";
@@ -190,6 +191,7 @@ export function VisitNarrativeDialog({
         catalog,
         Math.max(1, surfaces.length),
         patient.insurance,
+        restorativeMaterialOf(item.catalogItemId),
       );
       if (proc) {
         patch.catalogItemId = proc.id;
